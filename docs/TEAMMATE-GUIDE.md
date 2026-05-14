@@ -71,7 +71,7 @@ claude
 2. **Work on your own feature branch** — never commit directly to `main`. Branch off `dev`.
 3. **Follow the phase build order in CLAUDE.md** — phases depend on each other. Do not skip ahead.
 4. **Never commit `.env`** — it contains real credentials. Only `.env.example` is safe to commit.
-5. **Never commit service account JSON files** — GCP credentials. They are already in `.gitignore`.
+5. **Never commit service account JSON files** (Firebase, GCS) — already in `.gitignore`.
 6. **Scores are never set manually** — the analytics engine computes them. Reject any code that sets `composite_score` directly.
 7. **Tenants cannot see their own score** — strict RBAC rule. Do not expose the score field to the tenant role anywhere.
 8. **Verified records are locked** — signed leases and confirmed payments cannot be modified. Enforce this in the backend.
@@ -80,88 +80,4 @@ claude
 
 ---
 
-## Implementation Progress
-
-### ✅ Completed
-
-#### Project Setup
-- [x] Folder renamed to `property-rental-management-system`
-- [x] React/Vite scaffold removed — correct tech stack (HTML5 + Bootstrap 5 + Node.js) in place
-- [x] `package.json` updated with correct project name and scripts
-- [x] `.gitignore` updated for Node.js project
-- [x] `.env.example` created with all required variable names
-
-#### CLAUDE.md
-- [x] Full thesis content documented (schema, DSS, RBAC, business rules, RA 10173)
-- [x] Folder structure documented
-- [x] Environment variables reference table
-- [x] 9-phase backend build order with rationale
-
-#### Frontend — All 16 Screens Scaffolded
-
-All pages are Bootstrap 5 HTML with correct navigation, modals, tables, and forms.
-They call `/api/v1/...` endpoints but show no data yet — the backend does not exist.
-
-| Screen | File | Notes |
-|--------|------|-------|
-| Public Unit Browse | `frontend/index.html` | Guest view, no login required |
-| Login | `frontend/login.html` | All roles, redirects by role on success |
-| Tenant Registration | `frontend/register.html` | Includes RA 10173 consent checkbox |
-| Manager Dashboard | `frontend/manager/dashboard.html` | 6 stat cards + 2 Chart.js charts |
-| Properties & Units | `frontend/manager/properties.html` | Per-property unit table, add modals |
-| Tenant Management | `frontend/manager/tenants.html` | Score badges, filter by classification |
-| Application Review | `frontend/manager/applications.html` | Tab nav by status, approve/reject modal |
-| Tenant Analytics Profile | `frontend/manager/tenant-analytics.html` | Score gauge, breakdown, trigger log |
-| Analytics Dashboard | `frontend/manager/analytics-dashboard.html` | Portfolio charts, score grid |
-| Lease Management | `frontend/manager/leases.html` | 60-day warning rows, score-colored renew button |
-| Payment Tracking | `frontend/manager/payments.html` | Monthly summary cards, verify modal |
-| Maintenance Requests | `frontend/manager/maintenance.html` | Urgency filter, assign/update modal |
-| Tenant Dashboard | `frontend/tenant/dashboard.html` | Unit card, next payment, activity feed |
-| Browse Units (auth) | `frontend/tenant/browse.html` | Reserve button active for logged-in tenants |
-| My Lease | `frontend/tenant/lease.html` | Signature status, Documenso CTA, PDF download |
-| Tenant Payments | `frontend/tenant/payments.html` | Upload proof, payment history |
-| Tenant Maintenance | `frontend/tenant/maintenance.html` | Submit ticket with photo, view status |
-
-#### Shared Frontend Utilities
-
-| File | What it does |
-|------|-------------|
-| `frontend/assets/js/auth.js` | JWT token storage, `requireRole()`, `logout()`, `redirectAfterLogin()` |
-| `frontend/assets/js/api.js` | `fetch` wrapper — auto-injects Bearer token, handles 401 redirect |
-| `frontend/assets/js/layout.js` | Injects manager sidebar and tenant navbar dynamically on every page |
-| `frontend/assets/css/main.css` | Sidebar, auth cards, score badge colors, status text colors |
-| `frontend/assets/css/dashboard.css` | Stat cards, chart containers, score gauge, formula box |
-
----
-
-### ❌ Not Yet Done
-
-#### Backend — 0% Implemented
-
-`npm install` has not been run. No dependencies are installed. No routes, controllers, or models exist.
-Follow the phase order — each phase unlocks the next.
-
-| Phase | Module | What to Build |
-|-------|--------|--------------|
-| **1** | Auth | `POST /auth/register`, `POST /auth/login`, JWT middleware, RBAC middleware |
-| **2** | Properties & Units | Full CRUD, public `GET /units?status=available` (no auth) |
-| **3** | Applications | Reserve unit, GCS document upload, approve/reject, 7-day expiry |
-| **4** | Leases | Documenso API integration, webhook handler, offline lease upload |
-| **5** | Payments | Auto-invoice, proof upload to GCS, verify/reject, grace period, late fees, overdue alert |
-| **6** | Analytics Engine | DSS formula in `utils/analyticsEngine.js`, auto-trigger on payment verify |
-| **7** | Maintenance | File/assign/resolve, GCS photo upload |
-| **8** | Notifications | Firebase Realtime writes, MailerSend emails, Pub/Sub dispatcher |
-| **9** | Dashboard | Aggregation endpoints for manager dashboard charts |
-
-#### Infrastructure — Not Yet Set Up
-
-- [ ] PlanetScale database created + tables migrated (all 13 tables from CLAUDE.md schema)
-- [ ] Firebase project created — Auth + Realtime Database enabled
-- [ ] GCS bucket created with AES-256 encryption and Uniform access control
-- [ ] GCP service account credentials downloaded (never commit the JSON)
-- [ ] `.env` file created and filled with real credentials
-- [ ] Cloud Run deployment configured
-- [ ] Cloud Scheduler jobs for monthly invoices + 60-day lease expiry warnings
-- [ ] Documenso account + API key obtained
-- [ ] MailerSend account + verified sender domain set up
-- [ ] Cloud Pub/Sub topic `prms-notifications` created
+> For the current implementation progress, see [`docs/PROGRESS.md`](PROGRESS.md).
