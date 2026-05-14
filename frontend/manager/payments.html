@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PropRMS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/css/main.css" rel="stylesheet">
+  <link href="../assets/css/dashboard.css" rel="stylesheet">
+</head>
+<body>
+<div class="d-flex" id="wrapper">
+  <div id="content" class="d-flex flex-column flex-grow-1">
+    <div id="topbar"></div>
+    <main class="page-content">
+
+      <!-- Header + Month Selector — Fig 16 -->
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h6 class="fw-semibold mb-0">Payment Tracking</h6>
+          <small class="text-muted">Verify payments and manage billing</small>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+          <input type="month" class="form-control form-control-sm" id="billingMonth"
+            value="${new Date().toISOString().slice(0,7)}">
+          <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#recordPaymentModal">
+            <i class="bi bi-plus-lg me-1"></i>Record Payment
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-4">
+          <div class="stat-card">
+            <div class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle"></i></div>
+            <div>
+              <div class="stat-value text-success" id="sumCollected">—</div>
+              <div class="stat-label">Collected</div>
+              <div class="stat-sub" id="sumCollectedCount"></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="stat-card">
+            <div class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-clock"></i></div>
+            <div>
+              <div class="stat-value text-warning" id="sumPending">—</div>
+              <div class="stat-label">Pending Verification</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="stat-card">
+            <div class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-exclamation-circle"></i></div>
+            <div>
+              <div class="stat-value text-danger" id="sumOverdue">—</div>
+              <div class="stat-label">Overdue</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payments Table -->
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <div class="d-flex gap-2">
+            <select class="form-select form-select-sm w-auto" id="filterPayStatus">
+              <option value="">All</option>
+              <option value="pending_verification">Pending</option>
+              <option value="verified">Verified</option>
+              <option value="rejected">Rejected</option>
+              <option value="overdue">Overdue</option>
+            </select>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          <table class="table table-hover mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Tenant</th>
+                <th>Unit</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Submitted</th>
+                <th>Grace</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="paymentsBody">
+              <tr><td colspan="8" class="text-center text-muted py-4">
+                <div class="spinner-border spinner-border-sm me-2"></div>Loading…
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Record Payment Modal (manager records cash payment on behalf of tenant) -->
+<div class="modal fade" id="recordPaymentModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold">Record Payment</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info small">
+          <i class="bi bi-info-circle me-1"></i>
+          For in-person / cash payments recorded on behalf of the tenant.
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Invoice</label>
+          <select class="form-select" id="recPayInvoice"></select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Amount Paid (₱)</label>
+          <input type="number" class="form-control" id="recPayAmount" step="0.01" min="0">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Payment Method</label>
+          <select class="form-select" id="recPayMethod">
+            <option value="cash">Cash</option>
+            <option value="gcash">GCash</option>
+            <option value="bank_transfer">Bank Transfer</option>
+            <option value="maya">Maya</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Proof / Receipt (optional)</label>
+          <input type="file" class="form-control" id="recPayProof" accept="image/*,.pdf">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="savePaymentBtn">Record &amp; Verify</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Verify Payment Modal -->
+<div class="modal fade" id="verifyModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold">Verify Payment</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="verifyModalBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-danger btn-sm" id="rejectPayBtn">Reject</button>
+        <button class="btn btn-success btn-sm" id="verifyPayBtn">Verify Payment</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/layout.js"></script>
+<script>
+  initManagerLayout('Payments');
+
+  const PAY_STATUS = {
+    pending_verification: '<span class="badge bg-warning text-dark">Pending</span>',
+    verified:             '<span class="badge bg-success">Verified</span>',
+    rejected:             '<span class="badge bg-danger">Rejected</span>',
+    overdue:              '<span class="badge bg-danger">Overdue</span>',
+  };
+
+  let currentPaymentId = null;
+
+  function payRow(p) {
+    const canVerify = p.status === 'pending_verification';
+    return `
+      <tr>
+        <td>${p.full_name}</td>
+        <td>${p.unit_name}</td>
+        <td>₱${Number(p.amount_paid).toLocaleString()}
+          ${p.late_fee_applied > 0 ? `<br><small class="text-danger">+₱${Number(p.late_fee_applied).toLocaleString()} late fee</small>` : ''}
+        </td>
+        <td>${p.payment_method}</td>
+        <td>${new Date(p.submitted_at).toLocaleDateString('en-PH')}</td>
+        <td class="text-center">${p.is_within_grace
+          ? '<i class="bi bi-check-circle-fill text-success" title="Within grace period"></i>'
+          : '<i class="bi bi-x-circle-fill text-danger" title="Outside grace period"></i>'}</td>
+        <td>${PAY_STATUS[p.status] || p.status}</td>
+        <td class="d-flex gap-1 flex-wrap">
+          ${p.proof_file_url ? `<a href="${p.proof_file_url}" target="_blank" class="btn btn-sm btn-outline-secondary" title="View proof"><i class="bi bi-image"></i></a>` : ''}
+          ${canVerify ? `
+            <button class="btn btn-sm btn-success" onclick="openVerify('${p.payment_id}')"
+              data-bs-toggle="modal" data-bs-target="#verifyModal">Verify</button>
+          ` : ''}
+          ${p.status === 'overdue' ? `<button class="btn btn-sm btn-outline-warning" onclick="sendReminder('${p.payment_id}')"><i class="bi bi-bell me-1"></i>Remind</button>` : ''}
+        </td>
+      </tr>`;
+  }
+
+  async function loadPayments() {
+    const month  = document.getElementById('billingMonth').value;
+    const status = document.getElementById('filterPayStatus').value;
+    const tbody  = document.getElementById('paymentsBody');
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div>Loading…</td></tr>';
+    try {
+      const qs  = new URLSearchParams({ month });
+      if (status) qs.set('status', status);
+      const res = await api.get('/payments?' + qs);
+      const d   = res.data;
+
+      document.getElementById('sumCollected').textContent      = '₱' + Number(d.summary?.collected     || 0).toLocaleString();
+      document.getElementById('sumCollectedCount').textContent = `${d.summary?.collected_count || 0} payments`;
+      document.getElementById('sumPending').textContent        = '₱' + Number(d.summary?.pending       || 0).toLocaleString();
+      document.getElementById('sumOverdue').textContent        = '₱' + Number(d.summary?.overdue       || 0).toLocaleString();
+
+      tbody.innerHTML = (d.payments || []).length
+        ? d.payments.map(payRow).join('')
+        : '<tr><td colspan="8" class="text-center text-muted py-4">No payments for this period.</td></tr>';
+    } catch {
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">Failed to load.</td></tr>';
+    }
+  }
+
+  async function openVerify(paymentId) {
+    currentPaymentId = paymentId;
+    document.getElementById('verifyModalBody').innerHTML = '<div class="text-center py-3"><div class="spinner-border"></div></div>';
+    try {
+      const res = await api.get(`/payments/${paymentId}`);
+      const p   = res.data;
+      document.getElementById('verifyModalBody').innerHTML = `
+        <dl class="row small">
+          <dt class="col-5">Tenant</dt><dd class="col-7">${p.full_name}</dd>
+          <dt class="col-5">Amount</dt><dd class="col-7 fw-semibold">₱${Number(p.amount_paid).toLocaleString()}</dd>
+          <dt class="col-5">Method</dt><dd class="col-7">${p.payment_method}</dd>
+          <dt class="col-5">Submitted</dt><dd class="col-7">${new Date(p.submitted_at).toLocaleDateString('en-PH')}</dd>
+        </dl>
+        ${p.proof_file_url ? `<img src="${p.proof_file_url}" class="img-fluid rounded mb-2" alt="Payment proof">` : '<p class="text-muted small">No proof uploaded.</p>'}`;
+    } catch {}
+  }
+
+  async function updatePayment(status) {
+    try {
+      await api.patch(`/payments/${currentPaymentId}`, { status });
+      bootstrap.Modal.getInstance(document.getElementById('verifyModal')).hide();
+      loadPayments();
+    } catch (err) { alert(err.message); }
+  }
+
+  async function sendReminder(paymentId) {
+    try { await api.post(`/payments/${paymentId}/remind`, {}); alert('Reminder sent.'); }
+    catch (err) { alert(err.message); }
+  }
+
+  document.getElementById('verifyPayBtn').addEventListener('click', () => updatePayment('verified'));
+  document.getElementById('rejectPayBtn').addEventListener('click', () => updatePayment('rejected'));
+  document.getElementById('billingMonth').addEventListener('change', loadPayments);
+  document.getElementById('filterPayStatus').addEventListener('change', loadPayments);
+
+  loadPayments();
+</script>
+</body>
+</html>

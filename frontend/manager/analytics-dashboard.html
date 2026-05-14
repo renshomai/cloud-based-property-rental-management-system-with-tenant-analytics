@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PropRMS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/css/main.css" rel="stylesheet">
+  <link href="../assets/css/dashboard.css" rel="stylesheet">
+</head>
+<body>
+<div class="d-flex" id="wrapper">
+  <div id="content" class="d-flex flex-column flex-grow-1">
+    <div id="topbar"></div>
+    <main class="page-content">
+
+      <!-- Header — Fig 14 -->
+      <div class="mb-4">
+        <h6 class="fw-semibold mb-0">Analytics Dashboard</h6>
+        <small class="text-muted">Portfolio-wide payment behavior, continuity, and score overview</small>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="row g-3 mb-3">
+        <div class="col-lg-6">
+          <div class="chart-card card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              Payment Behavior Over Time
+              <select class="form-select form-select-sm w-auto" id="payBehaviorYear">
+                <option>2025</option>
+              </select>
+            </div>
+            <div class="card-body">
+              <div class="chart-container"><canvas id="payBehaviorChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="chart-card card">
+            <div class="card-header">Tenant Continuity</div>
+            <div class="card-body">
+              <div class="chart-container"><canvas id="continuityChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Composite Score Grid — all tenants -->
+      <div class="chart-card card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          Composite Score Grid
+          <input type="text" class="form-control form-control-sm w-auto" id="scoreGridSearch" placeholder="Search tenant…">
+        </div>
+        <div class="card-body p-0">
+          <table class="table table-hover small mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Tenant</th>
+                <th>Unit</th>
+                <th>Score</th>
+                <th>Classification</th>
+                <th>Payment Rate</th>
+                <th>Duration</th>
+                <th>Last Computed</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="scoreGridBody">
+              <tr><td colspan="8" class="text-center text-muted py-4">
+                <div class="spinner-border spinner-border-sm me-2"></div>Loading…
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Maintenance Summary -->
+      <div class="chart-card card">
+        <div class="card-header">Maintenance Resolution Summary</div>
+        <div class="card-body p-0">
+          <table class="table table-hover small mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Urgency</th>
+                <th>Total Requests</th>
+                <th>Resolved</th>
+                <th>In Progress</th>
+                <th>Avg Resolution Time</th>
+              </tr>
+            </thead>
+            <tbody id="maintSummaryBody">
+              <tr><td colspan="5" class="text-center text-muted py-4">
+                <div class="spinner-border spinner-border-sm me-2"></div>Loading…
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/layout.js"></script>
+<script>
+  initManagerLayout('Analytics Dashboard');
+
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const SCORE_COLORS = { high: '#27AE60', medium: '#F39C12', low: '#E74C3C' };
+
+  async function loadAnalyticsDashboard() {
+    try {
+      const res = await api.get('/analytics/dashboard');
+      const d   = res.data;
+
+      // Payment behavior line chart
+      new Chart(document.getElementById('payBehaviorChart'), {
+        type: 'line',
+        data: {
+          labels: MONTHS,
+          datasets: [
+            { label: 'On-Time',   data: d.on_time_monthly   || Array(12).fill(0), borderColor: '#27AE60', backgroundColor: 'rgba(39,174,96,0.08)',  tension: 0.3, fill: true },
+            { label: 'Late',      data: d.late_monthly      || Array(12).fill(0), borderColor: '#F39C12', backgroundColor: 'rgba(243,156,18,0.08)',  tension: 0.3, fill: true },
+            { label: 'Overdue',   data: d.overdue_monthly   || Array(12).fill(0), borderColor: '#E74C3C', backgroundColor: 'rgba(231,76,60,0.08)',   tension: 0.3, fill: true },
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      // Continuity bar chart
+      new Chart(document.getElementById('continuityChart'), {
+        type: 'bar',
+        data: {
+          labels: MONTHS,
+          datasets: [
+            { label: 'Active Leases',   data: d.active_leases   || Array(12).fill(0), backgroundColor: '#3498DB' },
+            { label: 'Renewals',        data: d.renewals        || Array(12).fill(0), backgroundColor: '#27AE60' },
+            { label: 'Terminations',    data: d.terminations    || Array(12).fill(0), backgroundColor: '#E74C3C' },
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } }, scales: { x: { stacked: false } } }
+      });
+
+      // Score grid
+      const tbody = document.getElementById('scoreGridBody');
+      if (d.tenants?.length) {
+        tbody.innerHTML = d.tenants.map(t => `
+          <tr>
+            <td>${t.full_name}</td>
+            <td>${t.unit_name || '—'}</td>
+            <td class="fw-semibold">${t.composite_score?.toFixed(1) ?? '—'}</td>
+            <td>${t.score_classification
+              ? `<span class="badge" style="background:${SCORE_COLORS[t.score_classification]};color:#fff">${t.score_classification.toUpperCase()}</span>`
+              : '<span class="text-muted small">—</span>'}</td>
+            <td>${t.payment_rate?.toFixed(1) ?? '—'}%</td>
+            <td>${t.tenancy_duration_months ?? '—'} mo</td>
+            <td>${t.last_computed_at ? new Date(t.last_computed_at).toLocaleDateString('en-PH') : '—'}</td>
+            <td><a href="tenant-analytics.html?id=${t.user_id}" class="btn btn-outline-primary btn-sm btn-sm">
+              <i class="bi bi-graph-up"></i></a></td>
+          </tr>`).join('');
+      } else {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No tenant data.</td></tr>';
+      }
+
+      // Maintenance summary
+      const mBody = document.getElementById('maintSummaryBody');
+      const urgencies = ['high','medium','low'];
+      mBody.innerHTML = urgencies.map(u => {
+        const m = d.maintenance_summary?.[u] || {};
+        return `<tr>
+          <td><span class="badge ${u === 'high' ? 'bg-danger' : u === 'medium' ? 'bg-warning text-dark' : 'bg-secondary'}">${u.toUpperCase()}</span></td>
+          <td>${m.total || 0}</td>
+          <td>${m.resolved || 0}</td>
+          <td>${m.in_progress || 0}</td>
+          <td>${m.avg_days != null ? m.avg_days.toFixed(1) + ' days' : '—'}</td>
+        </tr>`;
+      }).join('');
+    } catch {
+      // API not yet implemented
+    }
+  }
+
+  loadAnalyticsDashboard();
+</script>
+</body>
+</html>

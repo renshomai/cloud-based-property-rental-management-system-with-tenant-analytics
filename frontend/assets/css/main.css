@@ -1,0 +1,110 @@
+/* =====================================================
+   PropRMS — Property Rental Management System
+   Global Stylesheet
+   ===================================================== */
+
+:root {
+  --prms-dark:    #2C3E50;
+  --prms-blue:    #3498DB;
+  --prms-green:   #27AE60;
+  --prms-yellow:  #F39C12;
+  --prms-red:     #E74C3C;
+  --prms-light:   #F4F6F9;
+  --sidebar-w:    260px;
+}
+
+/* ── Base ─────────────────────────────────────────── */
+body { background-color: var(--prms-light); }
+
+/* ── Sidebar ─────────────────────────────────────── */
+#sidebar {
+  width: var(--sidebar-w);
+  min-height: 100vh;
+  background-color: var(--prms-dark);
+  flex-shrink: 0;
+}
+
+.sidebar-brand {
+  padding: 1.4rem 1.25rem 1rem;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.sidebar-brand span {
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.sidebar-brand small {
+  display: block;
+  color: rgba(255,255,255,0.45);
+  font-size: 0.68rem;
+  margin-top: 2px;
+  letter-spacing: 0.3px;
+}
+
+#sidebar .nav-link {
+  color: rgba(255,255,255,0.72);
+  padding: 0.6rem 1rem;
+  border-radius: 7px;
+  margin: 1px 0.6rem;
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  transition: background 0.15s, color 0.15s;
+}
+#sidebar .nav-link i { font-size: 1rem; width: 18px; text-align: center; }
+#sidebar .nav-link:hover { background: rgba(255,255,255,0.09); color: #fff; }
+#sidebar .nav-link.active { background: var(--prms-blue); color: #fff; }
+
+/* ── Topbar ──────────────────────────────────────── */
+#content { min-width: 0; }
+.topbar {
+  background: #fff;
+  border-bottom: 1px solid #E9ECEF;
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.topbar .page-title { font-size: 1.05rem; font-weight: 600; color: var(--prms-dark); }
+
+/* ── Score Badges ────────────────────────────────── */
+.badge-score-high   { background-color: var(--prms-green)  !important; }
+.badge-score-medium { background-color: var(--prms-yellow) !important; }
+.badge-score-low    { background-color: var(--prms-red)    !important; }
+
+/* Lease renewal button by score */
+.btn-renew-high   { background-color: var(--prms-green);  color: #fff; border: none; }
+.btn-renew-medium { background-color: var(--prms-yellow); color: #fff; border: none; }
+.btn-renew-low    { background-color: var(--prms-red);    color: #fff; border: none; }
+
+/* ── Status text ─────────────────────────────────── */
+.status-active    { color: var(--prms-green);  font-weight: 500; }
+.status-pending   { color: var(--prms-yellow); font-weight: 500; }
+.status-overdue   { color: var(--prms-red);    font-weight: 500; }
+.status-expired   { color: #6C757D;            font-weight: 500; }
+.status-resolved  { color: var(--prms-blue);   font-weight: 500; }
+
+/* ── Auth Pages ──────────────────────────────────── */
+.auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.auth-card { width: 100%; max-width: 450px; border: none; border-radius: 14px; box-shadow: 0 6px 32px rgba(0,0,0,0.10); }
+.auth-card .auth-header {
+  background: var(--prms-dark);
+  color: #fff;
+  border-radius: 14px 14px 0 0;
+  padding: 1.6rem 2rem;
+  text-align: center;
+}
+.auth-card .auth-header h4 { font-weight: 700; margin-bottom: 2px; }
+.auth-card .auth-header small { opacity: 0.6; font-size: 0.78rem; }
+.auth-card .card-body { padding: 2rem; }
+
+/* ── Page Content ────────────────────────────────── */
+.page-content { padding: 1.5rem; }
+
+/* ── Tables ──────────────────────────────────────── */
+.table th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; color: #6c757d; font-weight: 600; }
+
+/* ── Lease row warnings ──────────────────────────── */
+tr.lease-warning-60 td { background-color: #fff8e1 !important; }
+tr.lease-expired    td { background-color: #fdecea !important; }

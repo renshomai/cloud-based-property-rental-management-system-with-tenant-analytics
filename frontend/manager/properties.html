@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PropRMS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/css/main.css" rel="stylesheet">
+</head>
+<body>
+<div class="d-flex" id="wrapper">
+  <div id="content" class="d-flex flex-column flex-grow-1">
+    <div id="topbar"></div>
+    <main class="page-content">
+
+      <!-- Header — Fig 11 -->
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h6 class="fw-semibold mb-0">Properties &amp; Units</h6>
+          <small class="text-muted">Manage your properties and unit listings</small>
+        </div>
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addPropertyModal">
+          <i class="bi bi-plus-lg me-1"></i> Add Property
+        </button>
+      </div>
+
+      <!-- Properties list (injected by JS) -->
+      <div id="propertiesContainer">
+        <div class="text-center py-5 text-muted" id="propsLoader">
+          <div class="spinner-border spinner-border-sm"></div> Loading…
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Add Property Modal -->
+<div class="modal fade" id="addPropertyModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold">Add New Property</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="addPropertyForm">
+          <div class="mb-3">
+            <label class="form-label">Property Name</label>
+            <input type="text" class="form-control" id="propName" placeholder="e.g. Sampoleo Residences" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Address</label>
+            <textarea class="form-control" id="propAddress" rows="2" placeholder="Full address" required></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Property Type</label>
+            <select class="form-select" id="propType" required>
+              <option value="">Select type…</option>
+              <option value="apartment">Apartment</option>
+              <option value="condo">Condominium</option>
+              <option value="house">House</option>
+              <option value="commercial">Commercial</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="savePropertyBtn">Save Property</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Unit Modal -->
+<div class="modal fade" id="addUnitModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold">Add Unit</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="addUnitForm">
+          <input type="hidden" id="unitPropertyId">
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label">Unit Name</label>
+              <input type="text" class="form-control" id="unitName" placeholder="e.g. Unit 2A" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Unit Type</label>
+              <select class="form-select" id="unitType" required>
+                <option value="">Select…</option>
+                <option value="studio">Studio</option>
+                <option value="1br">1 Bedroom</option>
+                <option value="2br">2 Bedrooms</option>
+                <option value="3br">3 Bedrooms</option>
+                <option value="commercial">Commercial</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Floor Area (sqm)</label>
+              <input type="number" class="form-control" id="unitArea" min="1" step="0.01" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Floor Number</label>
+              <input type="number" class="form-control" id="unitFloor" min="1" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Monthly Rent (₱)</label>
+              <input type="number" class="form-control" id="unitRent" min="0" step="0.01" required>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="saveUnitBtn">Save Unit</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/layout.js"></script>
+<script>
+  initManagerLayout('Properties & Units');
+
+  const STATUS_BADGE = {
+    available:  '<span class="badge bg-success">Available</span>',
+    reserved:   '<span class="badge bg-warning text-dark">Reserved</span>',
+    occupied:   '<span class="badge bg-primary">Occupied</span>',
+    inactive:   '<span class="badge bg-secondary">Inactive</span>',
+  };
+
+  function renderProperty(p) {
+    const unitRows = (p.units || []).map(u => `
+      <tr>
+        <td>${u.unit_name}</td>
+        <td>${u.unit_type.toUpperCase()}</td>
+        <td>${u.floor_area_sqm} sqm · Floor ${u.floor_number}</td>
+        <td>₱${Number(u.monthly_rent).toLocaleString()}</td>
+        <td>${STATUS_BADGE[u.status] || u.status}</td>
+        <td>
+          <button class="btn btn-outline-secondary btn-sm" title="Edit">
+            <i class="bi bi-pencil"></i>
+          </button>
+        </td>
+      </tr>`).join('') ||
+      `<tr><td colspan="6" class="text-center text-muted small py-3">No units yet.</td></tr>`;
+
+    return `
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+          <div>
+            <span class="fw-semibold">${p.property_name}</span>
+            <small class="text-muted ms-2">${p.property_type}</small><br>
+            <small class="text-muted"><i class="bi bi-geo-alt me-1"></i>${p.address}</small>
+          </div>
+          <button class="btn btn-outline-primary btn-sm" data-prop-id="${p.property_id}"
+            onclick="openAddUnit(this.dataset.propId)" data-bs-toggle="modal" data-bs-target="#addUnitModal">
+            <i class="bi bi-plus-lg me-1"></i>Add Unit
+          </button>
+        </div>
+        <div class="card-body p-0">
+          <table class="table table-hover mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Unit</th><th>Type</th><th>Size</th><th>Rent</th><th>Status</th><th></th>
+              </tr>
+            </thead>
+            <tbody>${unitRows}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function openAddUnit(propId) {
+    document.getElementById('unitPropertyId').value = propId;
+  }
+
+  async function loadProperties() {
+    try {
+      const res = await api.get('/properties');
+      document.getElementById('propsLoader').remove();
+      const container = document.getElementById('propertiesContainer');
+      if (!res.data.length) {
+        container.innerHTML = '<div class="empty-state"><i class="bi bi-building"></i>No properties yet. Add your first property.</div>';
+        return;
+      }
+      res.data.forEach(p => container.insertAdjacentHTML('beforeend', renderProperty(p)));
+    } catch {
+      document.getElementById('propsLoader').textContent = 'Failed to load properties.';
+    }
+  }
+
+  loadProperties();
+</script>
+</body>
+</html>
