@@ -75,12 +75,22 @@
     }
 
     .register-title {
-      margin: 0;
+      width: fit-content;
+      margin: 0 auto;
+      padding: 12px 24px;
+      border-radius: 10px;
+      background: #064e3b;
+      border: 1px solid #064e3b;
       text-align: center;
       font-size: 29px;
       font-weight: 800;
       line-height: 1.2;
-      color: #020617;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(5, 78, 59, 0.18);
+    }
+
+    .register-title::after {
+      content: none;
     }
 
     .register-subtitle {
@@ -102,21 +112,32 @@
     .form-control {
       height: 42px;
       padding: 9px 16px;
-      border: 1px solid #d9dfe7;
+      border: 1px solid #a7f3d0;
       border-radius: 8px;
-      color: var(--text-dark);
+      background: #ecfdf5;
+      color: #0f172a;
       font-size: 16px;
       box-shadow: none;
     }
 
-    .form-control:focus,
+    .form-control:focus {
+      border-color: var(--brand-green);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(5, 122, 85, 0.12);
+    }
+
     .form-check-input:focus {
       border-color: var(--brand-green);
       box-shadow: 0 0 0 3px rgba(5, 122, 85, 0.12);
     }
 
+    .form-check-input:checked {
+      background-color: var(--brand-green);
+      border-color: var(--brand-green);
+    }
+
     .form-control::placeholder {
-      color: #64748b;
+      color: #4b635b;
       opacity: 1;
     }
 
