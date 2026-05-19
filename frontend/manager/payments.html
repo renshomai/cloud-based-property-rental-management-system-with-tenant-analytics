@@ -7,162 +7,178 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="../assets/css/main.css" rel="stylesheet">
-  <link href="../assets/css/dashboard.css" rel="stylesheet">
+  <style>
+    .payments-card {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #e8ede9;
+      padding: 1.5rem;
+    }
+    .payments-card h5 { font-weight: 700; text-align: center; margin-bottom: 0.25rem; color: #2C3E50; }
+    .payments-card .subtitle { text-align: center; font-size: 0.82rem; color: #6c757d; margin-bottom: 1.25rem; }
+    .summary-cards {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .summary-box {
+      flex: 1;
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+    }
+    .summary-box .sum-label { font-size: 0.72rem; font-weight: 500; margin-bottom: 0.25rem; }
+    .summary-box .sum-value { font-size: 1.4rem; font-weight: 700; }
+    .summary-box.total { background: #d1fae5; border: 1px solid #a7f3d0; }
+    .summary-box.total .sum-label { color: #065F46; }
+    .summary-box.total .sum-value { color: #065F46; }
+    .summary-box.collected { background: #d1fae5; border: 1px solid #a7f3d0; }
+    .summary-box.collected .sum-label { color: #065F46; }
+    .summary-box.collected .sum-value { color: #065F46; }
+    .summary-box.outstanding { background: #fde8e8; border: 1px solid #fca5a5; }
+    .summary-box.outstanding .sum-label { color: #9B2C2C; }
+    .summary-box.outstanding .sum-value { color: #9B2C2C; }
+    /* Filter bar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .month-select {
+      background: #2C3E50;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .filter-btn {
+      border: 1px solid #e0e0e0;
+      background: #fff;
+      border-radius: 6px;
+      padding: 5px 14px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #4A5568;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn.active {
+      background: var(--prms-primary);
+      color: #fff;
+      border-color: var(--prms-primary);
+    }
+    .filter-btn:hover:not(.active) { border-color: var(--prms-primary); color: var(--prms-primary); }
+
+    /* Payment table */
+    .pay-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    .pay-table thead th {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #9CA3AF;
+      font-weight: 600;
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .pay-table tbody tr { border-bottom: 1px solid #f8f8f8; }
+    .pay-table tbody td {
+      padding: 0.75rem;
+      font-size: 0.82rem;
+      color: #4A5568;
+      vertical-align: middle;
+    }
+    .pay-table tbody tr:hover { background: #f9fafb; }
+    .pay-table tbody tr.row-overdue { background: #fff5f5; }
+    .paid-unpaid { color: #E74C3C; font-weight: 600; }
+    .status-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      font-weight: 500;
+    }
+    .status-pill.on-time { background: #d1fae5; color: #059669; }
+    .status-pill.late { background: #fef3c7; color: #92400E; }
+    .status-pill.late-grace { background: #fef3c7; color: #92400E; }
+    .status-pill.overdue { background: #fde8e8; color: #9B2C2C; }
+    .btn-remind {
+      background: #E74C3C;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      padding: 4px 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-remind:hover { background: #c0392b; }
+  </style>
 </head>
 <body>
 <div class="d-flex" id="wrapper">
   <div id="content" class="d-flex flex-column flex-grow-1">
     <div id="topbar"></div>
     <main class="page-content">
+      <div class="payments-card">
+        <h5>Payment Tracking</h5>
+        <div class="subtitle">Monitor collections · Flag overdue · Send reminders</div>
+        <!-- Summary -->
+        <div class="summary-cards">
+          <div class="summary-box total">
+            <div class="sum-label">Total Due</div>
+            <div class="sum-value" id="sumTotal">₱233,500</div>
+          </div>
+          <div class="summary-box collected">
+            <div class="sum-label">Collected</div>
+            <div class="sum-value" id="sumCollected">₱157,500</div>
+          </div>
+          <div class="summary-box outstanding">
+            <div class="sum-label">Outstanding</div>
+            <div class="sum-value" id="sumOutstanding">₱76,000</div>
+          </div>
+        </div>
 
-      <!-- Header + Month Selector — Fig 16 -->
-      <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-          <h6 class="fw-semibold mb-0">Payment Tracking</h6>
-          <small class="text-muted">Verify payments and manage billing</small>
+        <!-- Filters -->
+        <div class="filter-bar">
+          <select class="month-select" id="monthSelect" onchange="filterPayments()">
+            <option value="2026-04">April 2026</option>
+            <option value="2026-03">March 2026</option>
+            <option value="2026-02">February 2026</option>
+          </select>
+          <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+          <button class="filter-btn" onclick="setFilter('on-time', this)">On Time</button>
+          <button class="filter-btn" onclick="setFilter('late', this)">Late</button>
+          <button class="filter-btn" onclick="setFilter('overdue', this)">Overdue</button>
         </div>
-        <div class="d-flex gap-2 align-items-center">
-          <input type="month" class="form-control form-control-sm" id="billingMonth"
-            value="${new Date().toISOString().slice(0,7)}">
-          <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#recordPaymentModal">
-            <i class="bi bi-plus-lg me-1"></i>Record Payment
-          </button>
-        </div>
+
+        <!-- Table -->
+        <table class="pay-table">
+          <thead>
+            <tr>
+              <th>Tenant</th>
+              <th>Unit</th>
+              <th>Amount</th>
+              <th>Due</th>
+              <th>Paid</th>
+              <th>Method</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="payBody"></tbody>
+        </table>
       </div>
-
-      <!-- Summary Cards -->
-      <div class="row g-3 mb-4">
-        <div class="col-md-4">
-          <div class="stat-card">
-            <div class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle"></i></div>
-            <div>
-              <div class="stat-value text-success" id="sumCollected">—</div>
-              <div class="stat-label">Collected</div>
-              <div class="stat-sub" id="sumCollectedCount"></div>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="stat-card">
-            <div class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-clock"></i></div>
-            <div>
-              <div class="stat-value text-warning" id="sumPending">—</div>
-              <div class="stat-label">Pending Verification</div>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="stat-card">
-            <div class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-exclamation-circle"></i></div>
-            <div>
-              <div class="stat-value text-danger" id="sumOverdue">—</div>
-              <div class="stat-label">Overdue</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Payments Table -->
-      <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-          <div class="d-flex gap-2">
-            <select class="form-select form-select-sm w-auto" id="filterPayStatus">
-              <option value="">All</option>
-              <option value="pending_verification">Pending</option>
-              <option value="verified">Verified</option>
-              <option value="rejected">Rejected</option>
-              <option value="overdue">Overdue</option>
-            </select>
-          </div>
-        </div>
-        <div class="card-body p-0">
-          <table class="table table-hover mb-0 small">
-            <thead class="table-light">
-              <tr>
-                <th>Tenant</th>
-                <th>Unit</th>
-                <th>Amount</th>
-                <th>Method</th>
-                <th>Submitted</th>
-                <th>Grace</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="paymentsBody">
-              <tr><td colspan="8" class="text-center text-muted py-4">
-                <div class="spinner-border spinner-border-sm me-2"></div>Loading…
-              </td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
     </main>
   </div>
 </div>
-
-<!-- Record Payment Modal (manager records cash payment on behalf of tenant) -->
-<div class="modal fade" id="recordPaymentModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h6 class="modal-title fw-semibold">Record Payment</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <div class="alert alert-info small">
-          <i class="bi bi-info-circle me-1"></i>
-          For in-person / cash payments recorded on behalf of the tenant.
-        </div>
-        <div class="mb-3">
-          <label class="form-label">Invoice</label>
-          <select class="form-select" id="recPayInvoice"></select>
-        </div>
-        <div class="mb-3">
-          <label class="form-label">Amount Paid (₱)</label>
-          <input type="number" class="form-control" id="recPayAmount" step="0.01" min="0">
-        </div>
-        <div class="mb-3">
-          <label class="form-label">Payment Method</label>
-          <select class="form-select" id="recPayMethod">
-            <option value="cash">Cash</option>
-            <option value="gcash">GCash</option>
-            <option value="bank_transfer">Bank Transfer</option>
-            <option value="maya">Maya</option>
-          </select>
-        </div>
-        <div class="mb-3">
-          <label class="form-label">Proof / Receipt (optional)</label>
-          <input type="file" class="form-control" id="recPayProof" accept="image/*,.pdf">
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-primary btn-sm" id="savePaymentBtn">Record &amp; Verify</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Verify Payment Modal -->
-<div class="modal fade" id="verifyModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h6 class="modal-title fw-semibold">Verify Payment</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body" id="verifyModalBody"></div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-danger btn-sm" id="rejectPayBtn">Reject</button>
-        <button class="btn btn-success btn-sm" id="verifyPayBtn">Verify Payment</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/auth.js"></script>
 <script src="../assets/js/api.js"></script>
@@ -170,101 +186,126 @@
 <script>
   initManagerLayout('Payments');
 
-  const PAY_STATUS = {
-    pending_verification: '<span class="badge bg-warning text-dark">Pending</span>',
-    verified:             '<span class="badge bg-success">Verified</span>',
-    rejected:             '<span class="badge bg-danger">Rejected</span>',
-    overdue:              '<span class="badge bg-danger">Overdue</span>',
+  const payments = {
+    '2026-04': [
+      { tenant:'Maria Clara Santos', unit:'Sunrise Tower 12A', amount:32000, due:'2026-04-01', paid:'2026-03-30', method:'Bank Transfer', status:'on-time' },
+      { tenant:'Roberto Reyes Jr.', unit:'Citadel Place 1801', amount:40000, due:'2026-04-01', paid:'2026-04-01', method:'Bank Transfer', status:'on-time' },
+      { tenant:'Angelica Dela Cruz', unit:'Villa Esperanza 1A', amount:8000, due:'2026-04-01', paid:'2026-04-03', method:'GCash', status:'late-grace' },
+      { tenant:'Paolo Miguel Torres', unit:'Greenpark 201', amount:18000, due:'2026-04-01', paid:null, method:'—', status:'overdue' },
+      { tenant:'Jennifer Lim Ong', unit:'Citadel Place 2205', amount:28000, due:'2026-04-01', paid:'2026-04-01', method:'Bank Transfer', status:'on-time' },
+      { tenant:'Mark Anthony Ramos', unit:'Greenpark 101', amount:14000, due:'2026-04-01', paid:null, method:'—', status:'overdue' },
+      { tenant:'Cristina Villanueva', unit:'Sunrise Tower 8F', amount:22000, due:'2026-04-01', paid:'2026-04-04', method:'Maya', status:'late-grace' },
+      { tenant:'Danilo Soriano', unit:'Sampaguita Homes A', amount:9000, due:'2026-04-01', paid:null, method:'—', status:'overdue' },
+      { tenant:'Grace Tan', unit:'Villa Esperanza 2B', amount:12000, due:'2026-04-01', paid:'2026-04-01', method:'GCash', status:'on-time' },
+      { tenant:'Rizalino Bautista', unit:'Maharlika Room 1', amount:3500, due:'2026-04-01', paid:'2026-04-05', method:'Cash', status:'late' },
+      { tenant:'Diana Aquino', unit:'Sunrise Tower 20B', amount:35000, due:'2026-04-01', paid:null, method:'—', status:'overdue' },
+      { tenant:'Fernando Garcia', unit:'Villa Esperanza 1B', amount:12000, due:'2026-04-01', paid:'2026-04-02', method:'Bank Transfer', status:'late-grace' },
+    ],
+    '2026-03': [
+      { tenant:'Maria Clara Santos', unit:'Sunrise Tower 12A', amount:32000, due:'2026-03-01', paid:'2026-02-28', method:'Bank Transfer', status:'on-time' },
+      { tenant:'Roberto Reyes Jr.', unit:'Citadel Place 1801', amount:40000, due:'2026-03-01', paid:'2026-03-01', method:'Bank Transfer', status:'on-time' },
+      { tenant:'Angelica Dela Cruz', unit:'Villa Esperanza 1A', amount:8000, due:'2026-03-01', paid:'2026-03-01', method:'GCash', status:'on-time' },
+      { tenant:'Paolo Miguel Torres', unit:'Greenpark 201', amount:18000, due:'2026-03-01', paid:'2026-03-04', method:'GCash', status:'late-grace' },
+      { tenant:'Jennifer Lim Ong', unit:'Citadel Place 2205', amount:28000, due:'2026-03-01', paid:'2026-03-01', method:'Bank Transfer', status:'on-time' },
+      { tenant:'Mark Anthony Ramos', unit:'Greenpark 101', amount:14000, due:'2026-03-01', paid:null, method:'—', status:'overdue' },
+      { tenant:'Grace Tan', unit:'Villa Esperanza 2B', amount:12000, due:'2026-03-01', paid:'2026-03-01', method:'GCash', status:'on-time' },
+      { tenant:'Danilo Soriano', unit:'Sampaguita Homes A', amount:9000, due:'2026-03-01', paid:'2026-03-06', method:'Bank Deposit', status:'late' },
+    ],
+    '2026-02': [
+      { tenant:'Maria Clara Santos', unit:'Sunrise Tower 12A', amount:32000, due:'2026-02-01', paid:'2026-01-31', method:'Bank Transfer', status:'on-time' },
+      { tenant:'Roberto Reyes Jr.', unit:'Citadel Place 1801', amount:40000, due:'2026-02-01', paid:'2026-02-01', method:'Bank Transfer', status:'on-time' },
+      { tenant:'Angelica Dela Cruz', unit:'Villa Esperanza 1A', amount:8000, due:'2026-02-01', paid:'2026-02-02', method:'GCash', status:'late-grace' },
+      { tenant:'Jennifer Lim Ong', unit:'Citadel Place 2205', amount:28000, due:'2026-02-01', paid:'2026-02-01', method:'Bank Transfer', status:'on-time' },
+      { tenant:'Grace Tan', unit:'Villa Esperanza 2B', amount:12000, due:'2026-02-01', paid:'2026-02-01', method:'GCash', status:'on-time' },
+      { tenant:'Mark Anthony Ramos', unit:'Greenpark 101', amount:14000, due:'2026-02-01', paid:'2026-02-08', method:'Bank Deposit', status:'late' },
+    ],
   };
+  let currentFilter = 'all';
 
-  let currentPaymentId = null;
-
-  function payRow(p) {
-    const canVerify = p.status === 'pending_verification';
-    return `
-      <tr>
-        <td>${p.full_name}</td>
-        <td>${p.unit_name}</td>
-        <td>₱${Number(p.amount_paid).toLocaleString()}
-          ${p.late_fee_applied > 0 ? `<br><small class="text-danger">+₱${Number(p.late_fee_applied).toLocaleString()} late fee</small>` : ''}
-        </td>
-        <td>${p.payment_method}</td>
-        <td>${new Date(p.submitted_at).toLocaleDateString('en-PH')}</td>
-        <td class="text-center">${p.is_within_grace
-          ? '<i class="bi bi-check-circle-fill text-success" title="Within grace period"></i>'
-          : '<i class="bi bi-x-circle-fill text-danger" title="Outside grace period"></i>'}</td>
-        <td>${PAY_STATUS[p.status] || p.status}</td>
-        <td class="d-flex gap-1 flex-wrap">
-          ${p.proof_file_url ? `<a href="${p.proof_file_url}" target="_blank" class="btn btn-sm btn-outline-secondary" title="View proof"><i class="bi bi-image"></i></a>` : ''}
-          ${canVerify ? `
-            <button class="btn btn-sm btn-success" onclick="openVerify('${p.payment_id}')"
-              data-bs-toggle="modal" data-bs-target="#verifyModal">Verify</button>
-          ` : ''}
-          ${p.status === 'overdue' ? `<button class="btn btn-sm btn-outline-warning" onclick="sendReminder('${p.payment_id}')"><i class="bi bi-bell me-1"></i>Remind</button>` : ''}
-        </td>
-      </tr>`;
+  function setFilter(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderPayments();
   }
 
-  async function loadPayments() {
-    const month  = document.getElementById('billingMonth').value;
-    const status = document.getElementById('filterPayStatus').value;
-    const tbody  = document.getElementById('paymentsBody');
-    tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div>Loading…</td></tr>';
-    try {
-      const qs  = new URLSearchParams({ month });
-      if (status) qs.set('status', status);
-      const res = await api.get('/payments?' + qs);
-      const d   = res.data;
+  function filterPayments() {
+    renderPayments();
+  }
 
-      document.getElementById('sumCollected').textContent      = '₱' + Number(d.summary?.collected     || 0).toLocaleString();
-      document.getElementById('sumCollectedCount').textContent = `${d.summary?.collected_count || 0} payments`;
-      document.getElementById('sumPending').textContent        = '₱' + Number(d.summary?.pending       || 0).toLocaleString();
-      document.getElementById('sumOverdue').textContent        = '₱' + Number(d.summary?.overdue       || 0).toLocaleString();
+  function renderPayments() {
+    const month = document.getElementById('monthSelect').value;
+    let data = payments[month] || [];
 
-      tbody.innerHTML = (d.payments || []).length
-        ? d.payments.map(payRow).join('')
-        : '<tr><td colspan="8" class="text-center text-muted py-4">No payments for this period.</td></tr>';
-    } catch {
-      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">Failed to load.</td></tr>';
+    if (currentFilter !== 'all') {
+      data = data.filter(p => {
+        if (currentFilter === 'on-time') return p.status === 'on-time';
+        if (currentFilter === 'late') return p.status === 'late' || p.status === 'late-grace';
+        if (currentFilter === 'overdue') return p.status === 'overdue';
+        return true;
+      });
     }
+
+    // Update summary
+    const allMonth = payments[month] || [];
+    const totalDue = allMonth.reduce((s, p) => s + p.amount, 0);
+    const collected = allMonth.filter(p => p.paid).reduce((s, p) => s + p.amount, 0);
+    const outstanding = totalDue - collected;
+    document.getElementById('sumTotal').textContent = '₱' + totalDue.toLocaleString();
+    document.getElementById('sumCollected').textContent = '₱' + collected.toLocaleString();
+    document.getElementById('sumOutstanding').textContent = '₱' + outstanding.toLocaleString();
+
+    const tbody = document.getElementById('payBody');
+    tbody.innerHTML = data.map(p => {
+      let statusHtml = '';
+      let remindBtn = '';
+      let rowClass = '';
+      if (p.status === 'on-time') statusHtml = '<span class="status-pill on-time">On Time</span>';
+      else if (p.status === 'late-grace') statusHtml = '<span class="status-pill late-grace">Late (Grace)</span>';
+      else if (p.status === 'late') statusHtml = '<span class="status-pill late">Late</span>';
+      else if (p.status === 'overdue') {
+        statusHtml = '<span class="status-pill overdue">Overdue</span>';
+        remindBtn = '<button class="btn-remind" onclick="sendReminder(\''+p.tenant+'\')">Remind</button>';
+        rowClass = 'row-overdue';
+      }
+
+      const paidDisplay = p.paid ? p.paid : '<span class="paid-unpaid">Unpaid</span>';
+
+      return `<tr class="${rowClass}">
+        <td>${p.tenant}</td>
+        <td>${p.unit}</td>
+        <td>₱${p.amount.toLocaleString()}</td>
+        <td>${p.due}</td>
+        <td>${paidDisplay}</td>
+        <td>${p.method}</td>
+        <td>${statusHtml}</td>
+        <td>${remindBtn}</td>
+      </tr>`;
+    }).join('');
   }
 
-  async function openVerify(paymentId) {
-    currentPaymentId = paymentId;
-    document.getElementById('verifyModalBody').innerHTML = '<div class="text-center py-3"><div class="spinner-border"></div></div>';
-    try {
-      const res = await api.get(`/payments/${paymentId}`);
-      const p   = res.data;
-      document.getElementById('verifyModalBody').innerHTML = `
-        <dl class="row small">
-          <dt class="col-5">Tenant</dt><dd class="col-7">${p.full_name}</dd>
-          <dt class="col-5">Amount</dt><dd class="col-7 fw-semibold">₱${Number(p.amount_paid).toLocaleString()}</dd>
-          <dt class="col-5">Method</dt><dd class="col-7">${p.payment_method}</dd>
-          <dt class="col-5">Submitted</dt><dd class="col-7">${new Date(p.submitted_at).toLocaleDateString('en-PH')}</dd>
-        </dl>
-        ${p.proof_file_url ? `<img src="${p.proof_file_url}" class="img-fluid rounded mb-2" alt="Payment proof">` : '<p class="text-muted small">No proof uploaded.</p>'}`;
-    } catch {}
+  function sendReminder(tenant) {
+    const modal = document.createElement('div');
+    modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:9999;display:flex;align-items:center;justify-content:center;';
+    modal.onclick = function(e) { if (e.target === modal) modal.remove(); };
+    modal.innerHTML = `
+      <div style="background:#fff;border-radius:14px;padding:2rem;max-width:420px;width:90%;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.15);">
+        <button onclick="this.closest('div[style]').parentElement.remove()" style="position:absolute;top:1rem;right:1rem;background:#f3f4f6;border:none;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1rem;">&times;</button>
+        <h5 style="font-weight:700;margin-bottom:1rem;">Send Payment Reminder</h5>
+        <div style="background:#fde8e8;border-radius:8px;padding:1rem;margin-bottom:1rem;">
+          <div style="font-weight:600;color:#9B2C2C;font-size:0.9rem;">⚠️ Overdue Payment</div>
+          <div style="font-size:0.82rem;color:#9B2C2C;margin-top:0.25rem;">${tenant} has an unpaid balance for this month.</div>
+        </div>
+        <div style="font-size:0.82rem;color:#4A5568;margin-bottom:1rem;">A reminder notification will be sent via SMS and email to the tenant.</div>
+        <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+          <button onclick="this.closest('div[style]').parentElement.remove()" style="background:#f3f4f6;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;cursor:pointer;">Cancel</button>
+          <button onclick="this.closest('div[style]').parentElement.remove()" style="background:#E74C3C;color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;font-weight:600;cursor:pointer;">Send Reminder</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
   }
 
-  async function updatePayment(status) {
-    try {
-      await api.patch(`/payments/${currentPaymentId}`, { status });
-      bootstrap.Modal.getInstance(document.getElementById('verifyModal')).hide();
-      loadPayments();
-    } catch (err) { alert(err.message); }
-  }
-
-  async function sendReminder(paymentId) {
-    try { await api.post(`/payments/${paymentId}/remind`, {}); alert('Reminder sent.'); }
-    catch (err) { alert(err.message); }
-  }
-
-  document.getElementById('verifyPayBtn').addEventListener('click', () => updatePayment('verified'));
-  document.getElementById('rejectPayBtn').addEventListener('click', () => updatePayment('rejected'));
-  document.getElementById('billingMonth').addEventListener('change', loadPayments);
-  document.getElementById('filterPayStatus').addEventListener('change', loadPayments);
-
-  loadPayments();
+  renderPayments();
 </script>
 </body>
 </html>
