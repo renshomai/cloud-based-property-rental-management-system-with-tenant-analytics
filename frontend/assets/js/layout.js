@@ -3,36 +3,36 @@
 // ── Manager Sidebar ───────────────────────────────────────────────────────────
 
 const MANAGER_NAV = [
-  { href: '/manager/dashboard.html',           icon: 'bi-speedometer2',        label: 'Dashboard' },
-  { href: '/manager/properties.html',          icon: 'bi-building',            label: 'Properties & Units' },
-  { href: '/manager/tenants.html',             icon: 'bi-people',              label: 'Tenants' },
-  { href: '/manager/applications.html',        icon: 'bi-file-earmark-person', label: 'Applications' },
-  { href: '/manager/analytics-dashboard.html', icon: 'bi-bar-chart-line',      label: 'Analytics Dashboard' },
-  { href: '/manager/leases.html',              icon: 'bi-file-text',           label: 'Leases' },
-  { href: '/manager/payments.html',            icon: 'bi-cash-stack',          label: 'Payments' },
-  { href: '/manager/maintenance.html',         icon: 'bi-tools',               label: 'Maintenance' },
+  { href: 'file:///C:/Users/prave/OneDrive/Documents/ViberDownloads/cloud-based-property-rental-management-system-with-tenant-analytics/frontend/manager/analytics-dashboard.html', emoji: '📋', label: 'Dashboard' },
+  { href: 'file:///C:/Users/prave/OneDrive/Documents/ViberDownloads/cloud-based-property-rental-management-system-with-tenant-analytics/frontend/manager/properties.html',          emoji: '🏢', label: 'Properties' },
+  { href: 'file:///C:/Users/prave/OneDrive/Documents/ViberDownloads/cloud-based-property-rental-management-system-with-tenant-analytics/frontend/manager/tenants.html',             emoji: '👥', label: 'Tenants' },
+  { href: 'file:///C:/Users/prave/OneDrive/Documents/ViberDownloads/cloud-based-property-rental-management-system-with-tenant-analytics/frontend/manager/leases.html',              emoji: '📄', label: 'Leases' },
+  { href: 'file:///C:/Users/prave/OneDrive/Documents/ViberDownloads/cloud-based-property-rental-management-system-with-tenant-analytics/frontend/manager/payments.html',            emoji: '💳', label: 'Payments' },
+  { href: 'file:///C:/Users/prave/OneDrive/Documents/ViberDownloads/cloud-based-property-rental-management-system-with-tenant-analytics/frontend/manager/maintenance.html',         emoji: '🔧', label: 'Maintenance' },
+  { href: 'file:///C:/Users/prave/OneDrive/Documents/ViberDownloads/cloud-based-property-rental-management-system-with-tenant-analytics/frontend/manager/tenant-analytics.html',    emoji: '📊', label: 'Analytics' },
 ];
 
 function _buildSidebar() {
   const cur = window.location.pathname.split('/').pop();
-  const links = MANAGER_NAV.map(({ href, icon, label }) =>
+  const links = MANAGER_NAV.map(({ href, emoji, label }) =>
     `<a href="${href}" class="nav-link ${href.endsWith(cur) ? 'active' : ''}">
-       <i class="bi ${icon}"></i> ${label}
+       <span class="nav-emoji">${emoji}</span> ${label}
      </a>`
   ).join('');
 
   return `
     <div id="sidebar" class="d-flex flex-column" style="min-height:100vh">
       <div class="sidebar-brand">
-        <span><i class="bi bi-building-fill me-2"></i>PropRMS</span>
-        <small>Property Rental Management</small>
+        <div class="brand-icon">P</div>
+        <span>PMS</span>
       </div>
-      <nav class="nav flex-column px-2 mt-1 flex-grow-1">${links}</nav>
+      <div class="sidebar-section-label">Manager</div>
+      <nav class="nav flex-column px-1 flex-grow-1">${links}</nav>
       <div class="p-3">
-        <button class="btn btn-sm w-100 text-white"
-          style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15)"
+        <button class="btn btn-sm w-100 text-start"
+          style="color:#6c757d;font-size:0.85rem;"
           onclick="logout()">
-          <i class="bi bi-box-arrow-right me-1"></i> Sign Out
+          <span style="margin-right:4px;">➜]</span> Sign Out
         </button>
       </div>
     </div>`;
@@ -40,30 +40,18 @@ function _buildSidebar() {
 
 function _buildTopbar(pageTitle) {
   const user = getUser();
-  const name = user ? user.full_name : 'Manager';
-  const roleLabel = user
-    ? ({ property_manager: 'Property Manager', system_admin: 'System Admin' }[user.role] || user.role)
-    : '';
+  const name = user ? user.full_name : 'Admin';
+  const initials = name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
   return `
     <div class="topbar">
-      <span class="page-title">${pageTitle}</span>
+      <span class="page-title">Property Manager · <strong>${name}</strong></span>
       <div class="d-flex align-items-center gap-2">
         <button class="btn btn-sm btn-light position-relative" id="notifBtn" title="Notifications">
           <i class="bi bi-bell"></i>
-          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" id="notifBadge">0</span>
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notifBadge" style="font-size:0.6rem;">3</span>
         </button>
-        <div class="dropdown">
-          <button class="btn btn-sm btn-light dropdown-toggle d-flex align-items-center gap-2" data-bs-toggle="dropdown">
-            <i class="bi bi-person-circle fs-5"></i>
-            <span class="d-none d-md-inline">${name}</span>
-          </button>
-          <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-            <li><span class="dropdown-item-text text-muted small">${roleLabel}</span></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item text-danger" href="#" onclick="logout();return false;">
-              <i class="bi bi-box-arrow-right me-2"></i>Sign Out
-            </a></li>
-          </ul>
+        <div class="d-flex align-items-center gap-1">
+          <div style="width:32px;height:32px;border-radius:50%;background:var(--prms-primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:600;">${initials}</div>
         </div>
       </div>
     </div>`;
