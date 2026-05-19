@@ -7,122 +7,82 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="../assets/css/main.css" rel="stylesheet">
+  <style>
+    .leases-card {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #e8ede9;
+      padding: 1.5rem;
+    }
+    .leases-card h5 { font-weight: 700; text-align: center; margin-bottom: 0.25rem; color: #2C3E50; }
+    .leases-card .subtitle { text-align: center; font-size: 0.82rem; color: #6c757d; margin-bottom: 1.25rem; }
+    .lease-row {
+      display: flex;
+      align-items: center;
+      padding: 1rem 1.25rem;
+      border: 1px solid #e8ede9;
+      border-radius: 10px;
+      margin-bottom: 0.75rem;
+      gap: 1rem;
+      transition: background 0.15s;
+    }
+    .lease-row:hover { background: #f9fafb; }
+    .lease-row.expired { background: #fffbeb; border-color: #fde68a; }
+    .lease-row .avatar-initials {
+      width: 38px; height: 38px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .avatar-green { background: #27AE60; }
+    .avatar-blue { background: #3498DB; }
+    .avatar-purple { background: #7C3AED; }
+    .avatar-orange { background: #D97706; }
+    .avatar-red { background: #E74C3C; }
+    .avatar-teal { background: #0D9488; }
+    .lease-info { flex: 1; }
+    .lease-info .lease-name { font-weight: 600; font-size: 0.9rem; color: #2C3E50; }
+    .lease-info .lease-unit { font-size: 0.75rem; color: #9CA3AF; }
+    .lease-dates { text-align: center; min-width: 200px; }
+    .lease-dates .date-range { font-size: 0.8rem; color: #4A5568; }
+    .lease-dates .date-status { font-size: 0.78rem; font-weight: 500; margin-top: 2px; }
+    .lease-dates .date-status.text-expired { color: #E74C3C; }
+    .lease-dates .date-status.text-soon { color: #D97706; }
+    .lease-dates .date-status.text-ok { color: #27AE60; }
+    .lease-score { text-align: center; min-width: 50px; }
+    .lease-score .score-val { font-size: 1.3rem; font-weight: 700; }
+    .lease-score .score-lbl { font-size: 0.65rem; }
+    .lease-score.high .score-val { color: #27AE60; }
+    .lease-score.high .score-lbl { color: #27AE60; }
+    .lease-score.medium .score-val { color: #D97706; }
+    .lease-score.medium .score-lbl { color: #D97706; }
+    .lease-score.low .score-val { color: #E74C3C; }
+    .lease-score.low .score-lbl { color: #E74C3C; }
+    .lease-actions { display: flex; gap: 0.4rem; align-items: center; }
+    .btn-action {
+      border: none; border-radius: 6px; font-size: 0.72rem;
+      padding: 5px 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-action.offer { background: #27AE60; color: #fff; }
+    .btn-action.review { background: #D97706; color: #fff; }
+    .btn-action.assess { background: #E74C3C; color: #fff; }
+    .btn-action.view {
+      background: #fff; color: #4A5568; border: 1px solid #e0e0e0;
+    }
+  </style>
 </head>
 <body>
 <div class="d-flex" id="wrapper">
   <div id="content" class="d-flex flex-column flex-grow-1">
     <div id="topbar"></div>
     <main class="page-content">
-
-      <!-- Header — Fig 15 -->
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-          <h6 class="fw-semibold mb-0">Lease Management</h6>
-          <small class="text-muted">Sorted by expiry date · <span class="text-warning fw-medium">Amber = 60-day warning</span> · <span class="text-danger fw-medium">Red = Expired</span></small>
-        </div>
-        <div class="d-flex gap-2">
-          <select class="form-select form-select-sm w-auto" id="filterStatus">
-            <option value="">All Statuses</option>
-            <option value="active">Active</option>
-            <option value="pending_signature">Pending Signature</option>
-            <option value="expired">Expired</option>
-            <option value="terminated">Terminated</option>
-          </select>
-          <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadLeaseModal">
-            <i class="bi bi-upload me-1"></i>Upload Offline Lease
-          </button>
-        </div>
+      <div class="leases-card">
+        <h5>Lease Management</h5>
+        <div class="subtitle">Expiry tracking · Renewal assessment</div>
+        <div id="leaseList"></div>
       </div>
-
-      <!-- Legend -->
-      <div class="d-flex gap-3 mb-3 small">
-        <span><span class="badge badge-score-high me-1">HIGH</span> Renewal button = Green</span>
-        <span><span class="badge badge-score-medium me-1">MED</span> Renewal button = Yellow</span>
-        <span><span class="badge badge-score-low me-1">LOW</span> Renewal button = Red</span>
-      </div>
-
-      <!-- Leases Table -->
-      <div class="card border-0 shadow-sm">
-        <div class="card-body p-0">
-          <table class="table table-hover mb-0 small" id="leasesTable">
-            <thead class="table-light">
-              <tr>
-                <th>Tenant</th>
-                <th>Unit</th>
-                <th>Start</th>
-                <th>End</th>
-                <th>Monthly Rent</th>
-                <th>Grace Period</th>
-                <th>Status</th>
-                <th>Signature</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="leasesBody">
-              <tr>
-                <td colspan="9" class="text-center text-muted py-4">
-                  <div class="spinner-border spinner-border-sm me-2"></div>Loading…
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
     </main>
   </div>
 </div>
-
-<!-- Upload Offline Lease Modal -->
-<div class="modal fade" id="uploadLeaseModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h6 class="modal-title fw-semibold">Upload Offline/Pre-signed Lease</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <div class="mb-3">
-          <label class="form-label">Tenant</label>
-          <select class="form-select" id="offlineLeaseTenant"></select>
-        </div>
-        <div class="mb-3">
-          <label class="form-label">Unit</label>
-          <select class="form-select" id="offlineLeaseUnit"></select>
-        </div>
-        <div class="row g-3 mb-3">
-          <div class="col-6">
-            <label class="form-label">Start Date</label>
-            <input type="date" class="form-control" id="offlineStart">
-          </div>
-          <div class="col-6">
-            <label class="form-label">End Date</label>
-            <input type="date" class="form-control" id="offlineEnd">
-          </div>
-        </div>
-        <div class="mb-3">
-          <label class="form-label">Grace Period (days)</label>
-          <select class="form-select" id="offlineGrace">
-            <option value="1">1 day</option>
-            <option value="2">2 days</option>
-            <option value="3" selected>3 days</option>
-            <option value="4">4 days</option>
-            <option value="5">5 days</option>
-          </select>
-        </div>
-        <div class="mb-3">
-          <label class="form-label">Signed Lease PDF</label>
-          <input type="file" class="form-control" id="offlineLeaseFile" accept=".pdf">
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-primary btn-sm" id="saveOfflineLeaseBtn">Upload Lease</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/auth.js"></script>
 <script src="../assets/js/api.js"></script>
@@ -130,80 +90,153 @@
 <script>
   initManagerLayout('Leases');
 
-  const STATUS_MAP = {
-    pending_signature: '<span class="badge bg-info text-white">Pending Signature</span>',
-    active:            '<span class="badge bg-success">Active</span>',
-    expired:           '<span class="badge bg-secondary">Expired</span>',
-    terminated:        '<span class="badge bg-danger">Terminated</span>',
-  };
-
-  const RENEW_BTN = {
-    high:   'btn-renew-high',
-    medium: 'btn-renew-medium',
-    low:    'btn-renew-low',
-    null:   'btn-secondary',
-  };
-
-  function daysUntil(dateStr) {
-    return Math.ceil((new Date(dateStr) - new Date()) / 86400000);
+  const leases = [
+    { name:'Cristina Villanueva', initials:'CV', color:'avatar-orange', unit:'Sunrise Tower 8F', start:'2025-01-15', end:'2026-01-14', score:71, level:'Medium' },
+    { name:'Diana Aquino', initials:'DA', color:'avatar-orange', unit:'Sunrise Tower 20B', start:'2025-02-01', end:'2026-01-31', score:42, level:'Low' },
+    { name:'Paolo Miguel Torres', initials:'PT', color:'avatar-teal', unit:'Greenpark 201', start:'2025-03-15', end:'2026-03-14', score:62, level:'Medium' },
+    { name:'Maria Clara Santos', initials:'MS', color:'avatar-green', unit:'Sunrise Tower 12A', start:'2025-04-01', end:'2026-03-31', score:94, level:'High' },
+    { name:'Fernando Garcia', initials:'FG', color:'avatar-blue', unit:'Villa Esperanza 1B', start:'2025-04-15', end:'2026-04-14', score:79, level:'Medium' },
+    { name:'Danilo Soriano', initials:'DS', color:'avatar-red', unit:'Sampaguita Homes A', start:'2025-05-01', end:'2026-04-30', score:55, level:'Low' },
+    { name:'Roberto Reyes Jr.', initials:'RR', color:'avatar-purple', unit:'Citadel Place 1801', start:'2025-06-01', end:'2026-05-31', score:87, level:'High' },
+    { name:'Jennifer Lim Ong', initials:'JL', color:'avatar-blue', unit:'Citadel Place 2205', start:'2025-07-01', end:'2026-06-30', score:91, level:'High' },
+    { name:'Grace Tan', initials:'GT', color:'avatar-green', unit:'Villa Esperanza 2B', start:'2025-08-01', end:'2026-07-31', score:83, level:'High' },
+    { name:'Angelica Dela Cruz', initials:'AD', color:'avatar-orange', unit:'Villa Esperanza 1A', start:'2025-09-01', end:'2026-08-31', score:76, level:'Medium' },
+    { name:'Mark Anthony Ramos', initials:'MR', color:'avatar-red', unit:'Greenpark 101', start:'2025-10-01', end:'2026-09-30', score:48, level:'Low' },
+    { name:'Rizalino Bautista', initials:'RB', color:'avatar-purple', unit:'Maharlika Room 1', start:'2025-11-01', end:'2026-10-31', score:68, level:'Medium' },
+  ];
+  function getDaysLeft(endDate) {
+    const today = new Date('2026-04-05');
+    const end = new Date(endDate);
+    const diff = Math.round((end - today) / (1000*60*60*24));
+    return diff;
   }
 
-  function leaseRow(l) {
-    const days    = daysUntil(l.end_date);
-    const rowCls  = days < 0 ? 'lease-expired' : days <= 60 ? 'lease-warning-60' : '';
-    const renewCls = RENEW_BTN[l.score_classification] || 'btn-secondary';
-    const sigStatus = l.tenant_signed_at && l.manager_signed_at
-      ? '<span class="text-success small"><i class="bi bi-check2-all me-1"></i>Both signed</span>'
-      : l.tenant_signed_at
-      ? '<span class="text-warning small">Manager pending</span>'
-      : '<span class="text-danger small">Awaiting tenant</span>';
+  function renderLeases() {
+    const container = document.getElementById('leaseList');
+    container.innerHTML = leases.map((l, i) => {
+      const days = getDaysLeft(l.end);
+      let statusText, statusClass, isExpired;
+      if (days < 0) {
+        statusText = '⛔ Expired ' + Math.abs(days) + 'd ago';
+        statusClass = 'text-expired';
+        isExpired = true;
+      } else if (days <= 30) {
+        statusText = '⚠️ ' + days + 'd left';
+        statusClass = 'text-soon';
+        isExpired = false;
+      } else {
+        statusText = days + 'd left';
+        statusClass = 'text-ok';
+        isExpired = false;
+      }
 
-    return `
-      <tr class="${rowCls}">
-        <td>${l.full_name}</td>
-        <td>${l.unit_name}<br><small class="text-muted">${l.property_name}</small></td>
-        <td>${new Date(l.start_date).toLocaleDateString('en-PH')}</td>
-        <td>${new Date(l.end_date).toLocaleDateString('en-PH')}
-          ${days > 0 ? `<br><small class="${days <= 60 ? 'text-warning fw-semibold' : 'text-muted'}">${days}d left</small>`
-                     : `<br><small class="text-danger fw-semibold">Expired ${Math.abs(days)}d ago</small>`}
-        </td>
-        <td>₱${Number(l.monthly_rent).toLocaleString()}</td>
-        <td class="text-center">${l.grace_period_days}d</td>
-        <td>${STATUS_MAP[l.status] || l.status}</td>
-        <td>${sigStatus}</td>
-        <td class="d-flex gap-1 flex-wrap">
-          ${l.signed_document_url
-            ? `<a href="${l.signed_document_url}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Download">
-                 <i class="bi bi-download"></i></a>` : ''}
-          ${l.status === 'active'
-            ? `<button class="btn btn-sm ${renewCls}" onclick="renewLease('${l.lease_id}')">Renew</button>` : ''}
-        </td>
-      </tr>`;
+      let actionBtn = '';
+      if (isExpired || days <= 30) {
+        if (l.level === 'High') {
+          actionBtn = '<button class="btn-action offer" onclick="offerRenewal('+i+')">Offer Renewal</button>';
+        } else if (l.level === 'Medium') {
+          actionBtn = '<button class="btn-action review" onclick="reviewLease('+i+')">Review</button>';
+        } else {
+          actionBtn = '<button class="btn-action assess" onclick="assessLease('+i+')">Assess</button>';
+        }
+      }
+
+      return `
+        <div class="lease-row ${isExpired ? 'expired' : ''}">
+          <div class="avatar-initials ${l.color}">${l.initials}</div>
+          <div class="lease-info">
+            <div class="lease-name">${l.name}</div>
+            <div class="lease-unit">${l.unit}</div>
+          </div>
+          <div class="lease-dates">
+            <div class="date-range">${l.start} → ${l.end}</div>
+            <div class="date-status ${statusClass}">${statusText}</div>
+          </div>
+          <div class="lease-score ${l.level.toLowerCase()}">
+            <div class="score-val">${l.score}</div>
+            <div class="score-lbl">${l.level}</div>
+          </div>
+          <div class="lease-actions">
+            ${actionBtn}
+            <button class="btn-action view" onclick="viewLease(${i})">View</button>
+          </div>
+        </div>`;
+    }).join('');
   }
 
-  async function loadLeases(status = '') {
-    const tbody = document.getElementById('leasesBody');
-    tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div>Loading…</td></tr>';
-    try {
-      const qs  = status ? `?status=${status}` : '';
-      const res = await api.get('/leases' + qs);
-      tbody.innerHTML = res.data.length ? res.data.map(leaseRow).join('') :
-        '<tr><td colspan="9" class="text-center text-muted py-4">No leases found.</td></tr>';
-    } catch {
-      tbody.innerHTML = '<tr><td colspan="9" class="text-center text-danger py-4">Failed to load leases.</td></tr>';
+  function offerRenewal(idx) {
+    const l = leases[idx];
+    showLeaseModal(l, 'offer');
+  }
+  function reviewLease(idx) {
+    const l = leases[idx];
+    showLeaseModal(l, 'review');
+  }
+  function assessLease(idx) {
+    const l = leases[idx];
+    showLeaseModal(l, 'assess');
+  }
+  function viewLease(idx) {
+    const l = leases[idx];
+    showLeaseModal(l, 'view');
+  }
+
+  function showLeaseModal(l, action) {
+    const days = getDaysLeft(l.end);
+    let status = days < 0 ? 'Expired ' + Math.abs(days) + 'd ago' : days + ' days remaining';
+    let borderColor = l.level === 'High' ? '#27AE60' : l.level === 'Medium' ? '#D97706' : '#E74C3C';
+    let scoreColor = borderColor;
+
+    let actionTitle = '';
+    let actionContent = '';
+    if (action === 'offer') {
+      actionTitle = 'Offer Lease Renewal';
+      actionContent = '<div style="background:#d1fae5;border-radius:8px;padding:0.75rem;text-align:center;color:#065F46;font-weight:600;margin-top:1rem;">☑️ Recommended for Renewal<br><small style="font-weight:400;">High score tenant — auto-approve eligible</small></div>';
+    } else if (action === 'review') {
+      actionTitle = 'Review Before Renewal';
+      actionContent = '<div style="background:#fef3c7;border-radius:8px;padding:0.75rem;text-align:center;color:#92400E;font-weight:600;margin-top:1rem;">⚠️ Needs Review<br><small style="font-weight:400;">Medium score — check payment history before renewing</small></div>';
+    } else if (action === 'assess') {
+      actionTitle = 'Risk Assessment';
+      actionContent = '<div style="background:#fde8e8;border-radius:8px;padding:0.75rem;text-align:center;color:#9B2C2C;font-weight:600;margin-top:1rem;">❌ High Risk Tenant<br><small style="font-weight:400;">Low score — consider non-renewal or deposit increase</small></div>';
+    } else {
+      actionTitle = 'Lease Details';
+      actionContent = '';
     }
+
+    const modal = document.createElement('div');
+    modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:9999;display:flex;align-items:center;justify-content:center;';
+    modal.onclick = function(e) { if (e.target === modal) modal.remove(); };
+    modal.innerHTML = `
+      <div style="background:#fff;border-radius:14px;padding:2rem;max-width:500px;width:90%;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.15);">
+        <button onclick="this.closest('div[style]').parentElement.remove()" style="position:absolute;top:1rem;right:1rem;background:#f3f4f6;border:none;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1rem;">&times;</button>
+        <h5 style="font-weight:700;margin-bottom:1rem;">${actionTitle}</h5>
+        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:0.5rem;">
+          <div style="width:44px;height:44px;border-radius:50%;background:${borderColor};display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:0.75rem;">${l.initials}</div>
+          <div>
+            <div style="font-weight:700;font-size:1rem;">${l.name}</div>
+            <div style="font-size:0.82rem;color:#6c757d;">${l.unit}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:1rem;margin:1rem 0;">
+          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
+            <div style="font-size:1.5rem;font-weight:700;color:${scoreColor};">${l.score}</div>
+            <div style="font-size:0.72rem;color:#6c757d;">${l.level} Score</div>
+          </div>
+          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
+            <div style="font-size:0.85rem;font-weight:600;color:#4A5568;">${l.start}</div>
+            <div style="font-size:0.72rem;color:#6c757d;">Start Date</div>
+          </div>
+          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
+            <div style="font-size:0.85rem;font-weight:600;color:${days < 0 ? '#E74C3C' : '#4A5568'};">${l.end}</div>
+            <div style="font-size:0.72rem;color:#6c757d;">${status}</div>
+          </div>
+        </div>
+        ${actionContent}
+      </div>`;
+    document.body.appendChild(modal);
   }
 
-  async function renewLease(leaseId) {
-    if (!confirm('Initiate renewal for this lease?')) return;
-    try {
-      await api.post(`/leases/${leaseId}/renew`, {});
-      loadLeases();
-    } catch (err) { alert(err.message); }
-  }
-
-  document.getElementById('filterStatus').addEventListener('change', e => loadLeases(e.target.value));
-  loadLeases();
+  renderLeases();
 </script>
 </body>
 </html>

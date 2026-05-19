@@ -7,6 +7,123 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="../assets/css/main.css" rel="stylesheet">
+  <style>
+    /* Property Cards */
+    .property-card {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #e8ede9;
+      padding: 1.2rem;
+      position: relative;
+      height: 100%;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .property-card:hover {
+      border-color: var(--prms-primary);
+      box-shadow: 0 2px 8px rgba(27,140,94,0.12);
+    }
+    .property-card.selected {
+      border-color: var(--prms-primary);
+      box-shadow: 0 0 0 2px rgba(27,140,94,0.2);
+    }
+    .property-card .occ-badge {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: #d1fae5;
+      color: #059669;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 12px;
+    }
+    .property-card .prop-icon {
+      font-size: 1.8rem;
+      margin-bottom: 0.5rem;
+    }
+    .property-card .prop-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #2C3E50;
+      margin-bottom: 0.25rem;
+    }
+    .property-card .prop-location {
+      font-size: 0.75rem;
+      color: #6c757d;
+      margin-bottom: 0.4rem;
+    }
+    .property-card .prop-location i { color: #E74C3C; font-size: 0.65rem; }
+    .property-card .prop-details {
+      font-size: 0.72rem;
+      color: #9CA3AF;
+    }
+    .property-card .prop-bar {
+      height: 4px;
+      border-radius: 2px;
+      background: var(--prms-primary);
+      margin-top: 0.75rem;
+    }
+
+    /* Units Table */
+    .units-card {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #e8ede9;
+      padding: 1.25rem;
+    }
+    .units-card h6 {
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 1rem;
+      color: #2C3E50;
+    }
+    .units-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    .units-table thead th {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #9CA3AF;
+      font-weight: 600;
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .units-table tbody tr {
+      border-bottom: 1px solid #f8f8f8;
+    }
+    .units-table tbody td {
+      padding: 0.75rem;
+      font-size: 0.82rem;
+      color: #4A5568;
+      vertical-align: middle;
+    }
+    .units-table tbody tr:hover {
+      background: #f9fafb;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      font-weight: 500;
+    }
+    .status-pill.occupied {
+      background: #d1fae5;
+      color: #059669;
+    }
+    .status-pill.available {
+      background: #ede9fe;
+      color: #7C3AED;
+    }
+    .status-pill.reserved {
+      background: #fde8e8;
+      color: #E74C3C;
+    }
+  </style>
 </head>
 <body>
 <div class="d-flex" id="wrapper">
@@ -14,22 +131,279 @@
     <div id="topbar"></div>
     <main class="page-content">
 
-      <!-- Header — Fig 11 -->
-      <div class="d-flex justify-content-between align-items-center mb-4">
+      <!-- Header -->
+      <div class="d-flex justify-content-between align-items-start mb-3">
         <div>
-          <h6 class="fw-semibold mb-0">Properties &amp; Units</h6>
-          <small class="text-muted">Manage your properties and unit listings</small>
+          <h5 class="fw-bold mb-0">Properties</h5>
+          <small class="text-muted">104 units · 6 properties</small>
         </div>
-        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addPropertyModal">
-          <i class="bi bi-plus-lg me-1"></i> Add Property
+        <button class="btn btn-sm text-white" style="background:var(--prms-primary);border-radius:8px;" data-bs-toggle="modal" data-bs-target="#addPropertyModal">
+          + Add Property
         </button>
       </div>
 
-      <!-- Properties list (injected by JS) -->
-      <div id="propertiesContainer">
-        <div class="text-center py-5 text-muted" id="propsLoader">
-          <div class="spinner-border spinner-border-sm"></div> Loading…
+      <!-- Property Cards Grid -->
+      <div class="row g-3 mb-4" id="propertyCards">
+        <div class="col-lg-4 col-md-6">
+          <div class="property-card" data-building="Villa Esperanza Apartments" onclick="filterByProperty(this)">
+            <span class="occ-badge">88% occ</span>
+            <div class="prop-icon">🏢</div>
+            <div class="prop-name">Villa Esperanza Apartments</div>
+            <div class="prop-location"><i class="bi bi-geo-alt-fill"></i> Brgy. Poblacion, Makati City</div>
+            <div class="prop-details">Apartment Building · 24 units · ₱8,000–₱14,000</div>
+            <div class="prop-bar"></div>
+          </div>
         </div>
+        <div class="col-lg-4 col-md-6">
+          <div class="property-card" data-building="Greenpark Residences" onclick="filterByProperty(this)">
+            <span class="occ-badge">89% occ</span>
+            <div class="prop-icon">🏠</div>
+            <div class="prop-name">Greenpark Residences</div>
+            <div class="prop-location"><i class="bi bi-geo-alt-fill"></i> Brgy. Olympia, Makati City</div>
+            <div class="prop-details">Apartment Building · 18 units · ₱10,000–₱18,000</div>
+            <div class="prop-bar"></div>
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-6">
+          <div class="property-card" data-building="Sunrise Tower" onclick="filterByProperty(this)">
+            <span class="occ-badge">88% occ</span>
+            <div class="prop-icon">🏙️</div>
+            <div class="prop-name">Sunrise Tower</div>
+            <div class="prop-location"><i class="bi bi-geo-alt-fill"></i> Brgy. San Antonio, Makati City</div>
+            <div class="prop-details">Condominium · 32 units · ₱15,000–₱35,000</div>
+            <div class="prop-bar"></div>
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-6">
+          <div class="property-card" data-building="Maharlika Boarding House" onclick="filterByProperty(this)">
+            <span class="occ-badge">83% occ</span>
+            <div class="prop-icon">🏡</div>
+            <div class="prop-name">Maharlika Boarding House</div>
+            <div class="prop-location"><i class="bi bi-geo-alt-fill"></i> J.P. Rizal St., Makati City</div>
+            <div class="prop-details">Boarding House · 12 units · ₱3,500–₱6,000</div>
+            <div class="prop-bar"></div>
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-6">
+          <div class="property-card" data-building="Citadel Place" onclick="filterByProperty(this)">
+            <span class="occ-badge">88% occ</span>
+            <div class="prop-icon">💎</div>
+            <div class="prop-name">Citadel Place</div>
+            <div class="prop-location"><i class="bi bi-geo-alt-fill"></i> BGC, Taguig City</div>
+            <div class="prop-details">Condominium · 8 units · ₱25,000–₱45,000</div>
+            <div class="prop-bar"></div>
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-6">
+          <div class="property-card" data-building="Sampaguita Homes" onclick="filterByProperty(this)">
+            <span class="occ-badge">80% occ</span>
+            <div class="prop-icon">🌸</div>
+            <div class="prop-name">Sampaguita Homes</div>
+            <div class="prop-location"><i class="bi bi-geo-alt-fill"></i> Brgy. Palanan, Makati City</div>
+            <div class="prop-details">Apartment Building · 10 units · ₱7,000–₱12,000</div>
+            <div class="prop-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- All Units Table -->
+      <div class="units-card">
+        <h6 id="unitsTitle">All Units — 20 units</h6>
+        <table class="units-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Building</th>
+              <th>Unit</th>
+              <th>Type</th>
+              <th>SQM</th>
+              <th>Rent</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="unitsBody">
+            <tr data-building="Villa Esperanza Apartments">
+              <td>U001</td>
+              <td>Villa Esperanza Apartments</td>
+              <td>Unit 1A</td>
+              <td>Studio</td>
+              <td>22</td>
+              <td>₱8,000</td>
+              <td><span class="status-pill occupied">Occupied</span></td>
+            </tr>
+            <tr data-building="Villa Esperanza Apartments">
+              <td>U002</td>
+              <td>Villa Esperanza Apartments</td>
+              <td>Unit 1B</td>
+              <td>1-Bedroom</td>
+              <td>32</td>
+              <td>₱12,000</td>
+              <td><span class="status-pill occupied">Occupied</span></td>
+            </tr>
+            <tr data-building="Villa Esperanza Apartments">
+              <td>U003</td>
+              <td>Villa Esperanza Apartments</td>
+              <td>Unit 2A</td>
+              <td>Studio</td>
+              <td>22</td>
+              <td>₱8,500</td>
+              <td><span class="status-pill available">Available</span></td>
+            </tr>
+            <tr data-building="Villa Esperanza Apartments">
+              <td>U004</td>
+              <td>Villa Esperanza Apartments</td>
+              <td>Unit 2B</td>
+              <td>1-Bedroom</td>
+              <td>32</td>
+              <td>₱12,000</td>
+              <td><span class="status-pill occupied">Occupied</span></td>
+            </tr>
+            <tr data-building="Villa Esperanza Apartments">
+              <td>U005</td>
+              <td>Villa Esperanza Apartments</td>
+              <td>Unit 3A</td>
+              <td>Studio</td>
+              <td>22</td>
+              <td>₱8,500</td>
+              <td><span class="status-pill reserved">Reserved</span></td>
+            </tr>
+            <tr data-building="Greenpark Residences">
+              <td>U006</td>
+              <td>Greenpark Residences</td>
+              <td>Unit 101</td>
+              <td>1-Bedroom</td>
+              <td>36</td>
+              <td>₱14,000</td>
+              <td><span class="status-pill occupied">Occupied</span></td>
+            </tr>
+            <tr data-building="Greenpark Residences">
+              <td>U007</td>
+              <td>Greenpark Residences</td>
+              <td>Unit 102</td>
+              <td>Studio</td>
+              <td>24</td>
+              <td>₱10,000</td>
+              <td><span class="status-pill available">Available</span></td>
+            </tr>
+            <tr data-building="Greenpark Residences">
+              <td>U008</td>
+              <td>Greenpark Residences</td>
+              <td>Unit 201</td>
+              <td>2-Bedroom</td>
+              <td>48</td>
+              <td>₱18,000</td>
+              <td><span class="status-pill occupied">Occupied</span></td>
+            </tr>
+            <tr data-building="Sunrise Tower">
+              <td>U009</td>
+              <td>Sunrise Tower</td>
+              <td>Unit 8F</td>
+              <td>1-Bedroom</td>
+              <td>38</td>
+              <td>₱22,000</td>
+              <td><span class="status-pill occupied">Occupied</span></td>
+            </tr>
+            <tr data-building="Sunrise Tower">
+              <td>U010</td>
+              <td>Sunrise Tower</td>
+              <td>Unit 12A</td>
+              <td>2-Bedroom</td>
+              <td>56</td>
+              <td>₱32,000</td>
+              <td><span class="status-pill occupied">Occupied</span></td>
+            </tr>
+            <tr data-building="Sunrise Tower">
+              <td>U011</td>
+              <td>Sunrise Tower</td>
+              <td>Unit 15C</td>
+              <td>Studio</td>
+              <td>28</td>
+              <td>₱18,000</td>
+              <td><span class="status-pill available">Available</span></td>
+            </tr>
+            <tr data-building="Sunrise Tower">
+              <td>U012</td>
+              <td>Sunrise Tower</td>
+              <td>Unit 20B</td>
+              <td>2-Bedroom</td>
+              <td>60</td>
+              <td>₱35,000</td>
+              <td><span class="status-pill occupied">Occupied</span></td>
+            </tr>
+            <tr data-building="Maharlika Boarding House">
+              <td>U013</td>
+              <td>Maharlika Boarding House</td>
+              <td>Room 1</td>
+              <td>Single Room</td>
+              <td>12</td>
+              <td>₱3,500</td>
+              <td><span class="status-pill occupied">Occupied</span></td>
+            </tr>
+            <tr data-building="Maharlika Boarding House">
+              <td>U014</td>
+              <td>Maharlika Boarding House</td>
+              <td>Room 2</td>
+              <td>Single Room</td>
+              <td>12</td>
+              <td>₱3,500</td>
+              <td><span class="status-pill occupied">Occupied</span></td>
+            </tr>
+            <tr data-building="Maharlika Boarding House">
+              <td>U015</td>
+              <td>Maharlika Boarding House</td>
+              <td>Room 5</td>
+              <td>Double Room</td>
+              <td>18</td>
+              <td>₱5,500</td>
+              <td><span class="status-pill available">Available</span></td>
+            </tr>
+            <tr data-building="Citadel Place">
+              <td>U016</td>
+              <td>Citadel Place</td>
+              <td>Unit 1801</td>
+              <td>2-Bedroom</td>
+              <td>68</td>
+              <td>₱40,000</td>
+              <td><span class="status-pill occupied">Occupied</span></td>
+            </tr>
+            <tr data-building="Citadel Place">
+              <td>U017</td>
+              <td>Citadel Place</td>
+              <td>Unit 2205</td>
+              <td>1-Bedroom</td>
+              <td>42</td>
+              <td>₱28,000</td>
+              <td><span class="status-pill occupied">Occupied</span></td>
+            </tr>
+            <tr data-building="Citadel Place">
+              <td>U018</td>
+              <td>Citadel Place</td>
+              <td>Unit 2503</td>
+              <td>Studio</td>
+              <td>30</td>
+              <td>₱25,000</td>
+              <td><span class="status-pill available">Available</span></td>
+            </tr>
+            <tr data-building="Sampaguita Homes">
+              <td>U019</td>
+              <td>Sampaguita Homes</td>
+              <td>Unit A</td>
+              <td>1-Bedroom</td>
+              <td>30</td>
+              <td>₱9,000</td>
+              <td><span class="status-pill occupied">Occupied</span></td>
+            </tr>
+            <tr data-building="Sampaguita Homes">
+              <td>U020</td>
+              <td>Sampaguita Homes</td>
+              <td>Unit B</td>
+              <td>Studio</td>
+              <td>20</td>
+              <td>₱7,000</td>
+              <td><span class="status-pill available">Available</span></td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
     </main>
@@ -58,8 +432,9 @@
             <label class="form-label">Property Type</label>
             <select class="form-select" id="propType" required>
               <option value="">Select type…</option>
-              <option value="apartment">Apartment</option>
+              <option value="apartment">Apartment Building</option>
               <option value="condo">Condominium</option>
+              <option value="boarding">Boarding House</option>
               <option value="house">House</option>
               <option value="commercial">Commercial</option>
             </select>
@@ -68,57 +443,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-primary btn-sm" id="savePropertyBtn">Save Property</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Add Unit Modal -->
-<div class="modal fade" id="addUnitModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h6 class="modal-title fw-semibold">Add Unit</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <form id="addUnitForm">
-          <input type="hidden" id="unitPropertyId">
-          <div class="row g-3">
-            <div class="col-6">
-              <label class="form-label">Unit Name</label>
-              <input type="text" class="form-control" id="unitName" placeholder="e.g. Unit 2A" required>
-            </div>
-            <div class="col-6">
-              <label class="form-label">Unit Type</label>
-              <select class="form-select" id="unitType" required>
-                <option value="">Select…</option>
-                <option value="studio">Studio</option>
-                <option value="1br">1 Bedroom</option>
-                <option value="2br">2 Bedrooms</option>
-                <option value="3br">3 Bedrooms</option>
-                <option value="commercial">Commercial</option>
-              </select>
-            </div>
-            <div class="col-6">
-              <label class="form-label">Floor Area (sqm)</label>
-              <input type="number" class="form-control" id="unitArea" min="1" step="0.01" required>
-            </div>
-            <div class="col-6">
-              <label class="form-label">Floor Number</label>
-              <input type="number" class="form-control" id="unitFloor" min="1" required>
-            </div>
-            <div class="col-12">
-              <label class="form-label">Monthly Rent (₱)</label>
-              <input type="number" class="form-control" id="unitRent" min="0" step="0.01" required>
-            </div>
-          </div>
-        </form>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-primary btn-sm" id="saveUnitBtn">Save Unit</button>
+        <button class="btn btn-sm text-white" style="background:var(--prms-primary);" id="savePropertyBtn">Save Property</button>
       </div>
     </div>
   </div>
@@ -129,77 +454,46 @@
 <script src="../assets/js/api.js"></script>
 <script src="../assets/js/layout.js"></script>
 <script>
-  initManagerLayout('Properties & Units');
+  initManagerLayout('Properties');
 
-  const STATUS_BADGE = {
-    available:  '<span class="badge bg-success">Available</span>',
-    reserved:   '<span class="badge bg-warning text-dark">Reserved</span>',
-    occupied:   '<span class="badge bg-primary">Occupied</span>',
-    inactive:   '<span class="badge bg-secondary">Inactive</span>',
-  };
+  let activeFilter = null;
 
-  function renderProperty(p) {
-    const unitRows = (p.units || []).map(u => `
-      <tr>
-        <td>${u.unit_name}</td>
-        <td>${u.unit_type.toUpperCase()}</td>
-        <td>${u.floor_area_sqm} sqm · Floor ${u.floor_number}</td>
-        <td>₱${Number(u.monthly_rent).toLocaleString()}</td>
-        <td>${STATUS_BADGE[u.status] || u.status}</td>
-        <td>
-          <button class="btn btn-outline-secondary btn-sm" title="Edit">
-            <i class="bi bi-pencil"></i>
-          </button>
-        </td>
-      </tr>`).join('') ||
-      `<tr><td colspan="6" class="text-center text-muted small py-3">No units yet.</td></tr>`;
+  function filterByProperty(card) {
+    const building = card.dataset.building;
 
-    return `
-      <div class="card border-0 shadow-sm mb-3">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
-          <div>
-            <span class="fw-semibold">${p.property_name}</span>
-            <small class="text-muted ms-2">${p.property_type}</small><br>
-            <small class="text-muted"><i class="bi bi-geo-alt me-1"></i>${p.address}</small>
-          </div>
-          <button class="btn btn-outline-primary btn-sm" data-prop-id="${p.property_id}"
-            onclick="openAddUnit(this.dataset.propId)" data-bs-toggle="modal" data-bs-target="#addUnitModal">
-            <i class="bi bi-plus-lg me-1"></i>Add Unit
-          </button>
-        </div>
-        <div class="card-body p-0">
-          <table class="table table-hover mb-0 small">
-            <thead class="table-light">
-              <tr>
-                <th>Unit</th><th>Type</th><th>Size</th><th>Rent</th><th>Status</th><th></th>
-              </tr>
-            </thead>
-            <tbody>${unitRows}</tbody>
-          </table>
-        </div>
-      </div>`;
-  }
-
-  function openAddUnit(propId) {
-    document.getElementById('unitPropertyId').value = propId;
-  }
-
-  async function loadProperties() {
-    try {
-      const res = await api.get('/properties');
-      document.getElementById('propsLoader').remove();
-      const container = document.getElementById('propertiesContainer');
-      if (!res.data.length) {
-        container.innerHTML = '<div class="empty-state"><i class="bi bi-building"></i>No properties yet. Add your first property.</div>';
-        return;
-      }
-      res.data.forEach(p => container.insertAdjacentHTML('beforeend', renderProperty(p)));
-    } catch {
-      document.getElementById('propsLoader').textContent = 'Failed to load properties.';
+    // Toggle: if already selected, deselect and show all
+    if (activeFilter === building) {
+      activeFilter = null;
+      card.classList.remove('selected');
+      showAllUnits();
+      return;
     }
+
+    // Deselect previous
+    document.querySelectorAll('.property-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    activeFilter = building;
+
+    // Filter table rows
+    const rows = document.querySelectorAll('#unitsBody tr');
+    let visibleCount = 0;
+    rows.forEach(row => {
+      if (row.dataset.building === building) {
+        row.style.display = '';
+        visibleCount++;
+      } else {
+        row.style.display = 'none';
+      }
+    });
+
+    document.getElementById('unitsTitle').textContent = building + ' — ' + visibleCount + ' units';
   }
 
-  loadProperties();
+  function showAllUnits() {
+    document.querySelectorAll('#unitsBody tr').forEach(row => row.style.display = '');
+    document.querySelectorAll('.property-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById('unitsTitle').textContent = 'All Units — 20 units';
+  }
 </script>
 </body>
 </html>
