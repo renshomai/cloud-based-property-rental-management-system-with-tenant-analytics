@@ -11,6 +11,8 @@
   },
   "author": "Del Rosario, Sampoleo, Mirchandani",
   "license": "UNLICENSED",
-  "dependencies": {},
+  "dependencies": {
+    "express": "^4.19.2"
+  },
   "devDependencies": {}
 }
