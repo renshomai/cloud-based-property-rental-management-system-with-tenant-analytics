@@ -428,7 +428,7 @@
                 <td>2026-03-28</td>
                 <td>3/4</td>
                 <td><span class="status-pill-app pending">Pending Review</span></td>
-                <td><button class="btn-review">Review</button></td>
+                <td><button class="btn-review" onclick="reviewApp(0)">Review</button></td>
               </tr>
               <tr>
                 <td>Kenneth Sy</td>
@@ -436,7 +436,7 @@
                 <td>2026-04-01</td>
                 <td>1/4</td>
                 <td><span class="status-pill-app incomplete">Documents Incomplete</span></td>
-                <td><button class="btn-review">Review</button></td>
+                <td><button class="btn-review" onclick="reviewApp(1)">Review</button></td>
               </tr>
               <tr>
                 <td>Patricia Gutierrez</td>
@@ -444,7 +444,7 @@
                 <td>2026-04-03</td>
                 <td>5/4</td>
                 <td><span class="status-pill-app screening">Under Screening</span></td>
-                <td><button class="btn-review">Review</button></td>
+                <td><button class="btn-review" onclick="reviewApp(2)">Review</button></td>
               </tr>
               <tr>
                 <td>Michael Angelo Cruz</td>
@@ -452,7 +452,7 @@
                 <td>2026-04-04</td>
                 <td>2/4</td>
                 <td><span class="status-pill-app pending">Pending Review</span></td>
-                <td><button class="btn-review">Review</button></td>
+                <td><button class="btn-review" onclick="reviewApp(3)">Review</button></td>
               </tr>
             </tbody>
           </table>
@@ -588,6 +588,57 @@
   document.getElementById('profileModal').addEventListener('click', function(e) {
     if (e.target === this) closeProfile();
   });
+
+  const applications = [
+    { name:'Elena Mae Villanueva', unit:'Villa Esperanza 2A', applied:'2026-03-28', docs:'3/4', status:'Pending Review', phone:'0921-555-1234', email:'elena.villanueva@gmail.com' },
+    { name:'Kenneth Sy', unit:'Greenpark 102', applied:'2026-04-01', docs:'1/4', status:'Documents Incomplete', phone:'0918-555-5678', email:'kenneth.sy@yahoo.com' },
+    { name:'Patricia Gutierrez', unit:'Citadel Place 2503', applied:'2026-04-03', docs:'5/4', status:'Under Screening', phone:'0917-555-9012', email:'patricia.g@outlook.com' },
+    { name:'Michael Angelo Cruz', unit:'Maharlika Room 5', applied:'2026-04-04', docs:'2/4', status:'Pending Review', phone:'0920-555-3456', email:'michael.cruz@gmail.com' },
+  ];
+
+  function reviewApp(idx) {
+    const a = applications[idx];
+    let statusColor = '#92400E';
+    let statusBg = '#fef3c7';
+    if (a.status === 'Documents Incomplete') { statusColor = '#9B2C2C'; statusBg = '#fde8e8'; }
+    else if (a.status === 'Under Screening') { statusColor = '#1E40AF'; statusBg = '#dbeafe'; }
+
+    const modal = document.createElement('div');
+    modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:9999;display:flex;align-items:center;justify-content:center;';
+    modal.onclick = function(e) { if (e.target === modal) modal.remove(); };
+    modal.innerHTML = `
+      <div style="background:#fff;border-radius:14px;padding:2rem;max-width:500px;width:90%;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.15);">
+        <button onclick="this.closest('div[style]').parentElement.remove()" style="position:absolute;top:1rem;right:1rem;background:#f3f4f6;border:none;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1rem;">&times;</button>
+        <h5 style="font-weight:700;margin-bottom:1.25rem;">Application Review</h5>
+        <div style="margin-bottom:1rem;">
+          <div style="font-weight:700;font-size:1.05rem;color:#2C3E50;">${a.name}</div>
+          <div style="font-size:0.82rem;color:#6c757d;">${a.email} · ${a.phone}</div>
+        </div>
+        <div style="display:flex;gap:1rem;margin-bottom:1rem;">
+          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
+            <div style="font-size:0.85rem;font-weight:600;color:#2C3E50;">${a.unit}</div>
+            <div style="font-size:0.7rem;color:#9CA3AF;">Applied Unit</div>
+          </div>
+          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
+            <div style="font-size:0.85rem;font-weight:600;color:#2C3E50;">${a.applied}</div>
+            <div style="font-size:0.7rem;color:#9CA3AF;">Date Applied</div>
+          </div>
+          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
+            <div style="font-size:0.85rem;font-weight:600;color:#2C3E50;">${a.docs}</div>
+            <div style="font-size:0.7rem;color:#9CA3AF;">Documents</div>
+          </div>
+        </div>
+        <div style="background:${statusBg};border-radius:8px;padding:0.75rem;text-align:center;color:${statusColor};font-weight:600;margin-bottom:1rem;">
+          Status: ${a.status}
+        </div>
+        <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+          <button onclick="this.closest('div[style]').parentElement.remove()" style="background:#f3f4f6;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;cursor:pointer;">Close</button>
+          <button onclick="this.closest('div[style]').parentElement.remove()" style="background:#E74C3C;color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;font-weight:600;cursor:pointer;">Reject</button>
+          <button onclick="this.closest('div[style]').parentElement.remove()" style="background:var(--prms-primary);color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;font-weight:600;cursor:pointer;">Approve</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+  }
 </script>
 </body>
 </html>
