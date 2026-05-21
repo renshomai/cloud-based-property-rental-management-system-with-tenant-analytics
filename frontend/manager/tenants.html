@@ -7,118 +7,503 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="../assets/css/main.css" rel="stylesheet">
+  <style>
+    .tenants-card {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #e8ede9;
+      padding: 1.5rem;
+    }
+    .tenants-card h5 {
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 0.25rem;
+      color: #2C3E50;
+    }
+    .tenants-card .subtitle {
+      text-align: center;
+      font-size: 0.82rem;
+      color: #6c757d;
+      margin-bottom: 1rem;
+    }
+    .tenant-tabs {
+      display: flex;
+      gap: 1.5rem;
+      border-bottom: 2px solid #f0f0f0;
+      margin-bottom: 1.25rem;
+    }
+    .tenant-tabs .tab-btn {
+      background: none;
+      border: none;
+      padding: 0.5rem 0;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #6c757d;
+      cursor: pointer;
+      position: relative;
+    }
+    .tenant-tabs .tab-btn.active {
+      color: var(--prms-primary);
+      font-weight: 600;
+    }
+    .tenant-tabs .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--prms-primary);
+    }
+    .tenant-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    .tenant-table thead th {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #9CA3AF;
+      font-weight: 600;
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .tenant-table tbody tr {
+      border-bottom: 1px solid #f8f8f8;
+      cursor: pointer;
+    }
+    .tenant-table tbody td {
+      padding: 0.85rem 0.75rem;
+      font-size: 0.82rem;
+      color: #4A5568;
+      vertical-align: middle;
+    }
+    .tenant-table tbody tr:hover {
+      background: #f0fdf4;
+    }
+    .avatar-initials {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .avatar-green { background: #27AE60; }
+    .avatar-blue { background: #3498DB; }
+    .avatar-purple { background: #7C3AED; }
+    .avatar-orange { background: #D97706; }
+    .avatar-red { background: #E74C3C; }
+    .avatar-teal { background: #0D9488; }
+    .tenant-info {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .tenant-info .tenant-name {
+      font-weight: 600;
+      color: #2C3E50;
+      display: block;
+      font-size: 0.85rem;
+    }
+    .tenant-info .tenant-phone {
+      font-size: 0.72rem;
+      color: #9CA3AF;
+    }
+    .lease-expiring { color: #E74C3C; font-weight: 500; }
+    .lease-normal { color: #4A5568; }
+    .score-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .score-badge .score-num { font-weight: 700; font-size: 0.85rem; }
+    .score-badge .score-label {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 500;
+    }
+    .score-high .score-num { color: #27AE60; }
+    .score-high .score-label { background: #d1fae5; color: #059669; }
+    .score-medium .score-num { color: #D97706; }
+    .score-medium .score-label { background: #fef3c7; color: #92400E; }
+    .score-low .score-num { color: #E74C3C; }
+    .score-low .score-label { background: #fde8e8; color: #9B2C2C; }
+    .status-pill-app {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      font-weight: 500;
+    }
+    .status-pill-app.pending { background: #fef3c7; color: #92400E; }
+    .status-pill-app.incomplete { background: #fde8e8; color: #9B2C2C; }
+    .status-pill-app.screening { background: #dbeafe; color: #1E40AF; }
+    .btn-review {
+      background: var(--prms-primary);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      padding: 4px 12px;
+      font-weight: 500;
+    }
+    .btn-review:hover { background: #157a4e; color: #fff; }
+    .info-banner {
+      background: #fefce8;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 0.7rem 1rem;
+      font-size: 0.78rem;
+      color: #713f12;
+      text-align: center;
+      margin-top: 1rem;
+    }
+    .info-banner i { margin-right: 0.3rem; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    /* Profile Modal */
+    .profile-modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+    }
+    .profile-modal-overlay.show { display: flex; }
+    .profile-modal {
+      background: #fff;
+      border-radius: 14px;
+      padding: 2rem;
+      max-width: 600px;
+      width: 90%;
+      position: relative;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    }
+    .profile-modal .close-btn {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: #f3f4f6;
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1rem;
+      color: #6c757d;
+    }
+    .profile-modal h5 { font-weight: 700; margin-bottom: 1.25rem; }
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.5rem;
+    }
+    .profile-header .avatar-lg {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .profile-header .profile-name { font-size: 1.1rem; font-weight: 700; color: #2C3E50; }
+    .profile-header .profile-contact { font-size: 0.82rem; color: #6c757d; }
+    .profile-unit { font-size: 0.85rem; color: #6c757d; margin-bottom: 1.25rem; }
+    .score-metrics {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .score-metrics .metric-box {
+      flex: 1;
+      background: #f9fafb;
+      border-radius: 10px;
+      border: 1px solid #e8ede9;
+      padding: 1rem;
+      text-align: center;
+    }
+    .metric-box .metric-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .metric-box .metric-label {
+      font-size: 0.78rem;
+      color: #4A5568;
+      font-weight: 500;
+      margin-top: 0.2rem;
+    }
+    .metric-box .metric-sub {
+      font-size: 0.7rem;
+      color: #9CA3AF;
+    }
+    .metric-box.score-circle .metric-value {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      border: 5px solid #27AE60;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      color: #27AE60;
+      margin-bottom: 0.25rem;
+    }
+    .metric-box.score-circle .metric-value.medium-border { border-color: #D97706; color: #D97706; }
+    .metric-box.score-circle .metric-value.low-border { border-color: #E74C3C; color: #E74C3C; }
+    .recommend-banner {
+      background: #d1fae5;
+      border-radius: 8px;
+      padding: 0.7rem 1rem;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #065F46;
+      margin-bottom: 1rem;
+    }
+    .recommend-banner.caution {
+      background: #fef3c7;
+      color: #92400E;
+    }
+    .recommend-banner.risk {
+      background: #fde8e8;
+      color: #9B2C2C;
+    }
+    .formula-box {
+      background: #fff;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-size: 0.78rem;
+      color: #713f12;
+    }
+    .formula-box strong { font-weight: 600; }
+  </style>
 </head>
 <body>
 <div class="d-flex" id="wrapper">
   <div id="content" class="d-flex flex-column flex-grow-1">
     <div id="topbar"></div>
     <main class="page-content">
-
-      <!-- Header — Fig 12.1 -->
-      <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-          <h6 class="fw-semibold mb-0">Tenants</h6>
-          <small class="text-muted">Active tenants and their analytics scores</small>
+      <div class="tenants-card">
+        <h5>Tenant Management</h5>
+        <div class="subtitle">12 active · 4 pending</div>
+        <div class="tenant-tabs">
+          <button class="tab-btn active" onclick="switchTab('active', this)">Active</button>
+          <button class="tab-btn" onclick="switchTab('applications', this)">Applications</button>
         </div>
-        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addTenantModal">
-          <i class="bi bi-person-plus me-1"></i> Add Tenant Profile
-        </button>
-      </div>
-
-      <!-- Search + Filter -->
-      <div class="card border-0 shadow-sm mb-3">
-        <div class="card-body py-2">
-          <div class="row g-2 align-items-center">
-            <div class="col-md-5">
-              <div class="input-group input-group-sm">
-                <span class="input-group-text"><i class="bi bi-search"></i></span>
-                <input type="text" class="form-control" id="searchInput" placeholder="Search by name or unit…">
-              </div>
-            </div>
-            <div class="col-md-3">
-              <select class="form-select form-select-sm" id="filterScore">
-                <option value="">All Score Classifications</option>
-                <option value="high">HIGH (≥ 80)</option>
-                <option value="medium">MEDIUM (60 – 79)</option>
-                <option value="low">LOW (&lt; 60)</option>
-              </select>
-            </div>
-            <div class="col-md-2">
-              <button class="btn btn-secondary btn-sm" id="applyFilter">Filter</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tenants Table -->
-      <div class="card border-0 shadow-sm">
-        <div class="card-body p-0">
-          <table class="table table-hover mb-0 small">
-            <thead class="table-light">
+        <!-- Active Tenants Tab -->
+        <div class="tab-content active" id="tab-active">
+          <table class="tenant-table">
+            <thead>
               <tr>
                 <th>Tenant</th>
                 <th>Unit</th>
-                <th>Lease Ends</th>
+                <th>Lease End</th>
+                <th>Method</th>
                 <th>Score</th>
-                <th>Classification</th>
-                <th>Status</th>
-                <th></th>
               </tr>
             </thead>
-            <tbody id="tenantTableBody">
-              <tr>
-                <td colspan="7" class="text-center text-muted py-4">
-                  <div class="spinner-border spinner-border-sm me-2"></div>Loading…
-                </td>
+            <tbody id="tenantBody">
+              <tr onclick="showProfile(0)">
+                <td><div class="tenant-info"><div class="avatar-initials avatar-green">MS</div><div><span class="tenant-name">Maria Clara Santos</span><span class="tenant-phone">0917-312-4567</span></div></div></td>
+                <td>Sunrise Tower 12A</td>
+                <td class="lease-expiring">2026-03-31 (-5d)</td>
+                <td>Bank Transfer</td>
+                <td><span class="score-badge score-high"><span class="score-num">94</span><span class="score-label">High</span></span></td>
+              </tr>
+              <tr onclick="showProfile(1)">
+                <td><div class="tenant-info"><div class="avatar-initials avatar-purple">RR</div><div><span class="tenant-name">Roberto Reyes Jr.</span><span class="tenant-phone">0918-456-7890</span></div></div></td>
+                <td>Citadel Place 1801</td>
+                <td class="lease-expiring">2026-05-31 (56d)</td>
+                <td>Bank Transfer</td>
+                <td><span class="score-badge score-high"><span class="score-num">87</span><span class="score-label">High</span></span></td>
+              </tr>
+              <tr onclick="showProfile(2)">
+                <td><div class="tenant-info"><div class="avatar-initials avatar-orange">AD</div><div><span class="tenant-name">Angelica Dela Cruz</span><span class="tenant-phone">0919-234-5678</span></div></div></td>
+                <td>Villa Esperanza 1A</td>
+                <td class="lease-normal">2026-08-31</td>
+                <td>GCash</td>
+                <td><span class="score-badge score-medium"><span class="score-num">76</span><span class="score-label">Medium</span></span></td>
+              </tr>
+              <tr onclick="showProfile(3)">
+                <td><div class="tenant-info"><div class="avatar-initials avatar-teal">PT</div><div><span class="tenant-name">Paolo Miguel Torres</span><span class="tenant-phone">0920-678-1234</span></div></div></td>
+                <td>Greenpark 201</td>
+                <td class="lease-expiring">2026-03-14 (-22d)</td>
+                <td>GCash</td>
+                <td><span class="score-badge score-medium"><span class="score-num">62</span><span class="score-label">Medium</span></span></td>
+              </tr>
+              <tr onclick="showProfile(4)">
+                <td><div class="tenant-info"><div class="avatar-initials avatar-blue">JL</div><div><span class="tenant-name">Jennifer Lim Ong</span><span class="tenant-phone">0917-890-3456</span></div></div></td>
+                <td>Citadel Place 2205</td>
+                <td class="lease-normal">2026-06-30</td>
+                <td>Bank Transfer</td>
+                <td><span class="score-badge score-high"><span class="score-num">91</span><span class="score-label">High</span></span></td>
+              </tr>
+              <tr onclick="showProfile(5)">
+                <td><div class="tenant-info"><div class="avatar-initials avatar-red">MR</div><div><span class="tenant-name">Mark Anthony Ramos</span><span class="tenant-phone">0918-123-7890</span></div></div></td>
+                <td>Greenpark 101</td>
+                <td class="lease-normal">2026-09-30</td>
+                <td>Cash</td>
+                <td><span class="score-badge score-low"><span class="score-num">48</span><span class="score-label">Low</span></span></td>
+              </tr>
+              <tr onclick="showProfile(6)">
+                <td><div class="tenant-info"><div class="avatar-initials avatar-orange">CV</div><div><span class="tenant-name">Cristina Villanueva</span><span class="tenant-phone">0919-567-2345</span></div></div></td>
+                <td>Sunrise Tower 8F</td>
+                <td class="lease-expiring">2026-01-14 (-81d)</td>
+                <td>Maya</td>
+                <td><span class="score-badge score-medium"><span class="score-num">71</span><span class="score-label">Medium</span></span></td>
+              </tr>
+              <tr onclick="showProfile(7)">
+                <td><div class="tenant-info"><div class="avatar-initials avatar-red">DS</div><div><span class="tenant-name">Danilo Soriano</span><span class="tenant-phone">0920-345-6789</span></div></div></td>
+                <td>Sampaguita Homes A</td>
+                <td class="lease-expiring">2026-04-30 (25d)</td>
+                <td>Bank Deposit</td>
+                <td><span class="score-badge score-low"><span class="score-num">55</span><span class="score-label">Low</span></span></td>
+              </tr>
+              <tr onclick="showProfile(8)">
+                <td><div class="tenant-info"><div class="avatar-initials avatar-green">GT</div><div><span class="tenant-name">Grace Tan</span><span class="tenant-phone">0917-678-9012</span></div></div></td>
+                <td>Villa Esperanza 2B</td>
+                <td class="lease-normal">2026-07-31</td>
+                <td>GCash</td>
+                <td><span class="score-badge score-high"><span class="score-num">83</span><span class="score-label">High</span></span></td>
+              </tr>
+              <tr onclick="showProfile(9)">
+                <td><div class="tenant-info"><div class="avatar-initials avatar-purple">RB</div><div><span class="tenant-name">Rizalino Bautista</span><span class="tenant-phone">0918-901-2345</span></div></div></td>
+                <td>Maharlika Room 1</td>
+                <td class="lease-normal">2026-10-31</td>
+                <td>Maya</td>
+                <td><span class="score-badge score-medium"><span class="score-num">68</span><span class="score-label">Medium</span></span></td>
+              </tr>
+              <tr onclick="showProfile(10)">
+                <td><div class="tenant-info"><div class="avatar-initials avatar-blue">LC</div><div><span class="tenant-name">Lorna Castillo</span><span class="tenant-phone">0916-234-5678</span></div></div></td>
+                <td>Maharlika Room 2</td>
+                <td class="lease-normal">2026-11-30</td>
+                <td>GCash</td>
+                <td><span class="score-badge score-medium"><span class="score-num">72</span><span class="score-label">Medium</span></span></td>
+              </tr>
+              <tr onclick="showProfile(11)">
+                <td><div class="tenant-info"><div class="avatar-initials avatar-teal">EG</div><div><span class="tenant-name">Eduardo Garcia</span><span class="tenant-phone">0920-111-2233</span></div></div></td>
+                <td>Sunrise Tower 20B</td>
+                <td class="lease-normal">2026-12-31</td>
+                <td>Bank Transfer</td>
+                <td><span class="score-badge score-low"><span class="score-num">52</span><span class="score-label">Low</span></span></td>
               </tr>
             </tbody>
           </table>
         </div>
+        <!-- Applications Tab -->
+        <div class="tab-content" id="tab-applications">
+          <table class="tenant-table">
+            <thead>
+              <tr>
+                <th>Applicant</th>
+                <th>Unit</th>
+                <th>Applied</th>
+                <th>Docs</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Elena Mae Villanueva</td>
+                <td>Villa Esperanza 2A</td>
+                <td>2026-03-28</td>
+                <td>3/4</td>
+                <td><span class="status-pill-app pending">Pending Review</span></td>
+                <td><button class="btn-review" onclick="reviewApp(0)">Review</button></td>
+              </tr>
+              <tr>
+                <td>Kenneth Sy</td>
+                <td>Greenpark 102</td>
+                <td>2026-04-01</td>
+                <td>1/4</td>
+                <td><span class="status-pill-app incomplete">Documents Incomplete</span></td>
+                <td><button class="btn-review" onclick="reviewApp(1)">Review</button></td>
+              </tr>
+              <tr>
+                <td>Patricia Gutierrez</td>
+                <td>Citadel Place 2503</td>
+                <td>2026-04-03</td>
+                <td>5/4</td>
+                <td><span class="status-pill-app screening">Under Screening</span></td>
+                <td><button class="btn-review" onclick="reviewApp(2)">Review</button></td>
+              </tr>
+              <tr>
+                <td>Michael Angelo Cruz</td>
+                <td>Maharlika Room 5</td>
+                <td>2026-04-04</td>
+                <td>2/4</td>
+                <td><span class="status-pill-app pending">Pending Review</span></td>
+                <td><button class="btn-review" onclick="reviewApp(3)">Review</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="info-banner">
+            <i class="bi bi-info-circle-fill"></i>
+            First-time applicants undergo provisional screening. Full analytics score applies after rental history is established within this system.
+          </div>
+        </div>
       </div>
-
     </main>
   </div>
 </div>
-
-<!-- Add Tenant Modal (Manager creates profile on behalf of tenant) -->
-<div class="modal fade" id="addTenantModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h6 class="modal-title fw-semibold">Add Tenant Profile</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+<!-- Tenant Profile Modal -->
+<div class="profile-modal-overlay" id="profileModal">
+  <div class="profile-modal">
+    <button class="close-btn" onclick="closeProfile()">&times;</button>
+    <h5>Tenant Analytics Profile</h5>
+    <div class="profile-header">
+      <div class="avatar-lg" id="profileAvatar">MS</div>
+      <div>
+        <div class="profile-name" id="profileName">Maria Clara Santos</div>
+        <div class="profile-contact" id="profileContact">maria.santos@gmail.com · 0917-312-4567</div>
       </div>
-      <div class="modal-body">
-        <div class="alert alert-info small">
-          <i class="bi bi-info-circle me-1"></i>
-          The tenant will receive an email to set their password and complete their account.
-        </div>
-        <form id="addTenantForm">
-          <div class="mb-3">
-            <label class="form-label">Full Name</label>
-            <input type="text" class="form-control" id="tenantName" required>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Email Address</label>
-            <input type="email" class="form-control" id="tenantEmail" required>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Mobile Number</label>
-            <div class="input-group">
-              <span class="input-group-text">+63</span>
-              <input type="tel" class="form-control" id="tenantMobile" pattern="9[0-9]{9}" required>
-            </div>
-          </div>
-        </form>
+    </div>
+    <div class="profile-unit" id="profileUnit">Sunrise Tower 12A · Bank Transfer</div>
+    <div class="score-metrics">
+      <div class="metric-box score-circle">
+        <div class="metric-value" id="profileScoreCircle">94</div>
+        <div class="metric-label" id="profileScoreLabel">High</div>
+        <div class="metric-sub">Composite Score</div>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-        <button class="btn btn-primary btn-sm" id="saveTenantBtn">Create Profile</button>
+      <div class="metric-box">
+        <div class="metric-value" id="profilePayRate" style="color:var(--prms-primary);">97%</div>
+        <div class="metric-label">Payment Rate</div>
+        <div class="metric-sub">60% weight</div>
       </div>
+      <div class="metric-box">
+        <div class="metric-value" id="profileTenure" style="color:var(--prms-primary);">24mo</div>
+        <div class="metric-label">Tenure</div>
+        <div class="metric-sub">40% weight</div>
+      </div>
+    </div>
+    <div id="profileRecommend" class="recommend-banner">
+      ☑️ Recommend for Lease Renewal
+    </div>
+    <div class="formula-box">
+      <strong>Formula:</strong> Payment Rate × 0.60 + Tenancy Duration Score × 0.40 · High = 80–100 | Medium = 60–79 | Low &lt; 60<br>
+      <strong>Triggers:</strong> Payment logged, lease milestone, maintenance resolution
     </div>
   </div>
 </div>
-
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/auth.js"></script>
 <script src="../assets/js/api.js"></script>
@@ -126,57 +511,134 @@
 <script>
   initManagerLayout('Tenants');
 
-  const SCORE_BADGE = {
-    high:   '<span class="badge badge-score-high">HIGH</span>',
-    medium: '<span class="badge badge-score-medium">MEDIUM</span>',
-    low:    '<span class="badge badge-score-low">LOW</span>',
-  };
-
-  function tenantRow(t) {
-    return `
-      <tr>
-        <td>
-          <div class="fw-medium">${t.full_name}</div>
-          <small class="text-muted">${t.email}</small>
-        </td>
-        <td>${t.unit_name || '—'}</td>
-        <td>${t.lease_end ? new Date(t.lease_end).toLocaleDateString('en-PH') : '—'}</td>
-        <td class="fw-semibold">${t.composite_score != null ? t.composite_score.toFixed(1) : '—'}</td>
-        <td>${t.score_classification ? SCORE_BADGE[t.score_classification] : '<span class="text-muted small">No data</span>'}</td>
-        <td><span class="${t.is_active ? 'status-active' : 'status-expired'}">${t.is_active ? 'Active' : 'Inactive'}</span></td>
-        <td>
-          <a href="tenant-analytics.html?id=${t.user_id}" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-graph-up me-1"></i>Analytics
-          </a>
-        </td>
-      </tr>`;
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    btn.classList.add('active');
   }
 
-  async function loadTenants(params = '') {
-    const tbody = document.getElementById('tenantTableBody');
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div>Loading…</td></tr>';
-    try {
-      const res = await api.get('/tenants' + params);
-      if (!res.data.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No tenants found.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = res.data.map(tenantRow).join('');
-    } catch {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Failed to load tenants.</td></tr>';
+  const tenants = [
+    { name:'Maria Clara Santos', initials:'MS', color:'avatar-green', email:'maria.santos@gmail.com', phone:'0917-312-4567', unit:'Sunrise Tower 12A', method:'Bank Transfer', score:94, level:'High', payRate:'97%', tenure:'24mo' },
+    { name:'Roberto Reyes Jr.', initials:'RR', color:'avatar-purple', email:'roberto.reyes@yahoo.com', phone:'0918-456-7890', unit:'Citadel Place 1801', method:'Bank Transfer', score:87, level:'High', payRate:'92%', tenure:'18mo' },
+    { name:'Angelica Dela Cruz', initials:'AD', color:'avatar-orange', email:'angelica.dc@gmail.com', phone:'0919-234-5678', unit:'Villa Esperanza 1A', method:'GCash', score:76, level:'Medium', payRate:'85%', tenure:'14mo' },
+    { name:'Paolo Miguel Torres', initials:'PT', color:'avatar-teal', email:'paolo.torres@gmail.com', phone:'0920-678-1234', unit:'Greenpark 201', method:'GCash', score:62, level:'Medium', payRate:'72%', tenure:'10mo' },
+    { name:'Jennifer Lim Ong', initials:'JL', color:'avatar-blue', email:'jennifer.ong@outlook.com', phone:'0917-890-3456', unit:'Citadel Place 2205', method:'Bank Transfer', score:91, level:'High', payRate:'95%', tenure:'20mo' },
+    { name:'Mark Anthony Ramos', initials:'MR', color:'avatar-red', email:'mark.ramos@gmail.com', phone:'0918-123-7890', unit:'Greenpark 101', method:'Bank Deposit', score:48, level:'Low', payRate:'55%', tenure:'6mo' },
+    { name:'Cristina Villanueva', initials:'CV', color:'avatar-orange', email:'cristina.v@yahoo.com', phone:'0919-567-2345', unit:'Sunrise Tower 8F', method:'Maya', score:71, level:'Medium', payRate:'80%', tenure:'12mo' },
+    { name:'Danilo Soriano', initials:'DS', color:'avatar-red', email:'danilo.soriano@gmail.com', phone:'0920-345-6789', unit:'Sampaguita Homes A', method:'Bank Deposit', score:55, level:'Low', payRate:'60%', tenure:'8mo' },
+    { name:'Grace Tan', initials:'GT', color:'avatar-green', email:'grace.tan@gmail.com', phone:'0917-678-9012', unit:'Villa Esperanza 2B', method:'GCash', score:83, level:'High', payRate:'90%', tenure:'16mo' },
+    { name:'Rizalino Bautista', initials:'RB', color:'avatar-purple', email:'rizalino.b@yahoo.com', phone:'0918-901-2345', unit:'Maharlika Room 1', method:'Maya', score:68, level:'Medium', payRate:'78%', tenure:'11mo' },
+    { name:'Lorna Castillo', initials:'LC', color:'avatar-blue', email:'lorna.castillo@gmail.com', phone:'0916-234-5678', unit:'Maharlika Room 2', method:'GCash', score:72, level:'Medium', payRate:'82%', tenure:'13mo' },
+    { name:'Eduardo Garcia', initials:'EG', color:'avatar-teal', email:'eduardo.garcia@outlook.com', phone:'0920-111-2233', unit:'Sunrise Tower 20B', method:'Bank Transfer', score:52, level:'Low', payRate:'58%', tenure:'7mo' },
+  ];
+  function showProfile(idx) {
+    const t = tenants[idx];
+    const modal = document.getElementById('profileModal');
+    const avatar = document.getElementById('profileAvatar');
+    avatar.textContent = t.initials;
+    avatar.className = 'avatar-lg ' + t.color;
+    document.getElementById('profileName').textContent = t.name;
+    document.getElementById('profileContact').textContent = t.email + ' · ' + t.phone;
+    document.getElementById('profileUnit').textContent = t.unit + ' · ' + t.method;
+
+    const scoreCircle = document.getElementById('profileScoreCircle');
+    scoreCircle.textContent = t.score;
+    scoreCircle.className = 'metric-value';
+    if (t.level === 'Medium') scoreCircle.classList.add('medium-border');
+    else if (t.level === 'Low') scoreCircle.classList.add('low-border');
+
+    document.getElementById('profileScoreLabel').textContent = t.level;
+    document.getElementById('profilePayRate').textContent = t.payRate;
+    document.getElementById('profileTenure').textContent = t.tenure;
+
+    // Color the payment rate based on value
+    const payRateEl = document.getElementById('profilePayRate');
+    const payNum = parseInt(t.payRate);
+    if (payNum >= 80) payRateEl.style.color = '#27AE60';
+    else if (payNum >= 60) payRateEl.style.color = '#D97706';
+    else payRateEl.style.color = '#E74C3C';
+
+    // Color tenure same logic based on score level
+    const tenureEl = document.getElementById('profileTenure');
+    if (t.level === 'High') tenureEl.style.color = '#27AE60';
+    else if (t.level === 'Medium') tenureEl.style.color = '#D97706';
+    else tenureEl.style.color = '#E74C3C';
+
+    const rec = document.getElementById('profileRecommend');
+    if (t.level === 'High') {
+      rec.className = 'recommend-banner';
+      rec.textContent = '☑️ Recommend for Lease Renewal';
+    } else if (t.level === 'Medium') {
+      rec.className = 'recommend-banner caution';
+      rec.textContent = '⚠️ Review Before Renewal';
+    } else {
+      rec.className = 'recommend-banner risk';
+      rec.textContent = '❌ High Risk — Not Recommended for Renewal';
     }
+
+    modal.classList.add('show');
   }
 
-  document.getElementById('applyFilter').addEventListener('click', () => {
-    const q     = document.getElementById('searchInput').value.trim();
-    const score = document.getElementById('filterScore').value;
-    const params = new URLSearchParams();
-    if (q)     params.set('q', q);
-    if (score) params.set('classification', score);
-    loadTenants('?' + params.toString());
+  function closeProfile() {
+    document.getElementById('profileModal').classList.remove('show');
+  }
+
+  // Close on overlay click
+  document.getElementById('profileModal').addEventListener('click', function(e) {
+    if (e.target === this) closeProfile();
   });
 
-  loadTenants();
+  const applications = [
+    { name:'Elena Mae Villanueva', unit:'Villa Esperanza 2A', applied:'2026-03-28', docs:'3/4', status:'Pending Review', phone:'0921-555-1234', email:'elena.villanueva@gmail.com' },
+    { name:'Kenneth Sy', unit:'Greenpark 102', applied:'2026-04-01', docs:'1/4', status:'Documents Incomplete', phone:'0918-555-5678', email:'kenneth.sy@yahoo.com' },
+    { name:'Patricia Gutierrez', unit:'Citadel Place 2503', applied:'2026-04-03', docs:'5/4', status:'Under Screening', phone:'0917-555-9012', email:'patricia.g@outlook.com' },
+    { name:'Michael Angelo Cruz', unit:'Maharlika Room 5', applied:'2026-04-04', docs:'2/4', status:'Pending Review', phone:'0920-555-3456', email:'michael.cruz@gmail.com' },
+  ];
+
+  function reviewApp(idx) {
+    const a = applications[idx];
+    let statusColor = '#92400E';
+    let statusBg = '#fef3c7';
+    if (a.status === 'Documents Incomplete') { statusColor = '#9B2C2C'; statusBg = '#fde8e8'; }
+    else if (a.status === 'Under Screening') { statusColor = '#1E40AF'; statusBg = '#dbeafe'; }
+
+    const modal = document.createElement('div');
+    modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:9999;display:flex;align-items:center;justify-content:center;';
+    modal.onclick = function(e) { if (e.target === modal) modal.remove(); };
+    modal.innerHTML = `
+      <div style="background:#fff;border-radius:14px;padding:2rem;max-width:500px;width:90%;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.15);">
+        <button onclick="this.closest('div[style]').parentElement.remove()" style="position:absolute;top:1rem;right:1rem;background:#f3f4f6;border:none;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1rem;">&times;</button>
+        <h5 style="font-weight:700;margin-bottom:1.25rem;">Application Review</h5>
+        <div style="margin-bottom:1rem;">
+          <div style="font-weight:700;font-size:1.05rem;color:#2C3E50;">${a.name}</div>
+          <div style="font-size:0.82rem;color:#6c757d;">${a.email} · ${a.phone}</div>
+        </div>
+        <div style="display:flex;gap:1rem;margin-bottom:1rem;">
+          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
+            <div style="font-size:0.85rem;font-weight:600;color:#2C3E50;">${a.unit}</div>
+            <div style="font-size:0.7rem;color:#9CA3AF;">Applied Unit</div>
+          </div>
+          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
+            <div style="font-size:0.85rem;font-weight:600;color:#2C3E50;">${a.applied}</div>
+            <div style="font-size:0.7rem;color:#9CA3AF;">Date Applied</div>
+          </div>
+          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
+            <div style="font-size:0.85rem;font-weight:600;color:#2C3E50;">${a.docs}</div>
+            <div style="font-size:0.7rem;color:#9CA3AF;">Documents</div>
+          </div>
+        </div>
+        <div style="background:${statusBg};border-radius:8px;padding:0.75rem;text-align:center;color:${statusColor};font-weight:600;margin-bottom:1rem;">
+          Status: ${a.status}
+        </div>
+        <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+          <button onclick="this.closest('div[style]').parentElement.remove()" style="background:#f3f4f6;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;cursor:pointer;">Close</button>
+          <button onclick="this.closest('div[style]').parentElement.remove()" style="background:#E74C3C;color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;font-weight:600;cursor:pointer;">Reject</button>
+          <button onclick="this.closest('div[style]').parentElement.remove()" style="background:var(--prms-primary);color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;font-weight:600;cursor:pointer;">Approve</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+  }
 </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Cloud-Based Property Rental Management System with Tenant Analytics
 
-**Course:** ITS200-1 — Thesis 3 | Mapúa University – Makati
+**Course:** Thesis | Mapúa University – Makati
 **Team:** Del Rosario · Sampoleo · Mirchandani
 **UAT Client:** Sir Alvin Del Mundo (Property Manager, Metro Manila)
 
@@ -119,8 +119,8 @@ Then open: [http://localhost:3000](http://localhost:3000)
 | Document | Purpose |
 |----------|---------|
 | [`CLAUDE.md`](CLAUDE.md) | Full thesis context for Claude Code AI — database schema, DSS formula, RBAC rules, build order |
-| [`docs/TEAMMATE-GUIDE.md`](docs/TEAMMATE-GUIDE.md) | Implementation progress tracker + how to use Claude Code on this project |
-| [`docs/GITHUB-SETUP.md`](docs/GITHUB-SETUP.md) | Step-by-step guide for creating the GitHub repository and connecting via CLI or GitHub Desktop |
+| [`docs/TEAMMATE-GUIDE.md`](docs/TEAMMATE-GUIDE.md) | How to use Claude Code on this project + ground rules for AI-assisted development |
+| [`docs/PROGRESS.md`](docs/PROGRESS.md) | Implementation progress tracker — what's done and what still needs to be built |
 | [`.env.example`](.env.example) | All required environment variable names with descriptions |
 
 ---
@@ -134,4 +134,4 @@ Then open: [http://localhost:3000](http://localhost:3000)
 | Mirchandani | Developer |
 
 **Thesis Adviser / UAT Client:** Sir Alvin Del Mundo
-**Course:** ITS200-1 — Thesis 3, Mapúa University – Makati, AY 2025–2026
+**Course:** Thesis, Mapúa University – Makati, AY 2025–2026

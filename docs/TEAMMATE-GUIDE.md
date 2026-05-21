@@ -71,7 +71,7 @@ claude
 2. **Work on your own feature branch** — never commit directly to `main`. Branch off `dev`.
 3. **Follow the phase build order in CLAUDE.md** — phases depend on each other. Do not skip ahead.
 4. **Never commit `.env`** — it contains real credentials. Only `.env.example` is safe to commit.
-5. **Never commit service account JSON files** — GCP credentials. They are already in `.gitignore`.
+5. **Never commit service account JSON files** (Firebase, GCS) — already in `.gitignore`.
 6. **Scores are never set manually** — the analytics engine computes them. Reject any code that sets `composite_score` directly.
 7. **Tenants cannot see their own score** — strict RBAC rule. Do not expose the score field to the tenant role anywhere.
 8. **Verified records are locked** — signed leases and confirmed payments cannot be modified. Enforce this in the backend.

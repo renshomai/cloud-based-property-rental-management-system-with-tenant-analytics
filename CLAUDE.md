@@ -2,7 +2,7 @@
 
 ## Project Identity
 - **Full Title:** Cloud-Based Property Rental Management System with Tenant Analytics
-- **Course:** ITS200-1 — Thesis 3 | Mapúa University – Makati
+- **Course:** Thesis | Mapúa University – Makati
 - **Team:** Del Rosario, Sampoleo, Mirchandani
 - **UAT Client:** Sir Alvin Del Mundo (Property Manager, Metro Manila)
 - **Scope:** Single-operator system for one property manager managing mixed-type units across Metro Manila
