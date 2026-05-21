@@ -11,8 +11,8 @@ app.use(express.static(path.join(__dirname, '../frontend')));
 // ── API Routes ────────────────────────────────────────────
 app.use('/api/v1/auth',         require('./routes/auth.routes'));
 // Phase 2:
-// app.use('/api/v1/properties',   require('./routes/property.routes'));
-// app.use('/api/v1/units',        require('./routes/unit.routes'));
+app.use('/api/v1/properties',   require('./routes/property.routes'));
+app.use('/api/v1/units',        require('./routes/unit.routes'));
 // Phase 3:
 // app.use('/api/v1/applications', require('./routes/application.routes'));
 // Phase 4:

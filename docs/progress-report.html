@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PropRMS — Project Progress Report (May 21, 2026)</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; color: #1a1a1a; font-size: 0.93rem; line-height: 1.6; }
+  h1 { font-size: 2rem; font-weight: 800; color: #1b5e3b; margin-bottom: 0.2rem; }
+  .subtitle { color: #555; font-size: 0.9rem; margin-bottom: 1.5rem; }
+  .meta { display: flex; gap: 3rem; font-size: 0.85rem; margin-bottom: 2rem; }
+  .meta div { line-height: 1.8; }
+  .meta strong { display: block; color: #444; }
+
+  .status-box { border: 2px solid #1b8c5e; border-radius: 10px; padding: 1rem 1.5rem; background: #f0faf5; margin-bottom: 2.5rem; }
+  .status-box .headline { font-weight: 700; font-size: 1rem; color: #1b5e3b; margin-bottom: 0.3rem; }
+  .status-box p { margin: 0; color: #333; font-size: 0.88rem; }
+
+  h2 { font-size: 1.15rem; font-weight: 700; margin-top: 2.5rem; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #e5e5e5; padding-bottom: 0.4rem; }
+  h3 { font-size: 0.9rem; font-weight: 700; color: #444; margin: 1.2rem 0 0.5rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-bottom: 1.2rem; }
+  th { background: #1b5e3b; color: #fff; text-align: left; padding: 0.55rem 0.75rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.4px; }
+  td { padding: 0.5rem 0.75rem; border-bottom: 1px solid #eee; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafafa; }
+  code { background: #f0f0f0; padding: 1px 5px; border-radius: 3px; font-size: 0.82rem; font-family: 'SF Mono', monospace; }
+
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+  .badge-done    { background: #d1fae5; color: #065f46; }
+  .badge-partial { background: #fef3c7; color: #92400e; }
+  .badge-todo    { background: #fee2e2; color: #991b1b; }
+  .badge-next    { background: #dbeafe; color: #1e40af; }
+
+  .bug-box { border-left: 4px solid #1b8c5e; background: #f0faf5; padding: 0.75rem 1rem; border-radius: 0 6px 6px 0; margin-bottom: 0.75rem; }
+  .bug-box .bug-title { font-weight: 700; color: #1b5e3b; font-size: 0.88rem; margin-bottom: 0.2rem; }
+  .bug-box p { margin: 0; color: #333; font-size: 0.84rem; }
+
+  .next-box { border-left: 4px solid #3b82f6; background: #eff6ff; padding: 0.75rem 1rem; border-radius: 0 6px 6px 0; margin-bottom: 0.75rem; }
+  .next-box .next-title { font-weight: 700; color: #1e40af; font-size: 0.88rem; margin-bottom: 0.2rem; }
+  .next-box p { margin: 0; color: #1e3a5f; font-size: 0.84rem; }
+
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; text-align: center; font-size: 0.78rem; color: #888; }
+
+  @media print {
+    body { padding: 1rem; }
+    .status-box { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<h1>PropRMS — Project Progress Report</h1>
+<p class="subtitle">Cloud-Based Property Rental Management System with Tenant Analytics</p>
+
+<div class="meta">
+  <div><strong>Course</strong>ITS200-1 — Thesis 3 | Mapúa University – Makati</div>
+  <div><strong>Team</strong>Del Rosario · Sampoleo · Mirchandani</div>
+  <div><strong>UAT Client</strong>Sir Alvin Del Mundo</div>
+  <div><strong>Date</strong>May 21, 2026</div>
+</div>
+
+<div class="status-box">
+  <div class="headline">Overall Status: Backend Phases 1 &amp; 2 Complete · Frontend Properties UI Complete · Infrastructure Partial</div>
+  <p>Phases 1 (Auth) and 2 (Properties &amp; Units) are fully implemented and live. The manager can create,
+  edit, and delete properties and units through the browser. Guests can browse available units on the public
+  landing page. TiDB Cloud and Firebase are connected. All 13 database tables are migrated. Phase 3
+  (Applications &amp; Document Uploads) is next.</p>
+</div>
+
+<!-- ─── COMPLETED THIS SPRINT ──────────────────────────────────────────── -->
+<h2>✅ Completed This Sprint (from previous assessment)</h2>
+
+<h3>Bug Fixes (all 3 resolved)</h3>
+<div class="bug-box">
+  <div class="bug-title">Bug #1 — Sidebar navigation broken (layout.js) ✓ Fixed</div>
+  <p>Replaced all 7 hardcoded <code>file:///C:/Users/prave/...</code> paths with correct relative URLs
+  (<code>/manager/dashboard.html</code> etc.) and Bootstrap Icons. Also fixed the same broken path in
+  <code>tenant/dashboard.html</code> line 118 (New Request button).</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Bug #2 — Tenant Dashboard hardcoded mock data ✓ Fixed</div>
+  <p>Replaced static values (name "Maria", unit "12A", rent "₱32,000") with API-driven version that calls
+  <code>GET /api/v1/tenant/dashboard</code>. Shows "No Active Lease" state when no lease exists.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Bug #3 — CSS variable <code>--prms-primary</code> undefined ✓ Fixed</div>
+  <p>Added <code>--prms-primary: #1b8c5e;</code> to the <code>:root</code> block in <code>main.css</code>.
+  Fixes ~25 broken primary buttons and active tab indicators across 10 HTML files.</p>
+</div>
+
+<h3>Branch Work</h3>
+<table>
+  <tr><th>Task</th><th>Result</th><th>Status</th></tr>
+  <tr><td>Merge rence fixes into main</td><td>Fixed layout.js, CSS variable, tenant dashboard all on rence branch</td><td><span class="badge badge-done">Done</span></td></tr>
+  <tr><td>Cherry-pick Docker setup from jc branch</td><td><code>Dockerfile</code>, <code>compose.yaml</code>, <code>.dockerignore</code> added to rence</td><td><span class="badge badge-done">Done</span></td></tr>
+  <tr><td>Merge Praveen's frontend design from main → rence</td><td>All 17 styled pages merged; our 3 fixes preserved</td><td><span class="badge badge-done">Done</span></td></tr>
+</table>
+
+<h3>Infrastructure Setup</h3>
+<table>
+  <tr><th>Service</th><th>What Was Done</th><th>Status</th></tr>
+  <tr>
+    <td>TiDB Cloud Serverless</td>
+    <td>Replaced PlanetScale (no longer free). Cluster created, all 13 tables migrated via
+    <code>database/schema.sql</code>. Connection string in <code>.env</code>.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td>Firebase</td>
+    <td>Project <code>prms-e05fe</code> created. Email/Password auth enabled. Realtime Database
+    provisioned. Service account credentials added to <code>.env</code>.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td>npm dependencies</td>
+    <td>Installed: <code>express</code>, <code>bcryptjs</code>, <code>jsonwebtoken</code>,
+    <code>uuid</code>, <code>mysql2</code>, <code>multer</code>, <code>@google-cloud/storage</code>,
+    <code>firebase-admin</code>, <code>dotenv</code></td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td>.env file</td>
+    <td>Created from <code>.env.example</code>. Contains TiDB Cloud connection string, Firebase credentials,
+    JWT secret. <strong>Never committed to git.</strong></td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td>Google Cloud Storage</td>
+    <td>Not yet set up. Required for Phase 3 (document uploads).</td>
+    <td><span class="badge badge-todo">Pending</span></td>
+  </tr>
+  <tr>
+    <td>Cloud Run / Scheduler / Pub/Sub</td>
+    <td>Not yet set up. Required for deployment and automated jobs.</td>
+    <td><span class="badge badge-todo">Pending</span></td>
+  </tr>
+  <tr>
+    <td>Documenso</td>
+    <td>Not yet set up. Required for Phase 4 (e-signature).</td>
+    <td><span class="badge badge-todo">Pending</span></td>
+  </tr>
+  <tr>
+    <td>MailerSend</td>
+    <td>Not yet set up. Required for Phase 8 (email notifications).</td>
+    <td><span class="badge badge-todo">Pending</span></td>
+  </tr>
+</table>
+
+<!-- ─── PHASE 1 COMPLETE ───────────────────────────────────────────────── -->
+<h2>✅ Phase 1 — Auth Foundation (Complete)</h2>
+<p>The auth layer is fully implemented and tested. Login is working end-to-end — the manager account is
+live in TiDB Cloud and can log into the dashboard.</p>
+
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/config/db.js</code></td>
+    <td>TiDB Cloud MySQL connection pool via <code>mysql2/promise</code>. Parses <code>DATABASE_URL</code>,
+    enforces SSL (<code>rejectUnauthorized: true</code>).</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/config/firebase.js</code></td>
+    <td>Firebase Admin SDK initialization using service account credentials from <code>.env</code>.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/models/User.model.js</code></td>
+    <td>Query helpers: <code>findByEmail</code>, <code>findById</code>, <code>create</code>. All use
+    parameterized queries.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/middleware/auth.middleware.js</code></td>
+    <td>Verifies <code>Bearer</code> JWT token on every protected route. Attaches <code>req.user</code>
+    with <code>user_id</code>, <code>email</code>, <code>role</code>.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/middleware/rbac.middleware.js</code></td>
+    <td><code>allowRoles(...roles)</code> factory — returns middleware that enforces role-based access
+    per route. Returns 403 if role not permitted.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/auth.controller.js</code></td>
+    <td>
+      <code>POST /api/v1/auth/register</code> — bcrypt hash (12 rounds), creates USERS row with
+      <code>role='tenant'</code>, <code>is_verified=0</code>. Logs to AUDIT_LOGS.<br><br>
+      <code>POST /api/v1/auth/login</code> — validates credentials, checks <code>is_active</code>,
+      blocks unverified tenants with clear message, issues JWT (7-day expiry). Logs to AUDIT_LOGS.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/auth.routes.js</code></td>
+    <td>Wires <code>POST /register</code> and <code>POST /login</code> to the controller.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/server.js</code></td>
+    <td>Updated with <code>dotenv.config()</code>, auth routes wired, 404 handler for unmatched API
+    calls, SPA fallback for frontend routes.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>database/schema.sql</code></td>
+    <td>All 13 tables with correct types, PKs, FKs, and indexes. Run once in TiDB Cloud SQL Editor.
+    Tables are live.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>database/seed.js</code></td>
+    <td>Interactive CLI script to create the initial <code>property_manager</code> account with bcrypt
+    password. Run once: <code>node database/seed.js</code>. Manager account is seeded and working.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+</table>
+
+<h3>Auth Behavior Summary</h3>
+<table>
+  <tr><th>Role</th><th>Can Register?</th><th>Can Log In?</th><th>Notes</th></tr>
+  <tr>
+    <td>Property Manager</td>
+    <td>No — seeded via <code>database/seed.js</code></td>
+    <td><span class="badge badge-done">Yes</span></td>
+    <td>Created with <code>is_verified=1</code> directly</td>
+  </tr>
+  <tr>
+    <td>System Admin</td>
+    <td>No — seeded directly in DB</td>
+    <td><span class="badge badge-done">Yes</span></td>
+    <td>Same as manager</td>
+  </tr>
+  <tr>
+    <td>Tenant</td>
+    <td><span class="badge badge-done">Yes</span> — via <code>/register</code></td>
+    <td><span class="badge badge-partial">Blocked until verified</span></td>
+    <td>Manager must set <code>is_verified=1</code>. Verification UI comes in Phase 3.</td>
+  </tr>
+</table>
+
+<!-- ─── PHASE 2 COMPLETE ───────────────────────────────────────────────── -->
+<h2>✅ Phase 2 — Properties &amp; Units (Complete)</h2>
+<p>Full CRUD for PROPERTIES and UNITS is implemented and live. The manager portal has a working properties
+interface with kebab menus, unit select mode, and per-row actions. The public landing page now dynamically
+shows available units from the API.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/models/Property.model.js</code></td>
+    <td><code>findAll(managerId)</code> with unit count aggregation (total/available/occupied),
+    <code>findById</code>, <code>create</code>, <code>update</code>, <code>delete</code>.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/models/Unit.model.js</code></td>
+    <td><code>findAvailable()</code> joins PROPERTIES for property name/address (public, no auth).
+    <code>findByProperty</code>, <code>findById</code>, <code>create</code>, <code>update</code>,
+    <code>setStatus</code>, <code>delete</code>.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/property.controller.js</code></td>
+    <td>
+      <code>GET /api/v1/properties</code> — list manager's properties.<br>
+      <code>POST /api/v1/properties</code> — create with validation + audit log.<br>
+      <code>PATCH /api/v1/properties/:id</code> — update, ownership check.<br>
+      <code>DELETE /api/v1/properties/:id</code> — blocked if any units exist (returns clear 409 message).<br>
+      <code>GET /api/v1/properties/:id/units</code> — list units for a property.<br>
+      <code>POST /api/v1/properties/:id/units</code> — create unit under property.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/unit.controller.js</code></td>
+    <td>
+      <code>GET /api/v1/units</code> — public, no auth, available units only.<br>
+      <code>GET /api/v1/units/:id</code> — public, single unit.<br>
+      <code>PATCH /api/v1/units/:id</code> — update unit details, ownership check.<br>
+      <code>PATCH /api/v1/units/:id/status</code> — activate (<code>available</code>) or deactivate
+      (<code>inactive</code>); blocked if occupied or reserved.<br>
+      <code>DELETE /api/v1/units/:id</code> — hard delete; blocked if occupied or reserved.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/property.routes.js</code></td>
+    <td>All routes require <code>authenticate + allowRoles('property_manager','system_admin')</code>.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/unit.routes.js</code></td>
+    <td><code>GET /</code> and <code>GET /:id</code> are public (no auth). All write routes require manager role.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/server.js</code></td>
+    <td>Phase 2 routes uncommented and registered.</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/manager/properties.html</code></td>
+    <td>
+      Full CRUD interface wired to the real API.<br>
+      <strong>Properties:</strong> cards with kebab menu (⋮) for Edit/Delete — extra step prevents
+      accidental deletion. Clicking a card loads its units below.<br>
+      <strong>Units table:</strong> hidden action columns (Toggle / Edit / Delete) appear only after
+      clicking <em>Select</em>. Batch delete via checkboxes; single delete via per-row trash icon.
+      Activate/Deactivate via icon-only toggle button. Add Unit disabled during select mode.<br>
+      All actions hit the real API with loading states and error alerts.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/index.html</code></td>
+    <td>
+      Public landing page now fetches <code>GET /api/v1/units</code> (no auth) on load and renders
+      available unit cards showing unit name, property, address, type, floor/sqm, and monthly rent.
+      <em>"Login to Apply"</em> button links to <code>login.html</code>. Handles loading, empty, and
+      error states.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+</table>
+
+<!-- ─── FRONTEND FINAL STATE ───────────────────────────────────────────── -->
+<h2>✅ Frontend — Final State (All 16 Screens)</h2>
+<p>All screens are complete. Praveen's design has been merged into the <code>rence</code> branch. The 3
+original bugs are fixed. Sidebar is now sticky with correct theme color.</p>
+
+<h3>Additional UI Fixes Applied This Sprint</h3>
+<table>
+  <tr><th>Fix</th><th>File</th><th>Detail</th></tr>
+  <tr>
+    <td>Sidebar sticky height</td>
+    <td><code>assets/css/main.css</code></td>
+    <td>Changed from <code>min-height:100vh</code> to <code>height:100vh; position:sticky; top:0</code>
+    — Sign Out button always visible without scrolling</td>
+  </tr>
+  <tr>
+    <td>Active link theme color</td>
+    <td><code>assets/css/main.css</code></td>
+    <td>Active sidebar item now uses <code>--prms-primary</code> (green) instead of
+    <code>--prms-blue</code> — matches overall app color scheme</td>
+  </tr>
+</table>
+
+<!-- ─── CURRENT BRANCH STATE ──────────────────────────────────────────── -->
+<h2>🌿 Current Branch State</h2>
+<table>
+  <tr><th>Branch</th><th>State</th><th>Note</th></tr>
+  <tr>
+    <td><code>praveen</code> (active)</td>
+    <td>Phase 1 + Phase 2 backend + properties UI + public browse page</td>
+    <td>This is where all active development happens</td>
+  </tr>
+  <tr>
+    <td><code>main</code></td>
+    <td>Praveen's frontend design — behind active branch</td>
+    <td>Needs to be updated before any UAT</td>
+  </tr>
+  <tr>
+    <td><code>rence</code></td>
+    <td>Bug fixes + Phase 1 backend — behind praveen</td>
+    <td>Superseded by praveen branch</td>
+  </tr>
+  <tr>
+    <td><code>jc</code></td>
+    <td>Docker setup was cherry-picked. Branch is stale.</td>
+    <td>No further action needed</td>
+  </tr>
+</table>
+
+<!-- ─── WHAT'S NEXT ────────────────────────────────────────────────────── -->
+<h2>📋 Recommended Next Steps</h2>
+
+<div class="next-box">
+  <div class="next-title">1. Set up Google Cloud Storage (needed before Phase 3)</div>
+  <p>Create a GCS bucket with AES-256 encryption and Uniform access control. Download the service
+  account JSON (never commit it). Add <code>GCS_BUCKET_NAME</code>, <code>GCS_PROJECT_ID</code>,
+  and <code>GOOGLE_APPLICATION_CREDENTIALS</code> to <code>.env</code>. Wire up
+  <code>backend/config/gcs.js</code>.</p>
+</div>
+
+<div class="next-box">
+  <div class="next-title">2. Phase 3 — Applications &amp; Document Uploads (Next Priority)</div>
+  <p>Tenant reserves a unit → manager approves/rejects. Requires GCS for document uploads
+  (gov ID, proof of income, employment cert). Key endpoints:<br>
+  <code>POST /api/v1/applications</code> — tenant reserves unit (sets status → <code>reserved</code>)<br>
+  <code>POST /api/v1/applications/:id/documents</code> — multipart upload → GCS<br>
+  <code>PATCH /api/v1/applications/:id</code> — manager approve/reject<br>
+  Also adds <code>PATCH /api/v1/tenants/:id/verify</code> so registered tenants can log in.</p>
+</div>
+
+<div class="next-box">
+  <div class="next-title">3. Phase 4 — Leases &amp; E-Signature (Documenso)</div>
+  <p>Auto-generate lease from approved application. Send for digital signing via Documenso API.
+  Webhook handler marks lease as active when both parties sign. Offline PDF upload path for
+  paper-signed leases.</p>
+</div>
+
+<div class="next-box">
+  <div class="next-title">4. Phases 5–9 — Payments, Analytics, Maintenance, Notifications, Dashboard</div>
+  <p>Build in order — Payments (Phase 5) must be stable before Analytics (Phase 6) since verified
+  payments trigger score recalculation. Dashboard (Phase 9) is last — it aggregates data from all
+  prior phases.</p>
+</div>
+
+<!-- ─── REMAINING BACKEND PHASES ──────────────────────────────────────── -->
+<h2>⏳ Remaining Backend Phases</h2>
+<table>
+  <tr><th>Phase</th><th>Module</th><th>What to Build</th><th>Status</th></tr>
+  <tr>
+    <td>1</td><td>Auth</td>
+    <td><code>POST /auth/register</code>, <code>POST /auth/login</code>, JWT middleware, RBAC middleware</td>
+    <td><span class="badge badge-done">Complete</span></td>
+  </tr>
+  <tr>
+    <td>2</td><td>Properties &amp; Units</td>
+    <td>Full CRUD for PROPERTIES and UNITS; public <code>GET /units</code> (no auth); manager UI with kebab menus + unit select mode</td>
+    <td><span class="badge badge-done">Complete</span></td>
+  </tr>
+  <tr>
+    <td>3</td><td>Applications</td>
+    <td>Reserve unit, GCS document upload (multipart), approve/reject, 7-day expiry, tenant verification</td>
+    <td><span class="badge badge-next">Up Next</span></td>
+  </tr>
+  <tr>
+    <td>4</td><td>Leases</td>
+    <td>Documenso API — generate, send for signature, webhook handler; offline PDF upload to GCS</td>
+    <td><span class="badge badge-todo">Pending</span></td>
+  </tr>
+  <tr>
+    <td>5</td><td>Payments</td>
+    <td>Auto-invoice via Cloud Scheduler, proof upload to GCS, verify/reject, grace period, late fees, overdue escalation</td>
+    <td><span class="badge badge-todo">Pending</span></td>
+  </tr>
+  <tr>
+    <td>6</td><td>Analytics Engine</td>
+    <td>DSS formula in <code>utils/analyticsEngine.js</code>; auto-trigger on payment verify;
+    <code>Score = (payment_rate × 0.60) + (min(months/24,1) × 100 × 0.40)</code></td>
+    <td><span class="badge badge-todo">Pending</span></td>
+  </tr>
+  <tr>
+    <td>7</td><td>Maintenance</td>
+    <td>File/assign/resolve, GCS photo upload, resolution time tracking</td>
+    <td><span class="badge badge-todo">Pending</span></td>
+  </tr>
+  <tr>
+    <td>8</td><td>Notifications</td>
+    <td>Firebase Realtime writes, MailerSend emails, Cloud Pub/Sub dispatcher</td>
+    <td><span class="badge badge-todo">Pending</span></td>
+  </tr>
+  <tr>
+    <td>9</td><td>Dashboard</td>
+    <td>Aggregation endpoints for Manager Dashboard charts (reads all prior phases)</td>
+    <td><span class="badge badge-todo">Pending</span></td>
+  </tr>
+</table>
+
+<!-- ─── INFRASTRUCTURE STATUS ─────────────────────────────────────────── -->
+<h2>☁️ Infrastructure Status</h2>
+<table>
+  <tr><th>Service</th><th>Purpose</th><th>Status</th></tr>
+  <tr><td>TiDB Cloud Serverless</td><td>All 13 relational tables — live</td><td><span class="badge badge-done">Done</span></td></tr>
+  <tr><td>Firebase Auth + Realtime DB</td><td>JWT issuance, in-app notifications, live sync</td><td><span class="badge badge-done">Done</span></td></tr>
+  <tr><td>Google Cloud Storage</td><td>Lease PDFs, payment proofs, IDs, maintenance photos</td><td><span class="badge badge-todo">Not set up</span></td></tr>
+  <tr><td>Cloud Run</td><td>Hosts the Node.js/Express backend (serverless)</td><td><span class="badge badge-todo">Not set up</span></td></tr>
+  <tr><td>Cloud Scheduler</td><td>Monthly invoice generation, 60-day lease expiry reminders</td><td><span class="badge badge-todo">Not set up</span></td></tr>
+  <tr><td>Cloud Pub/Sub</td><td>Async notification dispatch between modules</td><td><span class="badge badge-todo">Not set up</span></td></tr>
+  <tr><td>Documenso</td><td>E-signature API for digital lease signing</td><td><span class="badge badge-todo">Not set up</span></td></tr>
+  <tr><td>MailerSend</td><td>Payment reminders, overdue alerts, lease activation emails</td><td><span class="badge badge-todo">Not set up</span></td></tr>
+</table>
+
+<footer>
+  PropRMS — Cloud-Based Property Rental Management System with Tenant Analytics
+  &nbsp;·&nbsp; ITS200-1 Thesis 3 · Mapúa University – Makati · 2026
+</footer>
+
+</body>
+</html>
