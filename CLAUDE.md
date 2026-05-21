@@ -24,13 +24,13 @@
 - RBAC (Role-Based Access Control) enforced at route/middleware level
 
 ### Databases
-- **PlanetScale** (MySQL-compatible) — all structured relational data: tenants, leases, invoices, payments, applications, maintenance requests, analytics
+- **TiDB Cloud Serverless** (MySQL-compatible) — all structured relational data: tenants, leases, invoices, payments, applications, maintenance requests, analytics
 - **Firebase Realtime Database** — real-time operations: notifications, messaging, live dashboard sync, session state
 
 ### File Storage
 - **Google Cloud Storage (GCS)** — stores all uploaded files: lease PDFs, payment proofs, government IDs, maintenance photos
 - AES-256 encryption at rest for all GCS buckets
-- All file references stored as URLs/paths in PlanetScale
+- All file references stored as URLs/paths in TiDB Cloud
 
 ### Cloud Infrastructure (GCP)
 - **Cloud Run** — hosts the Node.js/Express.js backend as serverless containers (auto-scales to zero)
@@ -52,7 +52,7 @@
 ### Security
 - TLS 1.3 for all data in transit
 - AES-256 for all data at rest (GCS)
-- PlanetScale connections via SSL
+- TiDB Cloud connections via SSL
 - 2FA enforced for System Administrator accounts only
 - JWT-based authentication for all other roles
 - All critical events logged in AUDIT_LOGS table
@@ -78,7 +78,7 @@
 
 ---
 
-## Database Schema (13 Tables — PlanetScale/MySQL)
+## Database Schema (13 Tables — TiDB Cloud/MySQL-compatible)
 
 ### USERS
 ```sql
@@ -390,7 +390,7 @@ property-rental-management-system/   ← project root
 ├── backend/
 │   ├── server.js                     ← Express entry point; serves ../frontend as static
 │   ├── config/
-│   │   ├── db.js                     ← PlanetScale MySQL connection
+│   │   ├── db.js                     ← TiDB Cloud MySQL connection
 │   │   ├── firebase.js               ← Firebase Admin SDK
 │   │   └── gcs.js                    ← Google Cloud Storage client
 │   ├── controllers/                  ← camelCase.controller.js
@@ -458,10 +458,10 @@ Each variable below maps to a specific cloud service or config value.
 | `PORT` | No | Defaults to `3000` |
 | `NODE_ENV` | Yes | `development` or `production` |
 
-### PlanetScale (MySQL)
+### TiDB Cloud (MySQL-compatible)
 | Variable | Required | Notes |
 |----------|----------|-------|
-| `DATABASE_URL` | Yes | Full connection string — get from PlanetScale dashboard → Connect → Node.js. Must include `?ssl={"rejectUnauthorized":true}` |
+| `DATABASE_URL` | Yes | Full connection string — get from TiDB Cloud dashboard → your cluster → Connect → Node.js. Must include `?ssl={"rejectUnauthorized":true}` |
 
 ### Firebase Admin SDK
 Used for: JWT verification, user management, Realtime Database writes, 2FA for System Admin.
@@ -636,7 +636,7 @@ Do **not** skip ahead; building payments before auth means rewriting auth middle
 - All timestamps use UTC
 - All monetary values are DECIMAL(10,2)
 - Soft deletes preferred over hard deletes for compliance (use is_active flag)
-- All PlanetScale connections must use SSL
+- All TiDB Cloud connections must use SSL
 - Never store raw passwords — bcrypt hash only
 
 ### GCS File Uploads

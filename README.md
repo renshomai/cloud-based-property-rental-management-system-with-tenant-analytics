@@ -41,7 +41,7 @@ The system is scoped to a **single operator** (one property manager, multiple pr
 | Frontend | HTML5, CSS3, Bootstrap 5, JavaScript (vanilla) |
 | Charts | Chart.js |
 | Backend | Node.js + Express.js (REST API) |
-| Primary Database | PlanetScale (MySQL-compatible) |
+| Primary Database | TiDB Cloud Serverless (MySQL-compatible) |
 | Realtime / Auth | Firebase Realtime Database + Firebase Authentication |
 | File Storage | Google Cloud Storage (AES-256 at rest) |
 | E-Signature | Documenso (REST/OAuth2) |

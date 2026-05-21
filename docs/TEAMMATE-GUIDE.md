@@ -56,7 +56,7 @@ claude
 
 "Implement Phase 1 auth — register and login endpoints with JWT and Firebase Auth."
 
-"Wire up the PlanetScale connection in backend/config/db.js using DATABASE_URL from .env."
+"Wire up the TiDB Cloud connection in backend/config/db.js using DATABASE_URL from .env."
 
 "Build the RBAC middleware in backend/middleware/rbac.middleware.js following the roles in CLAUDE.md."
 
@@ -155,7 +155,7 @@ Follow the phase order — each phase unlocks the next.
 
 #### Infrastructure — Not Yet Set Up
 
-- [ ] PlanetScale database created + tables migrated (all 13 tables from CLAUDE.md schema)
+- [ ] TiDB Cloud Serverless cluster created + tables migrated (all 13 tables from CLAUDE.md schema)
 - [ ] Firebase project created — Auth + Realtime Database enabled
 - [ ] GCS bucket created with AES-256 encryption and Uniform access control
 - [ ] GCP service account credentials downloaded (never commit the JSON)
