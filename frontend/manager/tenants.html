@@ -26,35 +26,6 @@
       color: #6c757d;
       margin-bottom: 1rem;
     }
-    .tenant-tabs {
-      display: flex;
-      gap: 1.5rem;
-      border-bottom: 2px solid #f0f0f0;
-      margin-bottom: 1.25rem;
-    }
-    .tenant-tabs .tab-btn {
-      background: none;
-      border: none;
-      padding: 0.5rem 0;
-      font-size: 0.9rem;
-      font-weight: 500;
-      color: #6c757d;
-      cursor: pointer;
-      position: relative;
-    }
-    .tenant-tabs .tab-btn.active {
-      color: var(--prms-primary);
-      font-weight: 600;
-    }
-    .tenant-tabs .tab-btn.active::after {
-      content: '';
-      position: absolute;
-      bottom: -2px;
-      left: 0;
-      right: 0;
-      height: 2px;
-      background: var(--prms-primary);
-    }
     .tenant-table {
       width: 100%;
       border-collapse: separate;
@@ -135,39 +106,6 @@
     .score-medium .score-label { background: #fef3c7; color: #92400E; }
     .score-low .score-num { color: #E74C3C; }
     .score-low .score-label { background: #fde8e8; color: #9B2C2C; }
-    .status-pill-app {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 12px;
-      font-size: 0.72rem;
-      font-weight: 500;
-    }
-    .status-pill-app.pending { background: #fef3c7; color: #92400E; }
-    .status-pill-app.incomplete { background: #fde8e8; color: #9B2C2C; }
-    .status-pill-app.screening { background: #dbeafe; color: #1E40AF; }
-    .btn-review {
-      background: var(--prms-primary);
-      color: #fff;
-      border: none;
-      border-radius: 6px;
-      font-size: 0.75rem;
-      padding: 4px 12px;
-      font-weight: 500;
-    }
-    .btn-review:hover { background: #157a4e; color: #fff; }
-    .info-banner {
-      background: #fefce8;
-      border: 1px solid #fde68a;
-      border-radius: 8px;
-      padding: 0.7rem 1rem;
-      font-size: 0.78rem;
-      color: #713f12;
-      text-align: center;
-      margin-top: 1rem;
-    }
-    .info-banner i { margin-right: 0.3rem; }
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
     /* Profile Modal */
     .profile-modal-overlay {
       display: none;
@@ -303,13 +241,7 @@
     <main class="page-content">
       <div class="tenants-card">
         <h5>Tenant Management</h5>
-        <div class="subtitle">12 active · 4 pending</div>
-        <div class="tenant-tabs">
-          <button class="tab-btn active" onclick="switchTab('active', this)">Active</button>
-          <button class="tab-btn" onclick="switchTab('applications', this)">Applications</button>
-        </div>
-        <!-- Active Tenants Tab -->
-        <div class="tab-content active" id="tab-active">
+        <div class="subtitle" id="tenantSubtitle">12 active</div>
           <table class="tenant-table">
             <thead>
               <tr>
@@ -407,60 +339,6 @@
               </tr>
             </tbody>
           </table>
-        </div>
-        <!-- Applications Tab -->
-        <div class="tab-content" id="tab-applications">
-          <table class="tenant-table">
-            <thead>
-              <tr>
-                <th>Applicant</th>
-                <th>Unit</th>
-                <th>Applied</th>
-                <th>Docs</th>
-                <th>Status</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Elena Mae Villanueva</td>
-                <td>Villa Esperanza 2A</td>
-                <td>2026-03-28</td>
-                <td>3/4</td>
-                <td><span class="status-pill-app pending">Pending Review</span></td>
-                <td><button class="btn-review" onclick="reviewApp(0)">Review</button></td>
-              </tr>
-              <tr>
-                <td>Kenneth Sy</td>
-                <td>Greenpark 102</td>
-                <td>2026-04-01</td>
-                <td>1/4</td>
-                <td><span class="status-pill-app incomplete">Documents Incomplete</span></td>
-                <td><button class="btn-review" onclick="reviewApp(1)">Review</button></td>
-              </tr>
-              <tr>
-                <td>Patricia Gutierrez</td>
-                <td>Citadel Place 2503</td>
-                <td>2026-04-03</td>
-                <td>5/4</td>
-                <td><span class="status-pill-app screening">Under Screening</span></td>
-                <td><button class="btn-review" onclick="reviewApp(2)">Review</button></td>
-              </tr>
-              <tr>
-                <td>Michael Angelo Cruz</td>
-                <td>Maharlika Room 5</td>
-                <td>2026-04-04</td>
-                <td>2/4</td>
-                <td><span class="status-pill-app pending">Pending Review</span></td>
-                <td><button class="btn-review" onclick="reviewApp(3)">Review</button></td>
-              </tr>
-            </tbody>
-          </table>
-          <div class="info-banner">
-            <i class="bi bi-info-circle-fill"></i>
-            First-time applicants undergo provisional screening. Full analytics score applies after rental history is established within this system.
-          </div>
-        </div>
       </div>
     </main>
   </div>
@@ -510,13 +388,6 @@
 <script src="../assets/js/layout.js"></script>
 <script>
   initManagerLayout('Tenants');
-
-  function switchTab(tabId, btn) {
-    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('tab-' + tabId).classList.add('active');
-    btn.classList.add('active');
-  }
 
   const tenants = [
     { name:'Maria Clara Santos', initials:'MS', color:'avatar-green', email:'maria.santos@gmail.com', phone:'0917-312-4567', unit:'Sunrise Tower 12A', method:'Bank Transfer', score:94, level:'High', payRate:'97%', tenure:'24mo' },
@@ -589,56 +460,6 @@
     if (e.target === this) closeProfile();
   });
 
-  const applications = [
-    { name:'Elena Mae Villanueva', unit:'Villa Esperanza 2A', applied:'2026-03-28', docs:'3/4', status:'Pending Review', phone:'0921-555-1234', email:'elena.villanueva@gmail.com' },
-    { name:'Kenneth Sy', unit:'Greenpark 102', applied:'2026-04-01', docs:'1/4', status:'Documents Incomplete', phone:'0918-555-5678', email:'kenneth.sy@yahoo.com' },
-    { name:'Patricia Gutierrez', unit:'Citadel Place 2503', applied:'2026-04-03', docs:'5/4', status:'Under Screening', phone:'0917-555-9012', email:'patricia.g@outlook.com' },
-    { name:'Michael Angelo Cruz', unit:'Maharlika Room 5', applied:'2026-04-04', docs:'2/4', status:'Pending Review', phone:'0920-555-3456', email:'michael.cruz@gmail.com' },
-  ];
-
-  function reviewApp(idx) {
-    const a = applications[idx];
-    let statusColor = '#92400E';
-    let statusBg = '#fef3c7';
-    if (a.status === 'Documents Incomplete') { statusColor = '#9B2C2C'; statusBg = '#fde8e8'; }
-    else if (a.status === 'Under Screening') { statusColor = '#1E40AF'; statusBg = '#dbeafe'; }
-
-    const modal = document.createElement('div');
-    modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:9999;display:flex;align-items:center;justify-content:center;';
-    modal.onclick = function(e) { if (e.target === modal) modal.remove(); };
-    modal.innerHTML = `
-      <div style="background:#fff;border-radius:14px;padding:2rem;max-width:500px;width:90%;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.15);">
-        <button onclick="this.closest('div[style]').parentElement.remove()" style="position:absolute;top:1rem;right:1rem;background:#f3f4f6;border:none;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1rem;">&times;</button>
-        <h5 style="font-weight:700;margin-bottom:1.25rem;">Application Review</h5>
-        <div style="margin-bottom:1rem;">
-          <div style="font-weight:700;font-size:1.05rem;color:#2C3E50;">${a.name}</div>
-          <div style="font-size:0.82rem;color:#6c757d;">${a.email} · ${a.phone}</div>
-        </div>
-        <div style="display:flex;gap:1rem;margin-bottom:1rem;">
-          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
-            <div style="font-size:0.85rem;font-weight:600;color:#2C3E50;">${a.unit}</div>
-            <div style="font-size:0.7rem;color:#9CA3AF;">Applied Unit</div>
-          </div>
-          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
-            <div style="font-size:0.85rem;font-weight:600;color:#2C3E50;">${a.applied}</div>
-            <div style="font-size:0.7rem;color:#9CA3AF;">Date Applied</div>
-          </div>
-          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
-            <div style="font-size:0.85rem;font-weight:600;color:#2C3E50;">${a.docs}</div>
-            <div style="font-size:0.7rem;color:#9CA3AF;">Documents</div>
-          </div>
-        </div>
-        <div style="background:${statusBg};border-radius:8px;padding:0.75rem;text-align:center;color:${statusColor};font-weight:600;margin-bottom:1rem;">
-          Status: ${a.status}
-        </div>
-        <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
-          <button onclick="this.closest('div[style]').parentElement.remove()" style="background:#f3f4f6;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;cursor:pointer;">Close</button>
-          <button onclick="this.closest('div[style]').parentElement.remove()" style="background:#E74C3C;color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;font-weight:600;cursor:pointer;">Reject</button>
-          <button onclick="this.closest('div[style]').parentElement.remove()" style="background:var(--prms-primary);color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;font-weight:600;cursor:pointer;">Approve</button>
-        </div>
-      </div>`;
-    document.body.appendChild(modal);
-  }
 </script>
 </body>
 </html>
