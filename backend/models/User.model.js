@@ -20,6 +20,15 @@ const User = {
     return rows[0] || null;
   },
 
+  async findUnverified() {
+    const [rows] = await db.execute(
+      `SELECT user_id, full_name, email, mobile_number, created_at
+       FROM USERS WHERE role = 'tenant' AND is_verified = 0 AND is_active = 1
+       ORDER BY created_at DESC`
+    );
+    return rows;
+  },
+
   async create({ full_name, email, mobile_number, password_hash }) {
     const user_id = uuidv4();
     await db.execute(

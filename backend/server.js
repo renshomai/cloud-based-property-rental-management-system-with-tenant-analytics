@@ -14,7 +14,8 @@ app.use('/api/v1/auth',         require('./routes/auth.routes'));
 app.use('/api/v1/properties',   require('./routes/property.routes'));
 app.use('/api/v1/units',        require('./routes/unit.routes'));
 // Phase 3:
-// app.use('/api/v1/applications', require('./routes/application.routes'));
+app.use('/api/v1/applications', require('./routes/application.routes'));
+app.use('/api/v1/users',        require('./routes/user.routes'));
 // Phase 4:
 // app.use('/api/v1/leases',       require('./routes/lease.routes'));
 // Phase 5:

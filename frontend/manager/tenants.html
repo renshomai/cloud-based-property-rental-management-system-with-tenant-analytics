@@ -239,9 +239,32 @@
   <div id="content" class="d-flex flex-column flex-grow-1">
     <div id="topbar"></div>
     <main class="page-content">
+
+      <!-- Header -->
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h6 class="fw-semibold mb-0">Tenant Management</h6>
+          <small class="text-muted" id="tenantSubtitle">Active tenants and registration approvals</small>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <ul class="nav nav-tabs mb-3" id="tenantTabs">
+        <li class="nav-item">
+          <button class="nav-link active" data-tab="active">Active Tenants</button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-tab="pending">
+            Pending Verification
+            <span class="badge bg-danger ms-1 d-none" id="pendingBadge">0</span>
+          </button>
+        </li>
+      </ul>
+
+      <!-- Tab: Active Tenants -->
+      <div id="tabActive">
       <div class="tenants-card">
-        <h5>Tenant Management</h5>
-        <div class="subtitle" id="tenantSubtitle">12 active</div>
+        <div class="subtitle" id="activeSubtitle" style="text-align:left;margin-bottom:1rem;font-size:0.82rem;color:#6c757d;">12 active tenants</div>
           <table class="tenant-table">
             <thead>
               <tr>
@@ -340,9 +363,64 @@
             </tbody>
           </table>
       </div>
+      </div><!-- /tabActive -->
+
+      <!-- Tab: Pending Verification -->
+      <div id="tabPending" class="d-none">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body p-0">
+            <table class="table table-hover mb-0 small">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-3">Name</th>
+                  <th>Email</th>
+                  <th>Mobile</th>
+                  <th>Registered</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="pendingBody">
+                <tr>
+                  <td colspan="5" class="text-center text-muted py-4">
+                    <div class="spinner-border spinner-border-sm me-2"></div>Loading…
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- /tabPending -->
+
     </main>
   </div>
 </div>
+<!-- Verify Tenant Modal -->
+<div class="modal fade" id="verifyModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold">Verify Tenant Account</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-3">Review the registration details before approving access.</p>
+        <dl class="row small mb-0">
+          <dt class="col-4">Name</dt>   <dd class="col-8 fw-medium" id="vName">—</dd>
+          <dt class="col-4">Email</dt>  <dd class="col-8" id="vEmail">—</dd>
+          <dt class="col-4">Mobile</dt> <dd class="col-8" id="vMobile">—</dd>
+          <dt class="col-4">Joined</dt> <dd class="col-8" id="vDate">—</dd>
+        </dl>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-success btn-sm" id="confirmVerifyBtn">
+          <i class="bi bi-person-check me-1"></i>Verify Account
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Tenant Profile Modal -->
 <div class="profile-modal-overlay" id="profileModal">
   <div class="profile-modal">
@@ -459,6 +537,86 @@
   document.getElementById('profileModal').addEventListener('click', function(e) {
     if (e.target === this) closeProfile();
   });
+
+  // ── Tabs ──────────────────────────────────────────────────────────────────────
+
+  document.querySelectorAll('#tenantTabs .nav-link').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#tenantTabs .nav-link').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      document.getElementById('tabActive').classList.toggle('d-none',  tab !== 'active');
+      document.getElementById('tabPending').classList.toggle('d-none', tab !== 'pending');
+    });
+  });
+
+  // ── Pending Verification ──────────────────────────────────────────────────────
+
+  async function loadPendingTenants() {
+    try {
+      const res   = await api.get('/users/pending');
+      const users = res.data;
+
+      const badge = document.getElementById('pendingBadge');
+      if (users.length) {
+        badge.textContent = users.length;
+        badge.classList.remove('d-none');
+      } else {
+        badge.classList.add('d-none');
+      }
+
+      document.getElementById('pendingBody').innerHTML = users.length
+        ? users.map(u => `
+            <tr>
+              <td class="ps-3 fw-medium">${u.full_name}</td>
+              <td class="text-muted">${u.email}</td>
+              <td class="text-muted">${u.mobile_number || '—'}</td>
+              <td class="text-muted">${new Date(u.created_at).toLocaleDateString('en-PH', { year:'numeric', month:'short', day:'numeric' })}</td>
+              <td class="pe-3 text-end">
+                <button class="btn btn-sm btn-outline-success"
+                  onclick="openVerifyModal('${u.user_id}','${u.full_name.replace(/'/g,"\\'")}','${u.email}','${u.mobile_number || '—'}','${new Date(u.created_at).toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric'})}')">
+                  <i class="bi bi-person-check me-1"></i>Verify
+                </button>
+              </td>
+            </tr>`).join('')
+        : '<tr><td colspan="5" class="text-center text-muted py-4">No pending registrations.</td></tr>';
+    } catch {
+      document.getElementById('pendingBody').innerHTML =
+        '<tr><td colspan="5" class="text-center text-danger py-4">Failed to load.</td></tr>';
+    }
+  }
+
+  let pendingVerifyId = null;
+
+  function openVerifyModal(userId, name, email, mobile, date) {
+    pendingVerifyId = userId;
+    document.getElementById('vName').textContent   = name;
+    document.getElementById('vEmail').textContent  = email;
+    document.getElementById('vMobile').textContent = mobile;
+    document.getElementById('vDate').textContent   = date;
+    const btn = document.getElementById('confirmVerifyBtn');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-person-check me-1"></i>Verify Account';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('verifyModal')).show();
+  }
+
+  document.getElementById('confirmVerifyBtn').addEventListener('click', async () => {
+    if (!pendingVerifyId) return;
+    const btn = document.getElementById('confirmVerifyBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Verifying…';
+    try {
+      await api.patch(`/users/${pendingVerifyId}/verify`, {});
+      bootstrap.Modal.getInstance(document.getElementById('verifyModal')).hide();
+      loadPendingTenants();
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-person-check me-1"></i>Verify Account';
+      alert(err.message);
+    }
+  });
+
+  loadPendingTenants();
 
 </script>
 </body>

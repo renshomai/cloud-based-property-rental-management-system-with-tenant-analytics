@@ -14,16 +14,19 @@
 
 <main class="container py-4">
 
-  <!-- No lease state -->
+  <!-- Application Status Banner (shown when no active lease yet) -->
+  <div id="appStatusSection" class="d-none mb-4"></div>
+
+  <!-- No application state -->
   <div id="noLeaseState" class="d-none text-center py-5">
     <i class="bi bi-building display-4 text-muted"></i>
     <h5 class="mt-3">No Active Lease</h5>
-    <p class="text-muted">You don't have an active lease yet.</p>
+    <p class="text-muted">Browse available units to get started.</p>
     <a href="browse.html" class="btn btn-primary">Browse Available Units</a>
   </div>
 
-  <!-- Tenant Dashboard — Fig 18 -->
-  <div id="dashContent">
+  <!-- Tenant Dashboard — Fig 18 (shown when active lease exists) -->
+  <div id="dashContent" class="d-none">
 
     <!-- Unit + Payment summary -->
     <div class="row g-3 mb-4">
@@ -123,63 +126,90 @@
 <script>
   initTenantLayout('Dashboard');
 
-  const ACTIVITY_ICONS = {
-    payment_reminder:    'bi-bell text-warning',
-    lease_activation:    'bi-file-check text-success',
-    maintenance_update:  'bi-tools text-info',
-    application_status:  'bi-person-check text-primary',
-    system_alert:        'bi-exclamation-circle text-danger',
+  const APP_STATES = {
+    pending: {
+      icon:  'bi-hourglass-split text-warning',
+      title: 'Application Under Evaluation',
+      badge: 'bg-warning text-dark',
+      label: 'Pending',
+      msg:   'Your application has been submitted. The unit is reserved for 7 business days while the property manager reviews it.',
+    },
+    under_review: {
+      icon:  'bi-search text-info',
+      title: 'Application Being Reviewed',
+      badge: 'bg-info text-white',
+      label: 'Under Review',
+      msg:   'The property manager is actively reviewing your application and documents.',
+    },
+    approved: {
+      icon:  'bi-check-circle-fill text-success',
+      title: 'Application Approved!',
+      badge: 'bg-success',
+      label: 'Approved',
+      msg:   'Congratulations! Your application has been approved. The property manager will prepare your lease agreement next.',
+    },
+    rejected: {
+      icon:  'bi-x-circle-fill text-danger',
+      title: 'Application Not Approved',
+      badge: 'bg-danger',
+      label: 'Rejected',
+      msg:   'Unfortunately your application was not approved. You may browse other available units.',
+    },
+    expired: {
+      icon:  'bi-clock text-secondary',
+      title: 'Application Expired',
+      badge: 'bg-secondary',
+      label: 'Expired',
+      msg:   'Your application expired after 7 business days. You may apply to another unit.',
+    },
   };
+
+  function appStatusCard(app) {
+    const s    = APP_STATES[app.status] || APP_STATES.pending;
+    const date = new Date(app.submitted_at).toLocaleDateString('en-PH', { year:'numeric', month:'short', day:'numeric' });
+    const canBrowse = ['rejected','expired'].includes(app.status);
+    return `
+      <div class="card border-0 shadow-sm">
+        <div class="card-body d-flex gap-3 align-items-start">
+          <i class="bi ${s.icon} fs-2 mt-1 flex-shrink-0"></i>
+          <div class="flex-grow-1">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="fw-semibold">${s.title}</span>
+              <span class="badge ${s.badge}">${s.label}</span>
+            </div>
+            <div class="small text-muted mb-1">${app.unit_name} — ${app.property_name} · Applied ${date}</div>
+            <div class="small">${s.msg}</div>
+            ${app.notes ? `<div class="small text-muted mt-1"><strong>Note from manager:</strong> ${app.notes}</div>` : ''}
+          </div>
+          ${canBrowse ? `<a href="browse.html" class="btn btn-primary btn-sm flex-shrink-0">Browse Units</a>` : ''}
+        </div>
+      </div>`;
+  }
 
   async function loadDashboard() {
     try {
-      const res = await api.get('/tenant/dashboard');
-      const d   = res.data;
+      const res  = await api.get('/applications/my');
+      const apps = res.data || [];
 
-      if (!d.lease) {
-        document.getElementById('dashContent').classList.add('d-none');
+      // Find the most recent active or recently-closed application
+      const active = apps.find(a => ['pending','under_review','approved'].includes(a.status));
+      const recent = active || apps[0]; // fallback to most recent if all closed
+
+      if (recent) {
+        document.getElementById('appStatusSection').innerHTML = appStatusCard(recent);
+        document.getElementById('appStatusSection').classList.remove('d-none');
+      }
+
+      // Show "no application" state only if truly nothing
+      if (!apps.length) {
         document.getElementById('noLeaseState').classList.remove('d-none');
-        return;
       }
 
-      const lease = d.lease;
-      const start = new Date(lease.start_date);
-      const end   = new Date(lease.end_date);
-      const now   = new Date();
-      const totalMs  = end - start;
-      const elapsed  = now - start;
-      const pct      = Math.min(Math.max((elapsed / totalMs) * 100, 0), 100);
-      const daysLeft = Math.ceil((end - now) / 86400000);
+      // Full dashboard shown once active lease exists (Phase 4+)
+      // document.getElementById('dashContent').classList.remove('d-none');
 
-      document.getElementById('unitName').textContent       = d.unit_name;
-      document.getElementById('unitDetails').textContent    = `${d.unit_type?.toUpperCase()} · ${d.floor_area_sqm} sqm · Floor ${d.floor_number}`;
-      document.getElementById('leaseEnd').textContent       = end.toLocaleDateString('en-PH');
-      document.getElementById('leaseProgress').style.width  = pct.toFixed(1) + '%';
-      document.getElementById('daysRemaining').textContent  = daysLeft > 0 ? `${daysLeft} days remaining` : 'Lease has ended';
-
-      const inv = d.next_invoice;
-      document.getElementById('nextPayAmount').textContent = inv ? '₱' + Number(inv.amount_due).toLocaleString() : 'No pending invoice';
-      document.getElementById('nextPayDue').textContent    = inv ? new Date(inv.due_date).toLocaleDateString('en-PH') : '—';
-
-      document.getElementById('openTickets').textContent  = d.open_tickets    ?? 0;
-      document.getElementById('paidCount').textContent    = d.payment_count   ?? 0;
-      document.getElementById('leaseMonths').textContent  = d.tenancy_months  ?? 0;
-      document.getElementById('pendingDocs').textContent  = d.pending_actions ?? 0;
-
-      const feed = document.getElementById('activityFeed');
-      if (d.recent_activity?.length) {
-        feed.innerHTML = d.recent_activity.map(a => `
-          <div class="list-group-item">
-            <i class="bi ${ACTIVITY_ICONS[a.type] || 'bi-info-circle text-muted'} me-2"></i>
-            ${a.message}
-            <span class="float-end text-muted small">${new Date(a.created_at).toLocaleDateString('en-PH')}</span>
-          </div>`).join('');
-      } else {
-        feed.innerHTML = '<div class="list-group-item text-center text-muted py-3">No recent activity.</div>';
-      }
     } catch {
-      document.getElementById('activityFeed').innerHTML =
-        '<div class="list-group-item text-center text-muted py-3">Failed to load.</div>';
+      document.getElementById('noLeaseState').classList.remove('d-none');
     }
   }
 
