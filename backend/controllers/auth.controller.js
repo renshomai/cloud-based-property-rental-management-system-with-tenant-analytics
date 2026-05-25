@@ -69,7 +69,7 @@ async function login(req, res) {
     }
 
     const token = jwt.sign(
-      { user_id: user.user_id, email: user.email, role: user.role },
+      { user_id: user.user_id, email: user.email, role: user.role, full_name: user.full_name },
       process.env.JWT_SECRET,
       { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
     );

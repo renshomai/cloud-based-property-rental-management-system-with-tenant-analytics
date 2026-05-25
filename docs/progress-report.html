@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PropRMS — Project Progress Report (May 23, 2026)</title>
+<title>PropRMS — Project Progress Report (May 26, 2026)</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; color: #1a1a1a; font-size: 0.93rem; line-height: 1.6; }
   h1 { font-size: 2rem; font-weight: 800; color: #1b5e3b; margin-bottom: 0.2rem; }
@@ -57,17 +57,212 @@
   <div><strong>Course</strong>ITS200-1 — Thesis 3 | Mapúa University – Makati</div>
   <div><strong>Team</strong>Del Rosario · Sampoleo · Mirchandani</div>
   <div><strong>UAT Client</strong>Sir Alvin Del Mundo</div>
-  <div><strong>Date</strong>May 23, 2026</div>
+  <div><strong>Date</strong>May 26, 2026</div>
 </div>
 
 <div class="status-box">
-  <div class="headline">Overall Status: Phases 1, 2 &amp; 3 Complete (Backend + Frontend) · Phase 4 Up Next</div>
-  <p>The full application lifecycle from tenant registration through application approval is working end-to-end.
-  A tenant can register, get verified by the manager, browse available units, submit an application, and see
-  their approval status on their dashboard. The manager can review applications, approve or reject them, and
-  withdraw an approval before a lease is issued. Google Cloud Storage is configured via Application Default
-  Credentials. Phase 4 (Leases &amp; E-Signature) is the next priority.</p>
+  <div class="headline">Overall Status: Phases 1–4 Complete (Backend + Frontend) · Phase 5 Up Next</div>
+  <p>The full lease lifecycle is now working end-to-end. A manager can create a lease from an approved
+  application, upload their own contract PDF or auto-generate one, send it to the tenant via Documenso
+  for e-signature, review the signed copy, and activate the lease — which sets the unit to Occupied and
+  generates the first invoice. Lease termination, deletion (unsigned only), and offline signed PDF upload
+  are all implemented. Phase 5 (Invoices &amp; Payment Tracking) is the next priority.</p>
 </div>
+
+<!-- ─── PHASE 4 COMPLETE ───────────────────────────────────────────────── -->
+<h2>✅ Phase 4 — Leases &amp; E-Signature (Complete)</h2>
+<p>Full lease lifecycle is implemented and tested end-to-end. Documenso is integrated with the correct
+4-step API flow (create document → upload PDF to pre-signed S3 URL → add signature fields → send).
+Only the tenant signs via Documenso; the manager reviews the signed copy and activates the lease as
+their formal acceptance — recorded in the audit log with their user ID and timestamp. Signed PDFs are
+stored in GCS and streamed through Express for authenticated download.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/models/Lease.model.js</code></td>
+    <td>
+      Query helpers for LEASES and INVOICES tables.<br>
+      Key methods: <code>create</code>, <code>findById</code> (JOINs UNITS/PROPERTIES/USERS×2),
+      <code>findAll</code> (sorted <code>end_date ASC</code>), <code>findByTenant</code>,
+      <code>findByApplication</code>, <code>updateStatus</code>, <code>saveSignedUrl</code>
+      (stores URL without activating), <code>activate</code> (sets status + timestamps),
+      <code>cancelPendingInvoices</code>, <code>createInvoice</code>, <code>findInvoicesByLease</code>.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/utils/leasePdf.js</code></td>
+    <td>
+      Generates an A4 lease agreement PDF using pdfkit. Sections: header, parties, property &amp; unit
+      details, lease terms, tenant obligations, landlord obligations, signature area.
+      Returns a Buffer — used when manager selects auto-generate mode.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/utils/documenso.js</code></td>
+    <td>
+      Documenso REST API v1 integration. Correct 4-step flow:<br>
+      1. <code>POST /documents</code> (JSON, not multipart) → gets <code>uploadUrl</code> + <code>documentId</code><br>
+      2. <code>PUT</code> PDF buffer to pre-signed S3 URL (no auth header)<br>
+      3. <code>POST /documents/:id/fields</code> — adds tenant SIGNATURE field at bottom-left (page %)<br>
+      4. <code>POST /documents/:id/send</code> — triggers email to tenant<br><br>
+      Also: <code>sendDocument</code>, <code>getDocument</code>, <code>downloadSignedPdf</code>
+      (follows redirects), <code>deleteDocument</code> (requires <code>{ reason }</code> body).
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/lease.controller.js</code></td>
+    <td>
+      <code>createLease</code> — validates approved application, prevents duplicates, uses manager's
+      uploaded PDF (<code>req.file</code>) or auto-generates; uploads draft to GCS; sends to tenant via
+      Documenso (non-fatal on failure); creates LEASES row.<br><br>
+      <code>documensoWebhook</code> — <code>document.completed</code>: downloads signed PDF from Documenso,
+      saves to GCS, stores URL via <code>saveSignedUrl</code>. Does NOT auto-activate — manager reviews
+      and activates manually. <code>document.signed</code>: sets <code>tenant_signed_at</code>.<br><br>
+      <code>manualActivate</code> — manager clicks Activate after reviewing signed copy; calls
+      <code>activateLease()</code> which sets status → <code>active</code>, unit → <code>occupied</code>,
+      generates first INVOICE row (due 1st of next month).<br><br>
+      <code>uploadSignedPdf</code> — offline path; saves PDF to GCS, stores URL only (no activation).<br>
+      <code>terminateLease</code> — active leases only; sets status → <code>terminated</code>, cancels
+      pending invoices, unit → <code>available</code>.<br>
+      <code>deleteLease</code> — pending_signature only; voids Documenso doc (non-fatal), hard deletes row.<br>
+      <code>downloadSignedLease</code> — strips <code>gs://bucket/</code> prefix, streams via
+      <code>file.createReadStream().pipe(res)</code> with <code>Content-Disposition: attachment</code>.<br>
+      <code>listLeases</code>, <code>myLeases</code> (with invoices), <code>getLease</code>.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/lease.routes.js</code></td>
+    <td>
+      <code>POST /webhook</code> — no auth (Documenso calls this)<br>
+      <code>GET /</code> manager — list all leases<br>
+      <code>POST /</code> manager — create lease (<code>uploadPdf.single('template')</code> for optional PDF)<br>
+      <code>POST /:id/activate</code> manager — review &amp; activate<br>
+      <code>PATCH /:id/terminate</code> manager — terminate active lease<br>
+      <code>DELETE /:id</code> manager — delete unsigned lease<br>
+      <code>POST /:id/upload-signed</code> manager — offline PDF upload<br>
+      <code>GET /my</code> tenant — own leases with invoices<br>
+      <code>GET /:id/download-signed</code> authenticated — stream signed PDF<br>
+      <code>GET /:id</code> authenticated — single lease (tenant sees own only)
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/auth.controller.js</code></td>
+    <td>Added <code>full_name</code> to JWT payload — required by lease controller for PDF generation.</td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/models/Application.model.js</code></td>
+    <td>Added <code>p.address</code> to <code>findById</code> SELECT — needed for lease PDF generation.</td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/manager/leases.html</code></td>
+    <td>
+      Status filter tabs (All / Pending Signature / Active / Expired / Terminated). Color-coded rows:
+      blue (pending), amber (≤60 days remaining), red (expired).<br><br>
+      <strong>Create Lease modal</strong> — selects from approved applications (auto-fills deposit as
+      2× rent, defaults dates to today + 1 year). PDF mode toggle: <em>Upload Lease Contract</em>
+      (default, left) or <em>Auto-generate lease PDF</em> (right). Always submits as FormData.<br><br>
+      <strong>View modal actions by status:</strong><br>
+      <code>pending_signature</code> — Activate Lease + Upload Signed PDF + Delete<br>
+      <code>active</code> — Terminate Lease (red)<br>
+      Any status with signed PDF — Download Signed PDF<br><br>
+      Download uses <code>fetch</code> + JWT header + blob URL trick (authenticated GCS stream).
+      Terminate prompts for reason, confirms, then refreshes list.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/tenant/lease.html</code></td>
+    <td>
+      Fetches <code>GET /api/v1/leases/my</code>. Shows all leases (newest first). Each lease card
+      shows: pending signature banner (if applicable), lease details DL, payment schedule table,
+      days-remaining indicator, and Download Signed Lease PDF button when available.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/tenant/dashboard.html</code></td>
+    <td>
+      Updated to parallel-fetch applications and leases (<code>Promise.all</code>). Populates unit
+      card, payment card, quick stats, and invoice activity feed when an active lease exists.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>End-to-End Lease Flow (Tested and Working)</h3>
+<table>
+  <tr><th>Step</th><th>Actor</th><th>Action</th><th>Result</th></tr>
+  <tr>
+    <td>1</td><td>Manager</td>
+    <td>Opens Leases → Create Lease → selects approved application → uploads contract PDF or auto-generates → clicks Create &amp; Send for Signing</td>
+    <td>Lease row created (<code>pending_signature</code>); Documenso sends signing email to tenant</td>
+  </tr>
+  <tr>
+    <td>2</td><td>Tenant</td>
+    <td>Opens Documenso signing email → reviews contract → signs</td>
+    <td>Documenso fires webhook → signed PDF saved to GCS → <code>tenant_signed_at</code> recorded</td>
+  </tr>
+  <tr>
+    <td>3</td><td>Manager</td>
+    <td>Opens lease in Lease Management → clicks Download Signed PDF → reviews → clicks Activate Lease</td>
+    <td>Status → <code>active</code>; unit → <code>occupied</code>; first invoice generated</td>
+  </tr>
+  <tr>
+    <td>4</td><td>Tenant</td>
+    <td>Opens My Lease page</td>
+    <td>Sees lease details, days remaining, payment schedule, download button</td>
+  </tr>
+  <tr>
+    <td>5 (alt)</td><td>Manager</td>
+    <td>Uploads already-signed PDF (offline/in-person) → clicks Activate Lease</td>
+    <td>Same result as steps 2–3 but bypasses Documenso entirely</td>
+  </tr>
+  <tr>
+    <td>6 (alt)</td><td>Manager</td>
+    <td>Terminates an active lease</td>
+    <td>Status → <code>terminated</code>; pending invoices cancelled; unit → <code>available</code></td>
+  </tr>
+</table>
+
+<h3>Design Decisions</h3>
+<table>
+  <tr><th>Decision</th><th>Rationale</th></tr>
+  <tr>
+    <td>Tenant-only Documenso signer</td>
+    <td>Manager's contract template may already have their signature. Manager's <code>Activate</code>
+    click is their formal system-level acceptance (audit-logged with user ID + timestamp). Once
+    Phase 8 (MailerSend) is wired, the manager will receive an email when the tenant signs.</td>
+  </tr>
+  <tr>
+    <td>Webhook saves URL but does not auto-activate</td>
+    <td>Manager must review the tenant-signed copy before activating. Prevents auto-activation
+    if the tenant signed a wrong or outdated version.</td>
+  </tr>
+  <tr>
+    <td>Terminated leases are not deletable</td>
+    <td>Audit trail for RA 10173 compliance. Payment history and analytics reference the terminated
+    lease. To re-lease to the same tenant, create a new application → new lease.</td>
+  </tr>
+  <tr>
+    <td>Upload Lease Contract as default PDF mode</td>
+    <td>Most property managers in practice have their own standard contract. Auto-generate is
+    the fallback for managers who don't.</td>
+  </tr>
+</table>
 
 <!-- ─── PHASE 3 COMPLETE ───────────────────────────────────────────────── -->
 <h2>✅ Phase 3 — Applications &amp; Document Uploads (Complete)</h2>
@@ -88,7 +283,7 @@ application review, and status visibility are all wired to real API endpoints.</
   <tr>
     <td><code>backend/models/Application.model.js</code></td>
     <td><code>create</code>, <code>findAll({ status, unit_id })</code> with doc_count subquery,
-    <code>findById</code> (joins USERS/UNITS/PROPERTIES), <code>findByTenant</code>,
+    <code>findById</code> (joins USERS/UNITS/PROPERTIES + <code>p.address</code>), <code>findByTenant</code>,
     <code>updateStatus</code>, <code>addDocument</code>, <code>getDocuments</code>,
     <code>findExpired</code>.</td>
     <td><span class="badge badge-done">Done</span></td>
@@ -146,97 +341,35 @@ application review, and status visibility are all wired to real API endpoints.</
   <tr>
     <td><code>frontend/manager/applications.html</code></td>
     <td>
-      Fully wired to the real API. Status tabs (All / Pending / Under Review / Approved / Rejected /
-      Expired) with live badge count. Review modal shows applicant details, contact info, monthly rent,
-      documents list, and notes.<br><br>
-      Actions: <em>Mark Under Review</em>, <em>Approve</em>, <em>Reject</em> for open applications.
-      <em>Withdraw Approval</em> button appears for approved applications (releases unit back to
-      available). Action buttons hidden for rejected/expired (read-only).<br><br>
-      <em>Run Expiry Check</em> button manually triggers the expire endpoint.
+      Fully wired to the real API. Status tabs with live badge count. Review modal shows applicant
+      details, documents list, and notes. Actions: Mark Under Review, Approve, Reject, Withdraw Approval.
+      Run Expiry Check button for manual trigger.
     </td>
     <td><span class="badge badge-done">Done</span></td>
   </tr>
   <tr>
     <td><code>frontend/manager/tenants.html</code></td>
     <td>
-      Restructured with two tabs:<br>
-      <strong>Active Tenants</strong> — mock data (wired to real API in Phase 6 when analytics scores
-      are available).<br>
-      <strong>Pending Verification</strong> — real API; red badge shows count of pending registrations.
-      Clicking <em>Verify</em> opens a confirmation modal showing name, email, mobile, and registration
-      date before committing.
+      Two tabs: Active Tenants (wired to real API in Phase 6 when scores available) and
+      Pending Verification (real API with red badge count and confirm modal).
     </td>
     <td><span class="badge badge-done">Done</span></td>
   </tr>
   <tr>
     <td><code>frontend/tenant/browse.html</code></td>
     <td>
-      Fetches real available units from <code>GET /api/v1/units?status=available</code>. Reserve button
-      opens a confirmation modal (7-business-day hold notice) then posts to
-      <code>POST /api/v1/applications</code>. Grid refreshes after successful submission — reserved
-      unit disappears. Error messages shown inline in modal.
+      Fetches real available units. Reserve button confirms → posts application → unit disappears
+      from grid. Error messages shown inline.
     </td>
     <td><span class="badge badge-done">Done</span></td>
   </tr>
   <tr>
     <td><code>frontend/tenant/dashboard.html</code></td>
     <td>
-      Calls <code>GET /api/v1/applications/my</code> on load. Shows a live status card for the most
-      recent application: Pending (yellow), Under Review (blue), Approved (green), Rejected/Expired
-      (red/grey with Browse Units button). Manager's review notes displayed when present. Full
-      lease/payment dashboard section stays hidden until Phase 4 activates a lease.
+      Parallel-fetches applications and leases. Shows application status card or full lease/payment
+      dashboard depending on whether an active lease exists.
     </td>
     <td><span class="badge badge-done">Done</span></td>
-  </tr>
-</table>
-
-<h3>End-to-End Flow (Tested and Working)</h3>
-<table>
-  <tr><th>Step</th><th>Actor</th><th>Action</th><th>Result</th></tr>
-  <tr>
-    <td>1</td><td>Tenant</td>
-    <td>Registers at <code>/register.html</code></td>
-    <td>Account created, <code>is_verified = 0</code>, login blocked</td>
-  </tr>
-  <tr>
-    <td>2</td><td>Manager</td>
-    <td>Opens Tenants → Pending Verification tab → clicks Verify</td>
-    <td>Reviews modal, confirms → <code>is_verified = 1</code>, badge count drops</td>
-  </tr>
-  <tr>
-    <td>3</td><td>Tenant</td>
-    <td>Logs in, goes to Browse Units</td>
-    <td>Sees real available units from database</td>
-  </tr>
-  <tr>
-    <td>4</td><td>Tenant</td>
-    <td>Clicks Reserve → Confirm</td>
-    <td>Application created, unit status → <code>reserved</code>, unit disappears from browse grid</td>
-  </tr>
-  <tr>
-    <td>5</td><td>Tenant</td>
-    <td>Views Dashboard</td>
-    <td>Sees "Application Under Evaluation" card with unit name and submitted date</td>
-  </tr>
-  <tr>
-    <td>6</td><td>Manager</td>
-    <td>Opens Applications → clicks Review</td>
-    <td>Sees applicant details, doc count, expiry date; can approve/reject/mark under review</td>
-  </tr>
-  <tr>
-    <td>7</td><td>Manager</td>
-    <td>Approves application</td>
-    <td>Status → <code>approved</code>; unit stays <code>reserved</code> pending lease</td>
-  </tr>
-  <tr>
-    <td>8</td><td>Tenant</td>
-    <td>Refreshes Dashboard</td>
-    <td>Sees "Application Approved — lease agreement coming next"</td>
-  </tr>
-  <tr>
-    <td>9</td><td>Manager</td>
-    <td>Withdraws approval (if tenant changes mind)</td>
-    <td>Status → <code>rejected</code>, unit → <code>available</code></td>
   </tr>
 </table>
 
@@ -262,7 +395,7 @@ application review, and status visibility are all wired to real API endpoints.</
   </tr>
   <tr>
     <td><code>backend/middleware/auth.middleware.js</code></td>
-    <td>Verifies Bearer JWT, attaches <code>req.user</code>.</td>
+    <td>Verifies Bearer JWT, attaches <code>req.user</code> (includes <code>full_name</code> since Phase 4).</td>
     <td><span class="badge badge-done">Done</span></td>
   </tr>
   <tr>
@@ -272,8 +405,8 @@ application review, and status visibility are all wired to real API endpoints.</
   </tr>
   <tr>
     <td><code>backend/controllers/auth.controller.js</code></td>
-    <td><code>POST /register</code> (bcrypt, tenant only) · <code>POST /login</code> (JWT, blocks
-    unverified tenants with clear message).</td>
+    <td><code>POST /register</code> (bcrypt, tenant only) · <code>POST /login</code> (JWT with
+    <code>full_name</code>, blocks unverified tenants with clear message).</td>
     <td><span class="badge badge-done">Done</span></td>
   </tr>
   <tr>
@@ -332,24 +465,14 @@ application review, and status visibility are all wired to real API endpoints.</
 <table>
   <tr><th>Branch</th><th>State</th><th>Note</th></tr>
   <tr>
-    <td><code>rence</code> (active)</td>
-    <td>Phases 1, 2 &amp; 3 complete — backend + frontend fully wired</td>
+    <td><code>praveen</code> (active)</td>
+    <td>Phases 1–4 complete — backend + frontend fully wired</td>
     <td>All active development is here</td>
   </tr>
   <tr>
-    <td><code>praveen</code></td>
-    <td>Phase 1 + Phase 2 backend + properties UI — behind rence</td>
-    <td>Behind by Phase 3 work</td>
-  </tr>
-  <tr>
     <td><code>main</code></td>
-    <td>Praveen's frontend design — behind active branch</td>
+    <td>Behind active branch</td>
     <td>Needs update before UAT</td>
-  </tr>
-  <tr>
-    <td><code>jc</code></td>
-    <td>Docker setup cherry-picked to rence. Stale.</td>
-    <td>No further action needed</td>
   </tr>
 </table>
 
@@ -357,36 +480,30 @@ application review, and status visibility are all wired to real API endpoints.</
 <h2>📋 Recommended Next Steps</h2>
 
 <div class="next-box">
-  <div class="next-title">1. Set up Documenso (needed before Phase 4)</div>
-  <p>Create a Documenso account, get an API key, and add <code>DOCUMENSO_API_KEY</code> and
-  <code>DOCUMENSO_API_URL</code> to <code>.env</code>. Configure a webhook endpoint so Documenso
-  can notify the backend when both parties have signed.</p>
-</div>
-
-<div class="next-box">
-  <div class="next-title">2. Phase 4 — Leases &amp; E-Signature (Next Priority)</div>
-  <p>Auto-generate a lease from an approved application via the Documenso API. Send to both tenant
-  and manager for digital signing. Webhook handler marks lease as <code>active</code> when both
-  parties sign — this flips the unit to <code>occupied</code> and generates the first invoice row.
-  Also support offline PDF upload (manager uploads a paper-signed PDF directly to GCS).<br><br>
+  <div class="next-title">1. Phase 5 — Invoices &amp; Payment Tracking (Next Priority)</div>
+  <p>Monthly INVOICE rows are already generated on lease activation (first invoice). Phase 5 adds:
+  Cloud Scheduler auto-generation for subsequent months, tenant payment proof upload to GCS, manager
+  verify/reject flow, grace period logic (<code>submitted_at</code> vs <code>due_date + grace_period_days</code>),
+  late fee computation, and overdue escalation after 3 consecutive late payments (MailerSend alert).<br><br>
   Key endpoints:<br>
-  <code>POST /api/v1/leases</code> — create lease from approved application, send via Documenso<br>
-  <code>POST /api/v1/leases/webhook</code> — Documenso callback on signing events<br>
-  <code>GET /api/v1/leases</code> — manager list sorted by expiry, includes days-remaining<br>
-  <code>GET /api/v1/leases/:id</code> — single lease with signed PDF URL</p>
+  <code>POST /api/v1/payments</code> — tenant uploads proof<br>
+  <code>PATCH /api/v1/payments/:id</code> — manager verifies/rejects (triggers score recalculation in Phase 6)<br>
+  <code>POST /api/v1/payments/:id/remind</code> — sends MailerSend reminder to tenant</p>
 </div>
 
 <div class="next-box">
-  <div class="next-title">3. Phase 5 — Invoices &amp; Payment Tracking</div>
-  <p>Cloud Scheduler generates monthly INVOICE rows for all active leases. Tenant uploads payment
-  proof (GCS). Manager verifies or rejects. Grace period logic + late fee computation. Overdue
-  escalation after 3 consecutive late payments (MailerSend alert).</p>
+  <div class="next-title">2. Phase 6 — Analytics Engine (DSS)</div>
+  <p>Pure function <code>utils/analyticsEngine.js</code> computing:
+  <code>Score = (payment_rate × 0.60) + (min(months/24,1) × 100 × 0.40)</code>.
+  Called automatically on every verified payment. Writes to TENANT_ANALYTICS. Score is never set
+  manually. Manager-only — tenants cannot see their own score.</p>
 </div>
 
 <div class="next-box">
-  <div class="next-title">4. Phases 6–9 — Analytics, Maintenance, Notifications, Dashboard</div>
-  <p>Build in order — Analytics (Phase 6) depends on verified payment data from Phase 5. Dashboard
-  (Phase 9) is last — pure aggregations over all prior phases.</p>
+  <div class="next-title">3. Phases 7–9 — Maintenance, Notifications, Dashboard</div>
+  <p>Build in order. Maintenance (Phase 7) is relatively independent. Notifications (Phase 8) adds
+  MailerSend for manager when tenant signs, and overdue alerts. Dashboard (Phase 9) is last —
+  pure aggregations over all prior phases.</p>
 </div>
 
 <!-- ─── REMAINING BACKEND PHASES ──────────────────────────────────────── -->
@@ -410,13 +527,13 @@ application review, and status visibility are all wired to real API endpoints.</
   </tr>
   <tr>
     <td>4</td><td>Leases</td>
-    <td>Documenso API — generate, send for signature, webhook; offline PDF upload; unit → occupied on activation</td>
-    <td><span class="badge badge-next">Up Next</span></td>
+    <td>Documenso API (tenant-only signer), upload own PDF or auto-generate, webhook, activate, terminate, delete, GCS stream download</td>
+    <td><span class="badge badge-done">Complete</span></td>
   </tr>
   <tr>
     <td>5</td><td>Payments</td>
     <td>Auto-invoice via Cloud Scheduler, proof upload to GCS, verify/reject, grace period, late fees, overdue escalation</td>
-    <td><span class="badge badge-todo">Pending</span></td>
+    <td><span class="badge badge-next">Up Next</span></td>
   </tr>
   <tr>
     <td>6</td><td>Analytics Engine</td>
@@ -431,7 +548,7 @@ application review, and status visibility are all wired to real API endpoints.</
   </tr>
   <tr>
     <td>8</td><td>Notifications</td>
-    <td>Firebase Realtime writes, MailerSend emails, Cloud Pub/Sub dispatcher</td>
+    <td>Firebase Realtime writes, MailerSend emails (including manager notification when tenant signs), Cloud Pub/Sub dispatcher</td>
     <td><span class="badge badge-todo">Pending</span></td>
   </tr>
   <tr>
@@ -462,6 +579,12 @@ application review, and status visibility are all wired to real API endpoints.</
     <td><span class="badge badge-done">Done</span></td>
   </tr>
   <tr>
+    <td>Documenso</td>
+    <td>E-signature API for digital lease signing. Account active, API key configured in <code>.env</code>.
+    Tenant-only signing flow tested end-to-end. Webhook configured for production (Cloud Run URL needed).</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
     <td>Cloud Run</td>
     <td>Hosts the Node.js/Express backend (serverless)</td>
     <td><span class="badge badge-todo">Not set up</span></td>
@@ -477,14 +600,9 @@ application review, and status visibility are all wired to real API endpoints.</
     <td><span class="badge badge-todo">Not set up</span></td>
   </tr>
   <tr>
-    <td>Documenso</td>
-    <td>E-signature API for digital lease signing</td>
-    <td><span class="badge badge-todo">Not set up — needed for Phase 4</span></td>
-  </tr>
-  <tr>
     <td>MailerSend</td>
-    <td>Payment reminders, overdue alerts, lease activation emails</td>
-    <td><span class="badge badge-todo">Not set up — needed for Phase 5</span></td>
+    <td>Payment reminders, overdue alerts, manager notification when tenant signs</td>
+    <td><span class="badge badge-todo">Not set up — needed for Phase 8</span></td>
   </tr>
 </table>
 

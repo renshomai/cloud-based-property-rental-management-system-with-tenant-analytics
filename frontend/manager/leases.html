@@ -8,66 +8,32 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="../assets/css/main.css" rel="stylesheet">
   <style>
-    .leases-card {
-      background: #fff;
-      border-radius: 10px;
-      border: 1px solid #e8ede9;
-      padding: 1.5rem;
-    }
-    .leases-card h5 { font-weight: 700; text-align: center; margin-bottom: 0.25rem; color: #2C3E50; }
-    .leases-card .subtitle { text-align: center; font-size: 0.82rem; color: #6c757d; margin-bottom: 1.25rem; }
     .lease-row {
-      display: flex;
-      align-items: center;
+      display: flex; align-items: center;
       padding: 1rem 1.25rem;
-      border: 1px solid #e8ede9;
-      border-radius: 10px;
-      margin-bottom: 0.75rem;
-      gap: 1rem;
-      transition: background 0.15s;
+      border: 1px solid #e8ede9; border-radius: 10px;
+      margin-bottom: 0.75rem; gap: 1rem;
+      transition: background 0.15s; background: #fff;
     }
     .lease-row:hover { background: #f9fafb; }
-    .lease-row.expired { background: #fffbeb; border-color: #fde68a; }
-    .lease-row .avatar-initials {
+    .lease-row.row-warning { border-color: #fde68a; background: #fffbeb; }
+    .lease-row.row-expired { border-color: #fca5a5; background: #fff5f5; }
+    .lease-row.row-pending { border-color: #bfdbfe; background: #eff6ff; }
+    .avatar-initials {
       width: 38px; height: 38px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       font-size: 0.72rem; font-weight: 700; color: #fff; flex-shrink: 0;
     }
-    .avatar-green { background: #27AE60; }
-    .avatar-blue { background: #3498DB; }
-    .avatar-purple { background: #7C3AED; }
-    .avatar-orange { background: #D97706; }
-    .avatar-red { background: #E74C3C; }
-    .avatar-teal { background: #0D9488; }
-    .lease-info { flex: 1; }
-    .lease-info .lease-name { font-weight: 600; font-size: 0.9rem; color: #2C3E50; }
-    .lease-info .lease-unit { font-size: 0.75rem; color: #9CA3AF; }
-    .lease-dates { text-align: center; min-width: 200px; }
-    .lease-dates .date-range { font-size: 0.8rem; color: #4A5568; }
-    .lease-dates .date-status { font-size: 0.78rem; font-weight: 500; margin-top: 2px; }
-    .lease-dates .date-status.text-expired { color: #E74C3C; }
-    .lease-dates .date-status.text-soon { color: #D97706; }
-    .lease-dates .date-status.text-ok { color: #27AE60; }
-    .lease-score { text-align: center; min-width: 50px; }
-    .lease-score .score-val { font-size: 1.3rem; font-weight: 700; }
-    .lease-score .score-lbl { font-size: 0.65rem; }
-    .lease-score.high .score-val { color: #27AE60; }
-    .lease-score.high .score-lbl { color: #27AE60; }
-    .lease-score.medium .score-val { color: #D97706; }
-    .lease-score.medium .score-lbl { color: #D97706; }
-    .lease-score.low .score-val { color: #E74C3C; }
-    .lease-score.low .score-lbl { color: #E74C3C; }
-    .lease-actions { display: flex; gap: 0.4rem; align-items: center; }
-    .btn-action {
-      border: none; border-radius: 6px; font-size: 0.72rem;
-      padding: 5px 12px; font-weight: 600; cursor: pointer;
-    }
-    .btn-action.offer { background: #27AE60; color: #fff; }
-    .btn-action.review { background: #D97706; color: #fff; }
-    .btn-action.assess { background: #E74C3C; color: #fff; }
-    .btn-action.view {
-      background: #fff; color: #4A5568; border: 1px solid #e0e0e0;
-    }
+    .lease-info { flex: 1; min-width: 0; }
+    .lease-info .lease-name  { font-weight: 600; font-size: 0.9rem; color: #2C3E50; }
+    .lease-info .lease-unit  { font-size: 0.75rem; color: #9CA3AF; }
+    .lease-dates { text-align: center; min-width: 190px; }
+    .lease-dates .date-range  { font-size: 0.8rem; color: #4A5568; }
+    .lease-dates .days-left   { font-size: 0.78rem; font-weight: 500; margin-top: 2px; }
+    .days-ok      { color: #27AE60; }
+    .days-soon    { color: #D97706; }
+    .days-expired { color: #E74C3C; }
+    .lease-actions { display: flex; gap: 0.4rem; align-items: center; flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -75,14 +41,149 @@
   <div id="content" class="d-flex flex-column flex-grow-1">
     <div id="topbar"></div>
     <main class="page-content">
-      <div class="leases-card">
-        <h5>Lease Management</h5>
-        <div class="subtitle">Expiry tracking · Renewal assessment</div>
-        <div id="leaseList"></div>
+
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h6 class="fw-semibold mb-0">Lease Management</h6>
+          <small class="text-muted" id="leaseSubtitle">Loading…</small>
+        </div>
+        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#createLeaseModal">
+          <i class="bi bi-plus-lg me-1"></i>Create Lease
+        </button>
       </div>
+
+      <!-- Status filter tabs -->
+      <ul class="nav nav-tabs mb-3" id="leaseTabs">
+        <li class="nav-item"><button class="nav-link active" data-status="">All</button></li>
+        <li class="nav-item"><button class="nav-link" data-status="pending_signature">Pending Signature</button></li>
+        <li class="nav-item"><button class="nav-link" data-status="active">Active</button></li>
+        <li class="nav-item"><button class="nav-link" data-status="expired">Expired</button></li>
+        <li class="nav-item"><button class="nav-link" data-status="terminated">Terminated</button></li>
+      </ul>
+
+      <div id="leaseList">
+        <div class="text-center text-muted py-5">
+          <div class="spinner-border spinner-border-sm me-2"></div>Loading…
+        </div>
+      </div>
+
     </main>
   </div>
 </div>
+
+<!-- ── Create Lease Modal ───────────────────────────────────────── -->
+<div class="modal fade" id="createLeaseModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold">Create Lease Agreement</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="createLeaseBody">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Approved Application <span class="text-danger">*</span></label>
+            <select class="form-select form-select-sm" id="clApplication">
+              <option value="">Loading approved applications…</option>
+            </select>
+            <div id="clAppPreview" class="mt-2 small text-muted"></div>
+          </div>
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Lease Start Date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control form-control-sm" id="clStartDate">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Lease End Date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control form-control-sm" id="clEndDate">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Grace Period (days) <span class="text-danger">*</span></label>
+              <select class="form-select form-select-sm" id="clGrace">
+                <option value="1">1 day</option>
+                <option value="2">2 days</option>
+                <option value="3" selected>3 days</option>
+                <option value="4">4 days</option>
+                <option value="5">5 days</option>
+              </select>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Security Deposit (₱) <span class="text-danger">*</span></label>
+              <input type="number" class="form-control form-control-sm" id="clDeposit" min="0" step="0.01" placeholder="e.g. 20000">
+            </div>
+          </div>
+
+          <!-- PDF mode toggle -->
+          <div class="mt-3 mb-2">
+            <label class="form-label small fw-semibold">Lease Document</label>
+            <div class="d-flex gap-3">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="clPdfMode" id="clModeUpload" value="upload" checked>
+                <label class="form-check-label small" for="clModeUpload">Upload Lease Contract</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="clPdfMode" id="clModeAutoGen" value="autogen">
+                <label class="form-check-label small" for="clModeAutoGen">Auto-generate lease PDF</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Custom template upload (shown by default since Upload is now the default) -->
+          <div class="mb-2" id="clTemplateGroup">
+            <input type="file" class="form-control form-control-sm" id="clTemplatePdf" accept="application/pdf">
+            <div class="form-text small">Upload your lease contract. The tenant will receive it via Documenso to sign.</div>
+          </div>
+
+          <div class="alert alert-info alert-sm mt-3 mb-0 small" id="clInfoAlert">
+            <i class="bi bi-info-circle me-1"></i>
+            Upload your lease contract PDF. The tenant will receive it via Documenso for e-signature. Once signed, download the copy and click <strong>Activate Lease</strong> to confirm.
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="createLeaseBtn">
+          <i class="bi bi-file-earmark-check me-1"></i>Create &amp; Send for Signing
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── View / Manage Lease Modal ──────────────────────────────── -->
+<div class="modal fade" id="leaseModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold">Lease Details</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="leaseModalBody">
+        <div class="text-center py-3"><div class="spinner-border"></div></div>
+      </div>
+      <div class="modal-footer" id="leaseModalFooter">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+        <button class="btn btn-outline-secondary btn-sm d-none" id="downloadSignedBtn">
+          <i class="bi bi-download me-1"></i>Download Signed PDF
+        </button>
+        <button class="btn btn-danger btn-sm d-none" id="terminateLeaseBtn">
+          <i class="bi bi-slash-circle me-1"></i>Terminate Lease
+        </button>
+        <button class="btn btn-outline-danger btn-sm d-none" id="deleteLeaseBtn">
+          <i class="bi bi-trash me-1"></i>Delete
+        </button>
+        <button class="btn btn-outline-success btn-sm d-none" id="activateBtn">
+          <i class="bi bi-check-circle me-1"></i>Activate Lease
+        </button>
+        <label class="btn btn-outline-primary btn-sm d-none mb-0" id="uploadSignedLabel">
+          <i class="bi bi-upload me-1"></i>Upload Signed PDF
+          <input type="file" id="uploadSignedInput" accept="application/pdf" class="d-none">
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/auth.js"></script>
 <script src="../assets/js/api.js"></script>
@@ -90,153 +191,412 @@
 <script>
   initManagerLayout('Leases');
 
-  const leases = [
-    { name:'Cristina Villanueva', initials:'CV', color:'avatar-orange', unit:'Sunrise Tower 8F', start:'2025-01-15', end:'2026-01-14', score:71, level:'Medium' },
-    { name:'Diana Aquino', initials:'DA', color:'avatar-orange', unit:'Sunrise Tower 20B', start:'2025-02-01', end:'2026-01-31', score:42, level:'Low' },
-    { name:'Paolo Miguel Torres', initials:'PT', color:'avatar-teal', unit:'Greenpark 201', start:'2025-03-15', end:'2026-03-14', score:62, level:'Medium' },
-    { name:'Maria Clara Santos', initials:'MS', color:'avatar-green', unit:'Sunrise Tower 12A', start:'2025-04-01', end:'2026-03-31', score:94, level:'High' },
-    { name:'Fernando Garcia', initials:'FG', color:'avatar-blue', unit:'Villa Esperanza 1B', start:'2025-04-15', end:'2026-04-14', score:79, level:'Medium' },
-    { name:'Danilo Soriano', initials:'DS', color:'avatar-red', unit:'Sampaguita Homes A', start:'2025-05-01', end:'2026-04-30', score:55, level:'Low' },
-    { name:'Roberto Reyes Jr.', initials:'RR', color:'avatar-purple', unit:'Citadel Place 1801', start:'2025-06-01', end:'2026-05-31', score:87, level:'High' },
-    { name:'Jennifer Lim Ong', initials:'JL', color:'avatar-blue', unit:'Citadel Place 2205', start:'2025-07-01', end:'2026-06-30', score:91, level:'High' },
-    { name:'Grace Tan', initials:'GT', color:'avatar-green', unit:'Villa Esperanza 2B', start:'2025-08-01', end:'2026-07-31', score:83, level:'High' },
-    { name:'Angelica Dela Cruz', initials:'AD', color:'avatar-orange', unit:'Villa Esperanza 1A', start:'2025-09-01', end:'2026-08-31', score:76, level:'Medium' },
-    { name:'Mark Anthony Ramos', initials:'MR', color:'avatar-red', unit:'Greenpark 101', start:'2025-10-01', end:'2026-09-30', score:48, level:'Low' },
-    { name:'Rizalino Bautista', initials:'RB', color:'avatar-purple', unit:'Maharlika Room 1', start:'2025-11-01', end:'2026-10-31', score:68, level:'Medium' },
-  ];
-  function getDaysLeft(endDate) {
-    const today = new Date('2026-04-05');
-    const end = new Date(endDate);
-    const diff = Math.round((end - today) / (1000*60*60*24));
-    return diff;
+  let currentLeaseId = null;
+
+  const AVATAR_COLORS = ['#27AE60','#3498DB','#7C3AED','#D97706','#E74C3C','#0D9488','#DB2777','#2563EB'];
+
+  function avatarColor(name) {
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xfffffff;
+    return AVATAR_COLORS[h % AVATAR_COLORS.length];
   }
 
-  function renderLeases() {
-    const container = document.getElementById('leaseList');
-    container.innerHTML = leases.map((l, i) => {
-      const days = getDaysLeft(l.end);
-      let statusText, statusClass, isExpired;
-      if (days < 0) {
-        statusText = '⛔ Expired ' + Math.abs(days) + 'd ago';
-        statusClass = 'text-expired';
-        isExpired = true;
-      } else if (days <= 30) {
-        statusText = '⚠️ ' + days + 'd left';
-        statusClass = 'text-soon';
-        isExpired = false;
-      } else {
-        statusText = days + 'd left';
-        statusClass = 'text-ok';
-        isExpired = false;
-      }
+  function initials(name) {
+    return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  }
 
-      let actionBtn = '';
-      if (isExpired || days <= 30) {
-        if (l.level === 'High') {
-          actionBtn = '<button class="btn-action offer" onclick="offerRenewal('+i+')">Offer Renewal</button>';
-        } else if (l.level === 'Medium') {
-          actionBtn = '<button class="btn-action review" onclick="reviewLease('+i+')">Review</button>';
-        } else {
-          actionBtn = '<button class="btn-action assess" onclick="assessLease('+i+')">Assess</button>';
+  function fmt(d) {
+    if (!d) return '—';
+    return new Date(d).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+  function daysChip(days, status) {
+    if (status === 'pending_signature') {
+      return '<span class="badge bg-info text-white">Pending Signature</span>';
+    }
+    if (status === 'terminated') {
+      return '<span class="badge bg-secondary">Terminated</span>';
+    }
+    if (status === 'expired' || days < 0) {
+      return `<span class="badge bg-danger">Expired ${Math.abs(days)}d ago</span>`;
+    }
+    if (days <= 60) {
+      return `<span class="badge bg-warning text-dark">⚠ ${days}d left</span>`;
+    }
+    return `<span class="badge bg-success">${days}d left</span>`;
+  }
+
+  function leaseRowClass(days, status) {
+    if (status === 'pending_signature') return 'row-pending';
+    if (status === 'expired' || days < 0) return 'row-expired';
+    if (days <= 60) return 'row-warning';
+    return '';
+  }
+
+  function leaseRow(l) {
+    const days = parseInt(l.days_remaining ?? 9999, 10);
+    const rowCls = leaseRowClass(days, l.status);
+    const color  = avatarColor(l.tenant_name);
+    const ini    = initials(l.tenant_name);
+
+    return `
+      <div class="lease-row ${rowCls}">
+        <div class="avatar-initials" style="background:${color}">${ini}</div>
+        <div class="lease-info">
+          <div class="lease-name">${l.tenant_name}</div>
+          <div class="lease-unit">${l.unit_name} · ${l.property_name}</div>
+        </div>
+        <div class="lease-dates">
+          <div class="date-range">${fmt(l.start_date)} → ${fmt(l.end_date)}</div>
+          <div class="days-left mt-1">${daysChip(days, l.status)}</div>
+        </div>
+        <div class="lease-actions">
+          <button class="btn btn-outline-secondary btn-sm"
+            onclick="openLeaseModal('${l.lease_id}','${l.status}')">
+            <i class="bi bi-eye me-1"></i>View
+          </button>
+        </div>
+      </div>`;
+  }
+
+  async function loadLeases(status = '') {
+    const container = document.getElementById('leaseList');
+    container.innerHTML = '<div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm me-2"></div>Loading…</div>';
+    try {
+      const qs  = status ? `?status=${status}` : '';
+      const res = await api.get('/leases' + qs);
+      const data = res.data;
+      document.getElementById('leaseSubtitle').textContent =
+        `${data.length} lease${data.length !== 1 ? 's' : ''}${status ? ' · ' + status.replace('_', ' ') : ''}`;
+      container.innerHTML = data.length
+        ? data.map(leaseRow).join('')
+        : '<div class="text-center text-muted py-5">No leases found.</div>';
+    } catch {
+      container.innerHTML = '<div class="text-center text-danger py-5">Failed to load leases.</div>';
+    }
+  }
+
+  // ── View / Manage Modal ──────────────────────────────────────────
+
+  async function openLeaseModal(leaseId, status) {
+    currentLeaseId = leaseId;
+    document.getElementById('leaseModalBody').innerHTML = '<div class="text-center py-3"><div class="spinner-border"></div></div>';
+    document.getElementById('activateBtn').classList.add('d-none');
+    document.getElementById('uploadSignedLabel').classList.add('d-none');
+    document.getElementById('deleteLeaseBtn').classList.add('d-none');
+    document.getElementById('downloadSignedBtn').classList.add('d-none');
+    document.getElementById('terminateLeaseBtn').classList.add('d-none');
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('leaseModal')).show();
+
+    try {
+      const res = await api.get(`/leases/${leaseId}`);
+      const l   = res.data;
+      const invoices = l.invoices || [];
+
+      const invHtml = invoices.length
+        ? invoices.map(inv => `
+            <tr>
+              <td>${inv.billing_month}</td>
+              <td>₱${Number(inv.amount_due).toLocaleString('en-PH')}</td>
+              <td>${fmt(inv.due_date)}</td>
+              <td><span class="badge ${inv.status === 'paid' ? 'bg-success' : inv.status === 'overdue' ? 'bg-danger' : 'bg-warning text-dark'}">${inv.status}</span></td>
+            </tr>`).join('')
+        : '<tr><td colspan="4" class="text-muted text-center">No invoices yet</td></tr>';
+
+      document.getElementById('leaseModalBody').innerHTML = `
+        <dl class="row small mb-3">
+          <dt class="col-sm-4">Tenant</dt>
+          <dd class="col-sm-8">${l.tenant_name} <small class="text-muted">${l.tenant_email}</small></dd>
+
+          <dt class="col-sm-4">Unit</dt>
+          <dd class="col-sm-8">${l.unit_name} — ${l.property_name}</dd>
+
+          <dt class="col-sm-4">Address</dt>
+          <dd class="col-sm-8">${l.address || '—'}</dd>
+
+          <dt class="col-sm-4">Lease Period</dt>
+          <dd class="col-sm-8">${fmt(l.start_date)} → ${fmt(l.end_date)}</dd>
+
+          <dt class="col-sm-4">Monthly Rent</dt>
+          <dd class="col-sm-8">₱${Number(l.monthly_rent).toLocaleString('en-PH')}</dd>
+
+          <dt class="col-sm-4">Security Deposit</dt>
+          <dd class="col-sm-8">₱${Number(l.security_deposit).toLocaleString('en-PH')}</dd>
+
+          <dt class="col-sm-4">Grace Period</dt>
+          <dd class="col-sm-8">${l.grace_period_days} day${l.grace_period_days !== 1 ? 's' : ''}</dd>
+
+          <dt class="col-sm-4">Status</dt>
+          <dd class="col-sm-8">${statusBadge(l.status)}</dd>
+
+          ${l.tenant_signed_at  ? `<dt class="col-sm-4">Tenant Signed</dt><dd class="col-sm-8">${fmt(l.tenant_signed_at)}</dd>` : ''}
+          ${l.manager_signed_at ? `<dt class="col-sm-4">Manager Signed</dt><dd class="col-sm-8">${fmt(l.manager_signed_at)}</dd>` : ''}
+          ${l.signed_document_url ? `<dt class="col-sm-4">Signed PDF</dt><dd class="col-sm-8"><small class="text-muted">${l.signed_document_url}</small></dd>` : ''}
+          ${l.documenso_doc_id ? `<dt class="col-sm-4">Documenso ID</dt><dd class="col-sm-8"><small class="text-muted">${l.documenso_doc_id}</small></dd>` : ''}
+        </dl>
+
+        <h6 class="small fw-semibold mb-2">Invoices</h6>
+        <table class="table table-sm table-bordered small mb-0">
+          <thead class="table-light"><tr><th>Month</th><th>Amount</th><th>Due</th><th>Status</th></tr></thead>
+          <tbody>${invHtml}</tbody>
+        </table>`;
+
+      if (l.status === 'pending_signature') {
+        document.getElementById('activateBtn').classList.remove('d-none');
+        document.getElementById('uploadSignedLabel').classList.remove('d-none');
+        document.getElementById('deleteLeaseBtn').classList.remove('d-none');
+      }
+      if (l.signed_document_url) {
+        document.getElementById('downloadSignedBtn').classList.remove('d-none');
+      }
+      if (l.status === 'active') {
+        document.getElementById('terminateLeaseBtn').classList.remove('d-none');
+      }
+    } catch {
+      document.getElementById('leaseModalBody').innerHTML = '<div class="text-danger small">Failed to load lease details.</div>';
+    }
+  }
+
+  function statusBadge(status) {
+    const map = {
+      pending_signature: '<span class="badge bg-info text-white">Pending Signature</span>',
+      active:            '<span class="badge bg-success">Active</span>',
+      expired:           '<span class="badge bg-secondary">Expired</span>',
+      terminated:        '<span class="badge bg-danger">Terminated</span>',
+    };
+    return map[status] || status;
+  }
+
+  document.getElementById('downloadSignedBtn').addEventListener('click', async () => {
+    if (!currentLeaseId) return;
+    const btn = document.getElementById('downloadSignedBtn');
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Downloading…';
+    try {
+      const token = localStorage.getItem('prms_token');
+      const res   = await fetch(`/api/v1/leases/${currentLeaseId}/download-signed`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error('Download failed');
+      const blob     = await res.blob();
+      const url      = URL.createObjectURL(blob);
+      const a        = document.createElement('a');
+      a.href         = url;
+      a.download     = `Lease_${currentLeaseId}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  });
+
+  document.getElementById('terminateLeaseBtn').addEventListener('click', async () => {
+    if (!currentLeaseId) return;
+    const notes = prompt('Reason for termination (optional):');
+    if (notes === null) return; // cancelled
+    if (!confirm('Terminate this lease? The unit will be set back to Available and all pending invoices will be cancelled. This cannot be undone.')) return;
+    const btn = document.getElementById('terminateLeaseBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Terminating…';
+    try {
+      const res = await api.patch(`/leases/${currentLeaseId}/terminate`, { notes });
+      bootstrap.Modal.getInstance(document.getElementById('leaseModal')).hide();
+      alert(res.message);
+      loadLeases(document.querySelector('#leaseTabs .nav-link.active')?.dataset.status || '');
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-slash-circle me-1"></i>Terminate Lease';
+      alert(err.message);
+    }
+  });
+
+  document.getElementById('deleteLeaseBtn').addEventListener('click', async () => {
+    if (!currentLeaseId) return;
+    if (!confirm('Delete this lease? This cannot be undone. The application will remain approved so a new lease can be created.')) return;
+    const btn = document.getElementById('deleteLeaseBtn');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    try {
+      const res = await api.delete(`/leases/${currentLeaseId}`);
+      bootstrap.Modal.getInstance(document.getElementById('leaseModal')).hide();
+      alert(res.message);
+      loadLeases(document.querySelector('#leaseTabs .nav-link.active')?.dataset.status || '');
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-trash me-1"></i>Delete';
+      alert(err.message);
+    }
+  });
+
+  document.getElementById('activateBtn').addEventListener('click', async () => {
+    if (!currentLeaseId) return;
+    if (!confirm('Activate this lease? This marks it as active, sets the unit to Occupied, and generates the first invoice.')) return;
+    const btn = document.getElementById('activateBtn');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    try {
+      const res = await api.post(`/leases/${currentLeaseId}/activate`, {});
+      bootstrap.Modal.getInstance(document.getElementById('leaseModal')).hide();
+      alert(res.message);
+      loadLeases(document.querySelector('#leaseTabs .nav-link.active')?.dataset.status || '');
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Activate Lease';
+      alert(err.message);
+    }
+  });
+
+  document.getElementById('uploadSignedInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file || !currentLeaseId) return;
+    const form = new FormData();
+    form.append('file', file);
+    const label = document.getElementById('uploadSignedLabel');
+    label.classList.add('disabled');
+    label.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Uploading…';
+    try {
+      const res = await api.upload(`/leases/${currentLeaseId}/upload-signed`, form);
+      // Don't close — let manager review and explicitly activate
+      label.innerHTML = '<i class="bi bi-check-lg me-1"></i>PDF Uploaded';
+      label.classList.remove('btn-outline-primary');
+      label.classList.add('btn-outline-success');
+      // Refresh the modal body to show the stored PDF URL
+      const refreshed = await api.get(`/leases/${currentLeaseId}`);
+      const l = refreshed.data;
+      const pdfNote = document.querySelector('#leaseModalBody dl');
+      if (pdfNote) {
+        const existing = document.getElementById('pdfUploadedNote');
+        if (!existing) {
+          pdfNote.insertAdjacentHTML('beforeend',
+            `<dt class="col-sm-4" id="pdfUploadedNote">Signed PDF</dt>
+             <dd class="col-sm-8"><span class="badge bg-success"><i class="bi bi-check-lg me-1"></i>Uploaded</span> — click Activate to go live</dd>`
+          );
         }
       }
+    } catch (err) {
+      label.classList.remove('disabled');
+      label.innerHTML = '<i class="bi bi-upload me-1"></i>Upload Signed PDF';
+      alert(err.message);
+    } finally {
+      e.target.value = '';
+    }
+  });
 
-      return `
-        <div class="lease-row ${isExpired ? 'expired' : ''}">
-          <div class="avatar-initials ${l.color}">${l.initials}</div>
-          <div class="lease-info">
-            <div class="lease-name">${l.name}</div>
-            <div class="lease-unit">${l.unit}</div>
-          </div>
-          <div class="lease-dates">
-            <div class="date-range">${l.start} → ${l.end}</div>
-            <div class="date-status ${statusClass}">${statusText}</div>
-          </div>
-          <div class="lease-score ${l.level.toLowerCase()}">
-            <div class="score-val">${l.score}</div>
-            <div class="score-lbl">${l.level}</div>
-          </div>
-          <div class="lease-actions">
-            ${actionBtn}
-            <button class="btn-action view" onclick="viewLease(${i})">View</button>
-          </div>
-        </div>`;
-    }).join('');
-  }
+  // ── Create Lease Modal ───────────────────────────────────────────
 
-  function offerRenewal(idx) {
-    const l = leases[idx];
-    showLeaseModal(l, 'offer');
-  }
-  function reviewLease(idx) {
-    const l = leases[idx];
-    showLeaseModal(l, 'review');
-  }
-  function assessLease(idx) {
-    const l = leases[idx];
-    showLeaseModal(l, 'assess');
-  }
-  function viewLease(idx) {
-    const l = leases[idx];
-    showLeaseModal(l, 'view');
+  async function loadApprovedApplications() {
+    const sel = document.getElementById('clApplication');
+    try {
+      const res = await api.get('/applications?status=approved');
+      const apps = res.data;
+      sel.innerHTML = apps.length
+        ? `<option value="">— Select an approved application —</option>` +
+          apps.map(a => `<option value="${a.application_id}" data-rent="${a.monthly_rent}" data-unit="${a.unit_name}" data-prop="${a.property_name}" data-tenant="${a.full_name}">${a.full_name} · ${a.unit_name} (${a.property_name})</option>`).join('')
+        : '<option value="">No approved applications without a lease</option>';
+    } catch {
+      sel.innerHTML = '<option value="">Failed to load applications</option>';
+    }
   }
 
-  function showLeaseModal(l, action) {
-    const days = getDaysLeft(l.end);
-    let status = days < 0 ? 'Expired ' + Math.abs(days) + 'd ago' : days + ' days remaining';
-    let borderColor = l.level === 'High' ? '#27AE60' : l.level === 'Medium' ? '#D97706' : '#E74C3C';
-    let scoreColor = borderColor;
+  document.getElementById('clApplication').addEventListener('change', function() {
+    const opt = this.options[this.selectedIndex];
+    const preview = document.getElementById('clAppPreview');
+    if (!this.value) { preview.textContent = ''; return; }
+    const rent = Number(opt.dataset.rent).toLocaleString('en-PH');
+    preview.innerHTML = `<i class="bi bi-building me-1"></i>${opt.dataset.prop} · ${opt.dataset.unit} · ₱${rent}/mo`;
 
-    let actionTitle = '';
-    let actionContent = '';
-    if (action === 'offer') {
-      actionTitle = 'Offer Lease Renewal';
-      actionContent = '<div style="background:#d1fae5;border-radius:8px;padding:0.75rem;text-align:center;color:#065F46;font-weight:600;margin-top:1rem;">☑️ Recommended for Renewal<br><small style="font-weight:400;">High score tenant — auto-approve eligible</small></div>';
-    } else if (action === 'review') {
-      actionTitle = 'Review Before Renewal';
-      actionContent = '<div style="background:#fef3c7;border-radius:8px;padding:0.75rem;text-align:center;color:#92400E;font-weight:600;margin-top:1rem;">⚠️ Needs Review<br><small style="font-weight:400;">Medium score — check payment history before renewing</small></div>';
-    } else if (action === 'assess') {
-      actionTitle = 'Risk Assessment';
-      actionContent = '<div style="background:#fde8e8;border-radius:8px;padding:0.75rem;text-align:center;color:#9B2C2C;font-weight:600;margin-top:1rem;">❌ High Risk Tenant<br><small style="font-weight:400;">Low score — consider non-renewal or deposit increase</small></div>';
-    } else {
-      actionTitle = 'Lease Details';
-      actionContent = '';
+    // Pre-fill security deposit as 2× monthly rent
+    const depositField = document.getElementById('clDeposit');
+    if (!depositField.value) depositField.value = (Number(opt.dataset.rent) * 2).toFixed(2);
+
+    // Default dates: start = today, end = 1 year later
+    const today = new Date().toISOString().slice(0, 10);
+    const endDate = new Date();
+    endDate.setFullYear(endDate.getFullYear() + 1);
+    if (!document.getElementById('clStartDate').value) document.getElementById('clStartDate').value = today;
+    if (!document.getElementById('clEndDate').value)   document.getElementById('clEndDate').value   = endDate.toISOString().slice(0, 10);
+  });
+
+  // Toggle template upload field based on PDF mode selection
+  document.querySelectorAll('input[name="clPdfMode"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      const isUpload = document.getElementById('clModeUpload').checked;
+      document.getElementById('clTemplateGroup').classList.toggle('d-none', !isUpload);
+      document.getElementById('clInfoAlert').innerHTML = isUpload
+        ? '<i class="bi bi-info-circle me-1"></i>Upload your lease contract PDF. The tenant will receive it via Documenso for e-signature. Once signed, download the copy and click <strong>Activate Lease</strong> to confirm.'
+        : '<i class="bi bi-info-circle me-1"></i>A lease PDF will be auto-generated and sent to the <strong>tenant only</strong> via Documenso for e-signature. Once the tenant signs, download the signed copy and click <strong>Activate Lease</strong> to confirm.';
+    });
+  });
+
+  document.getElementById('createLeaseModal').addEventListener('show.bs.modal', loadApprovedApplications);
+
+  document.getElementById('createLeaseBtn').addEventListener('click', async () => {
+    const application_id    = document.getElementById('clApplication').value;
+    const start_date        = document.getElementById('clStartDate').value;
+    const end_date          = document.getElementById('clEndDate').value;
+    const grace_period_days = document.getElementById('clGrace').value;
+    const security_deposit  = document.getElementById('clDeposit').value;
+    const isUpload          = document.getElementById('clModeUpload').checked;
+    const templateFile      = document.getElementById('clTemplatePdf').files[0];
+
+    if (!application_id || !start_date || !end_date || !security_deposit) {
+      alert('Please fill in all required fields.'); return;
+    }
+    if (new Date(end_date) <= new Date(start_date)) {
+      alert('End date must be after start date.'); return;
+    }
+    if (isUpload && !templateFile) {
+      alert('Please select a PDF template to upload.'); return;
     }
 
-    const modal = document.createElement('div');
-    modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:9999;display:flex;align-items:center;justify-content:center;';
-    modal.onclick = function(e) { if (e.target === modal) modal.remove(); };
-    modal.innerHTML = `
-      <div style="background:#fff;border-radius:14px;padding:2rem;max-width:500px;width:90%;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.15);">
-        <button onclick="this.closest('div[style]').parentElement.remove()" style="position:absolute;top:1rem;right:1rem;background:#f3f4f6;border:none;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1rem;">&times;</button>
-        <h5 style="font-weight:700;margin-bottom:1rem;">${actionTitle}</h5>
-        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:0.5rem;">
-          <div style="width:44px;height:44px;border-radius:50%;background:${borderColor};display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:0.75rem;">${l.initials}</div>
-          <div>
-            <div style="font-weight:700;font-size:1rem;">${l.name}</div>
-            <div style="font-size:0.82rem;color:#6c757d;">${l.unit}</div>
-          </div>
-        </div>
-        <div style="display:flex;gap:1rem;margin:1rem 0;">
-          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
-            <div style="font-size:1.5rem;font-weight:700;color:${scoreColor};">${l.score}</div>
-            <div style="font-size:0.72rem;color:#6c757d;">${l.level} Score</div>
-          </div>
-          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
-            <div style="font-size:0.85rem;font-weight:600;color:#4A5568;">${l.start}</div>
-            <div style="font-size:0.72rem;color:#6c757d;">Start Date</div>
-          </div>
-          <div style="flex:1;background:#f9fafb;border-radius:8px;border:1px solid #e8ede9;padding:0.75rem;text-align:center;">
-            <div style="font-size:0.85rem;font-weight:600;color:${days < 0 ? '#E74C3C' : '#4A5568'};">${l.end}</div>
-            <div style="font-size:0.72rem;color:#6c757d;">${status}</div>
-          </div>
-        </div>
-        ${actionContent}
-      </div>`;
-    document.body.appendChild(modal);
-  }
+    const btn = document.getElementById('createLeaseBtn');
+    const orig = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Creating…';
 
-  renderLeases();
+    try {
+      // Always send as FormData so the optional template file can be included
+      const form = new FormData();
+      form.append('application_id',    application_id);
+      form.append('start_date',        start_date);
+      form.append('end_date',          end_date);
+      form.append('grace_period_days', grace_period_days);
+      form.append('security_deposit',  security_deposit);
+      if (isUpload && templateFile) form.append('template', templateFile);
+
+      const res = await api.upload('/leases', form);
+      bootstrap.Modal.getInstance(document.getElementById('createLeaseModal')).hide();
+      alert(res.message);
+      // Reset form
+      ['clApplication','clStartDate','clEndDate','clDeposit','clTemplatePdf'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('clGrace').value = '3';
+      document.getElementById('clAppPreview').textContent = '';
+      document.getElementById('clModeUpload').checked = true;
+      document.getElementById('clTemplateGroup').classList.remove('d-none');
+      loadLeases('');
+      document.querySelector('#leaseTabs .nav-link[data-status=""]').click();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      btn.disabled = false; btn.innerHTML = orig;
+    }
+  });
+
+  // ── Tab switching ────────────────────────────────────────────────
+
+  document.querySelectorAll('#leaseTabs .nav-link').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#leaseTabs .nav-link').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      loadLeases(btn.dataset.status);
+    });
+  });
+
+  loadLeases();
 </script>
 </body>
 </html>

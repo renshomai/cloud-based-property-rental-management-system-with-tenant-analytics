@@ -186,28 +186,89 @@
       </div>`;
   }
 
+  function fmtDate(d) {
+    if (!d) return '—';
+    return new Date(d).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+  function populateActiveLease(lease) {
+    const invoices    = lease.invoices || [];
+    const days        = parseInt(lease.days_remaining ?? 0, 10);
+    const start       = new Date(lease.start_date);
+    const end         = new Date(lease.end_date);
+    const totalDays   = Math.max(1, Math.round((end - start) / 864e5));
+    const elapsed     = Math.max(0, Math.round((new Date() - start) / 864e5));
+    const progressPct = Math.min(100, Math.round((elapsed / totalDays) * 100));
+
+    document.getElementById('unitName').textContent    = lease.unit_name;
+    document.getElementById('unitDetails').textContent = `${lease.property_name}`;
+    document.getElementById('leaseEnd').textContent    = fmtDate(lease.end_date);
+    document.getElementById('leaseProgress').style.width = `${progressPct}%`;
+    document.getElementById('daysRemaining').textContent =
+      days < 0 ? `Expired ${Math.abs(days)} days ago` : `${days} days remaining`;
+
+    // Next pending invoice
+    const pending = invoices.find(i => i.status === 'pending' || i.status === 'overdue');
+    if (pending) {
+      document.getElementById('nextPayAmount').textContent = `₱${Number(pending.amount_due).toLocaleString('en-PH')}`;
+      document.getElementById('nextPayDue').textContent   = fmtDate(pending.due_date);
+    } else {
+      document.getElementById('nextPayAmount').textContent = 'No pending invoice';
+      document.getElementById('nextPayDue').textContent   = '—';
+    }
+
+    document.getElementById('openTickets').textContent  = '—';  // Phase 7
+    document.getElementById('paidCount').textContent    = invoices.filter(i => i.status === 'paid').length;
+    document.getElementById('leaseMonths').textContent  = Math.max(0, Math.floor(elapsed / 30));
+    document.getElementById('pendingDocs').textContent  = invoices.filter(i => i.status === 'pending').length;
+
+    // Activity feed — recent invoices
+    const feed = document.getElementById('activityFeed');
+    if (invoices.length) {
+      feed.innerHTML = invoices.slice(0, 5).map(inv => `
+        <div class="list-group-item py-2">
+          <div class="d-flex justify-content-between">
+            <span><i class="bi bi-receipt me-2 text-muted"></i>Invoice for ${inv.billing_month}</span>
+            <span class="badge ${inv.status === 'paid' ? 'bg-success' : inv.status === 'overdue' ? 'bg-danger' : 'bg-warning text-dark'}">${inv.status}</span>
+          </div>
+          <small class="text-muted">Due ${fmtDate(inv.due_date)} · ₱${Number(inv.amount_due).toLocaleString('en-PH')}</small>
+        </div>`).join('');
+    } else {
+      feed.innerHTML = '<div class="list-group-item text-center text-muted py-3 small">No activity yet</div>';
+    }
+
+    document.getElementById('dashContent').classList.remove('d-none');
+  }
+
   async function loadDashboard() {
     try {
-      const res  = await api.get('/applications/my');
-      const apps = res.data || [];
+      // Fetch applications and lease in parallel
+      const [appRes, leaseRes] = await Promise.all([
+        api.get('/applications/my'),
+        api.get('/leases/my').catch(() => ({ data: [] })),
+      ]);
 
-      // Find the most recent active or recently-closed application
-      const active = apps.find(a => ['pending','under_review','approved'].includes(a.status));
-      const recent = active || apps[0]; // fallback to most recent if all closed
+      const apps   = appRes.data  || [];
+      const leases = leaseRes.data || [];
+      const activeLease = leases.find(l => l.status === 'active');
 
-      if (recent) {
-        document.getElementById('appStatusSection').innerHTML = appStatusCard(recent);
-        document.getElementById('appStatusSection').classList.remove('d-none');
+      if (activeLease) {
+        // Full dashboard: show lease card + hide application status banner
+        populateActiveLease(activeLease);
+      } else {
+        // No active lease: show application status banner
+        const active = apps.find(a => ['pending','under_review','approved'].includes(a.status));
+        const recent = active || apps[0];
+
+        if (recent) {
+          document.getElementById('appStatusSection').innerHTML = appStatusCard(recent);
+          document.getElementById('appStatusSection').classList.remove('d-none');
+        }
+
+        if (!apps.length && !leases.length) {
+          document.getElementById('noLeaseState').classList.remove('d-none');
+        }
       }
-
-      // Show "no application" state only if truly nothing
-      if (!apps.length) {
-        document.getElementById('noLeaseState').classList.remove('d-none');
-      }
-
-      // Full dashboard shown once active lease exists (Phase 4+)
-      // document.getElementById('dashContent').classList.remove('d-none');
-
     } catch {
       document.getElementById('noLeaseState').classList.remove('d-none');
     }

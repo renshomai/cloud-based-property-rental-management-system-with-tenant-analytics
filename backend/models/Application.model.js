@@ -38,7 +38,7 @@ const Application = {
       `SELECT a.*,
               u.full_name, u.email, u.mobile_number,
               un.unit_name, un.monthly_rent,
-              p.property_name, p.manager_id
+              p.property_name, p.address, p.manager_id
        FROM APPLICATIONS a
        JOIN USERS u   ON u.user_id   = a.tenant_id
        JOIN UNITS un  ON un.unit_id  = a.unit_id
