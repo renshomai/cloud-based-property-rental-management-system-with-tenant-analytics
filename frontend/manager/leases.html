@@ -111,6 +111,12 @@
               <label class="form-label small fw-semibold">Security Deposit (₱) <span class="text-danger">*</span></label>
               <input type="number" class="form-control form-control-sm" id="clDeposit" min="0" step="0.01" placeholder="e.g. 20000">
             </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Late Fee Rate (%) <span class="text-danger">*</span></label>
+              <input type="number" class="form-control form-control-sm" id="clLateFeeRate"
+                min="0" max="100" step="0.1" value="5" placeholder="e.g. 5">
+              <div class="form-text small">Applied to the invoice amount when paid past grace period.</div>
+            </div>
           </div>
 
           <!-- PDF mode toggle -->
@@ -327,6 +333,9 @@
           <dt class="col-sm-4">Grace Period</dt>
           <dd class="col-sm-8">${l.grace_period_days} day${l.grace_period_days !== 1 ? 's' : ''}</dd>
 
+          <dt class="col-sm-4">Late Fee Rate</dt>
+          <dd class="col-sm-8">${Number(l.late_fee_rate ?? 5).toFixed(1)}%</dd>
+
           <dt class="col-sm-4">Status</dt>
           <dd class="col-sm-8">${statusBadge(l.status)}</dd>
 
@@ -539,11 +548,15 @@
     const end_date          = document.getElementById('clEndDate').value;
     const grace_period_days = document.getElementById('clGrace').value;
     const security_deposit  = document.getElementById('clDeposit').value;
+    const late_fee_rate     = document.getElementById('clLateFeeRate').value;
     const isUpload          = document.getElementById('clModeUpload').checked;
     const templateFile      = document.getElementById('clTemplatePdf').files[0];
 
-    if (!application_id || !start_date || !end_date || !security_deposit) {
+    if (!application_id || !start_date || !end_date || !security_deposit || late_fee_rate === '') {
       alert('Please fill in all required fields.'); return;
+    }
+    if (Number(late_fee_rate) < 0 || Number(late_fee_rate) > 100) {
+      alert('Late fee rate must be between 0% and 100%.'); return;
     }
     if (new Date(end_date) <= new Date(start_date)) {
       alert('End date must be after start date.'); return;
@@ -564,6 +577,7 @@
       form.append('end_date',          end_date);
       form.append('grace_period_days', grace_period_days);
       form.append('security_deposit',  security_deposit);
+      form.append('late_fee_rate',     late_fee_rate);
       if (isUpload && templateFile) form.append('template', templateFile);
 
       const res = await api.upload('/leases', form);
@@ -574,6 +588,7 @@
         document.getElementById(id).value = '';
       });
       document.getElementById('clGrace').value = '3';
+      document.getElementById('clLateFeeRate').value = '5';
       document.getElementById('clAppPreview').textContent = '';
       document.getElementById('clModeUpload').checked = true;
       document.getElementById('clTemplateGroup').classList.remove('d-none');

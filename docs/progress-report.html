@@ -61,13 +61,162 @@
 </div>
 
 <div class="status-box">
-  <div class="headline">Overall Status: Phases 1–4 Complete (Backend + Frontend) · Phase 5 Up Next</div>
-  <p>The full lease lifecycle is now working end-to-end. A manager can create a lease from an approved
-  application, upload their own contract PDF or auto-generate one, send it to the tenant via Documenso
-  for e-signature, review the signed copy, and activate the lease — which sets the unit to Occupied and
-  generates the first invoice. Lease termination, deletion (unsigned only), and offline signed PDF upload
-  are all implemented. Phase 5 (Invoices &amp; Payment Tracking) is the next priority.</p>
+  <div class="headline">Overall Status: Phases 1–5 Complete (Backend + Frontend) · Phase 6 Up Next</div>
+  <p>The full payment lifecycle is now working end-to-end. Invoices are generated per active lease,
+  tenants submit payment proof (uploaded to GCS), managers verify or reject submissions, and invoices
+  are marked paid on verification. Grace period and late fee logic is per-lease configurable. Overdue
+  escalation alerts fire after 3 consecutive late payments. All MailerSend email functions are wired
+  and skip gracefully when the API key is not yet configured. Phase 6 (Analytics Engine / DSS) is the
+  next priority.</p>
 </div>
+
+<!-- ─── PHASE 5 COMPLETE ───────────────────────────────────────────────── -->
+<h2>✅ Phase 5 — Invoices &amp; Payment Tracking (Complete)</h2>
+<p>Full invoice and payment lifecycle implemented and tested. Tenants submit proof uploaded to GCS;
+managers verify or reject; invoices update to paid on verification. Grace period and late fee rate are
+both configurable per lease. Three bugs found and fixed during review: <code>recordPayment</code>
+referenced a deleted constant, the Record Payment modal excluded overdue invoices, and overdue invoices
+were incorrectly blocked from payment submission.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/models/Payment.model.js</code></td>
+    <td>
+      Query helpers for PAYMENTS and INVOICES tables.<br>
+      Key methods: <code>create</code>, <code>findById</code> (JOINs INVOICES/LEASES/UNITS/PROPERTIES/USERS×2),
+      <code>findAll({ status, tenant_id })</code>, <code>findByTenant</code>, <code>verify</code>,
+      <code>reject</code>, <code>countConsecutiveLate</code> (last 5 verified payments, stops at first on-time),
+      <code>findInvoiceById</code> (includes <code>late_fee_rate</code> from LEASES JOIN),
+      <code>findAllInvoices</code>, <code>updateInvoiceStatus</code>, <code>findActiveLeases</code>,
+      <code>findPendingOverdue</code> (grace deadline passed), <code>findPendingPaymentForInvoice</code>,
+      <code>createInvoice</code>.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/utils/mailer.js</code></td>
+    <td>
+      MailerSend wrapper using raw Node.js <code>https</code> module. Gracefully skips all sends when
+      <code>MAILERSEND_API_KEY</code> is not set.<br>
+      Functions: <code>sendPaymentReminder</code>, <code>sendPaymentVerified</code>,
+      <code>sendPaymentRejected</code>, <code>sendOverdueAlert</code> (sends to both tenant and manager),
+      <code>sendEscalationAlert</code> (3+ consecutive late payments).
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/payment.controller.js</code></td>
+    <td>
+      <code>generateInvoices</code> — creates invoice for current billing month for each active lease
+      (collision-safe: skips if already exists). Manual trigger + Cloud Scheduler target.<br><br>
+      <code>markOverdue</code> — finds <code>pending</code> invoices past grace deadline, marks
+      <code>overdue</code>, sends <code>sendOverdueAlert</code> emails.<br><br>
+      <code>submitPayment</code> — tenant uploads proof; allows <code>pending</code> and <code>overdue</code>
+      invoices; blocks duplicate <code>pending_verification</code> submission; computes
+      <code>is_within_grace</code> and <code>late_fee_applied</code> using lease's <code>late_fee_rate</code>
+      (per-lease configurable); uploads proof to GCS.<br><br>
+      <code>recordPayment</code> — manager records cash/in-person payment; immediately verified;
+      uses lease's <code>late_fee_rate</code>; triggers escalation check.<br><br>
+      <code>verifyPayment</code> — marks verified, invoice paid, sends <code>sendPaymentVerified</code>,
+      checks escalation (≥3 consecutive late → <code>sendEscalationAlert</code>).<br><br>
+      <code>rejectPayment</code> — marks rejected, sends <code>sendPaymentRejected</code> with reason.<br><br>
+      <code>downloadProof</code> — streams GCS file inline (not attachment) so images/PDFs display in browser.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/payment.routes.js</code></td>
+    <td>
+      <code>GET /invoices/my</code> tenant · <code>GET /invoices</code> manager ·
+      <code>POST /invoices/generate</code> manager · <code>POST /invoices/mark-overdue</code> manager ·
+      <code>POST /invoices/:id/remind</code> manager ·
+      <code>GET /my</code> tenant · <code>GET /</code> manager · <code>POST /record</code> manager ·
+      <code>POST /</code> tenant (multer proof upload) ·
+      <code>PATCH /:id/verify</code> manager · <code>PATCH /:id/reject</code> manager ·
+      <code>GET /:id/proof</code> any auth · <code>GET /:id</code> any auth
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/models/Lease.model.js</code></td>
+    <td>Added <code>late_fee_rate</code> to <code>create()</code> INSERT — per-lease configurable late fee rate (0–100%). Default 5.00% applied to existing leases via DB migration.</td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/lease.controller.js</code></td>
+    <td>Added <code>late_fee_rate</code> validation (0–100) and passes it to <code>Lease.create()</code>.</td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/manager/payments.html</code></td>
+    <td>
+      Stats row: Total Expected (this month), Collected, Pending Verification, Overdue.<br>
+      Two tabs: <strong>Invoices</strong> (filter by status, Remind button for pending/overdue) and
+      <strong>Payment Submissions</strong> (filter by status, late fee display, grace badge, eye button).<br><br>
+      <strong>View Payment modal</strong> — full details, View Proof (blob URL via JWT fetch, popup-blocker safe),
+      Download Proof (anchor click, original filename from GCS path), Verify, Reject buttons.<br><br>
+      <strong>Record Payment modal</strong> — loads both <code>pending</code> and <code>overdue</code> invoices;
+      auto-fills amount on invoice select.<br><br>
+      Generate Invoices + Mark Overdue buttons in toolbar.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/tenant/payments.html</code></td>
+    <td>
+      Parallel-fetches invoices and payments. Next Due Card: overdue invoices surfaced first (red header),
+      then pending. Shows "awaiting verification" alert when a <code>pending_verification</code> payment
+      exists for that invoice.<br>
+      Payment form: amount (pre-filled from invoice), method select, proof file upload (required, enforced
+      with asterisk and client-side check), confirmation dialog before submit.<br>
+      All Invoices table + Payment History table (with grace badge and payment status).
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/leases.html</code></td>
+    <td>
+      Added Late Fee Rate (%) input to Create Lease modal (default 5%, range 0–100, alongside Grace Period).
+      Shows Late Fee Rate in lease detail view. Resets to 5% on modal close.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Design Decisions</h3>
+<table>
+  <tr><th>Decision</th><th>Rationale</th></tr>
+  <tr>
+    <td>Late fee rate is per-lease, not per-unit</td>
+    <td>The late fee is a contractual term — two different tenants in the same unit can negotiate
+    different rates. Consistent with <code>grace_period_days</code> which is also per-lease.</td>
+  </tr>
+  <tr>
+    <td>Overdue invoices remain payable</td>
+    <td>Overdue status means the grace period passed — it does not mean the debt is cancelled.
+    Tenants must be able to settle overdue invoices. Both <code>pending</code> and <code>overdue</code>
+    statuses are accepted by <code>submitPayment</code> and <code>recordPayment</code>.</td>
+  </tr>
+  <tr>
+    <td>Proof download uses blob URL + anchor click</td>
+    <td><code>window.open()</code> after an <code>await</code> is blocked by browser popup blockers.
+    View Proof opens a blank window synchronously then assigns the blob URL after fetch. Download uses
+    a temporary anchor element — no popup blocker applies.</td>
+  </tr>
+  <tr>
+    <td>Cloud Scheduler not yet configured</td>
+    <td>The <code>generateInvoices</code> and <code>markOverdue</code> endpoints are ready. Cloud Scheduler
+    will point to them on Cloud Run deployment. The manager's Generate/Mark Overdue buttons are the
+    dev-mode equivalent.</td>
+  </tr>
+</table>
 
 <!-- ─── PHASE 4 COMPLETE ───────────────────────────────────────────────── -->
 <h2>✅ Phase 4 — Leases &amp; E-Signature (Complete)</h2>
@@ -466,7 +615,7 @@ application review, and status visibility are all wired to real API endpoints.</
   <tr><th>Branch</th><th>State</th><th>Note</th></tr>
   <tr>
     <td><code>rence</code> (active)</td>
-    <td>Phases 1–4 complete — backend + frontend fully wired</td>
+    <td>Phases 1–5 complete — backend + frontend fully wired</td>
     <td>All active development is here</td>
   </tr>
   <tr>
@@ -490,30 +639,30 @@ application review, and status visibility are all wired to real API endpoints.</
 <h2>📋 Recommended Next Steps</h2>
 
 <div class="next-box">
-  <div class="next-title">1. Phase 5 — Invoices &amp; Payment Tracking (Next Priority)</div>
-  <p>Monthly INVOICE rows are already generated on lease activation (first invoice). Phase 5 adds:
-  Cloud Scheduler auto-generation for subsequent months, tenant payment proof upload to GCS, manager
-  verify/reject flow, grace period logic (<code>submitted_at</code> vs <code>due_date + grace_period_days</code>),
-  late fee computation, and overdue escalation after 3 consecutive late payments (MailerSend alert).<br><br>
-  Key endpoints:<br>
-  <code>POST /api/v1/payments</code> — tenant uploads proof<br>
-  <code>PATCH /api/v1/payments/:id</code> — manager verifies/rejects (triggers score recalculation in Phase 6)<br>
-  <code>POST /api/v1/payments/:id/remind</code> — sends MailerSend reminder to tenant</p>
-</div>
-
-<div class="next-box">
-  <div class="next-title">2. Phase 6 — Analytics Engine (DSS)</div>
+  <div class="next-title">1. Phase 6 — Analytics Engine / DSS (Next Priority)</div>
   <p>Pure function <code>utils/analyticsEngine.js</code> computing:
   <code>Score = (payment_rate × 0.60) + (min(months/24,1) × 100 × 0.40)</code>.
-  Called automatically on every verified payment. Writes to TENANT_ANALYTICS. Score is never set
-  manually. Manager-only — tenants cannot see their own score.</p>
+  Called automatically on every verified payment (hooked into <code>verifyPayment</code> and
+  <code>recordPayment</code>). Writes to TENANT_ANALYTICS with <code>last_computed_at</code>.
+  Score is NEVER set manually — only recomputed from verified payment data.<br><br>
+  Key endpoints:<br>
+  <code>GET /api/v1/analytics/tenants/:id</code> — full analytics profile for one tenant (Fig 13)<br>
+  <code>GET /api/v1/analytics/dashboard</code> — aggregate data for all tenants (Fig 14)<br><br>
+  Manager-only — tenants cannot see their own score (strict RBAC rule).</p>
 </div>
 
 <div class="next-box">
-  <div class="next-title">3. Phases 7–9 — Maintenance, Notifications, Dashboard</div>
-  <p>Build in order. Maintenance (Phase 7) is relatively independent. Notifications (Phase 8) adds
-  MailerSend for manager when tenant signs, and overdue alerts. Dashboard (Phase 9) is last —
-  pure aggregations over all prior phases.</p>
+  <div class="next-title">2. Phase 7 — Maintenance Requests</div>
+  <p>Tenant files request (description + urgency + optional GCS photo upload). Manager assigns
+  and updates status. Resolution time auto-computed from <code>filed_at</code> to <code>resolved_at</code>.
+  Feeds Analytics Dashboard as contextual data only — does NOT affect composite score.</p>
+</div>
+
+<div class="next-box">
+  <div class="next-title">3. Phases 8–9 — Notifications &amp; Dashboard</div>
+  <p>Phase 8: Firebase Realtime writes + MailerSend wiring (including manager notification when
+  tenant signs lease). Phase 9: Manager Dashboard aggregation endpoints — occupancy rate, rent
+  collected, overdue count, avg score, open tickets, score distribution.</p>
 </div>
 
 <!-- ─── REMAINING BACKEND PHASES ──────────────────────────────────────── -->
@@ -542,14 +691,14 @@ application review, and status visibility are all wired to real API endpoints.</
   </tr>
   <tr>
     <td>5</td><td>Payments</td>
-    <td>Auto-invoice via Cloud Scheduler, proof upload to GCS, verify/reject, grace period, late fees, overdue escalation</td>
-    <td><span class="badge badge-next">Up Next</span></td>
+    <td>Auto-invoice via Cloud Scheduler, proof upload to GCS, verify/reject, grace period, per-lease late fee rate, overdue escalation</td>
+    <td><span class="badge badge-done">Complete</span></td>
   </tr>
   <tr>
     <td>6</td><td>Analytics Engine</td>
     <td>DSS formula in <code>utils/analyticsEngine.js</code>; auto-trigger on payment verify;
     <code>Score = (payment_rate × 0.60) + (min(months/24,1) × 100 × 0.40)</code></td>
-    <td><span class="badge badge-todo">Pending</span></td>
+    <td><span class="badge badge-next">Up Next</span></td>
   </tr>
   <tr>
     <td>7</td><td>Maintenance</td>

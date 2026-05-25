@@ -3,16 +3,16 @@ const { v4: uuidv4 } = require('uuid');
 
 module.exports = {
   async create({ application_id, unit_id, tenant_id, manager_id, start_date, end_date,
-                 monthly_rent, grace_period_days, security_deposit, documenso_doc_id }) {
+                 monthly_rent, grace_period_days, security_deposit, late_fee_rate, documenso_doc_id }) {
     const lease_id = uuidv4();
     await db.execute(
       `INSERT INTO LEASES
          (lease_id, application_id, unit_id, tenant_id, manager_id, start_date, end_date,
-          monthly_rent, grace_period_days, security_deposit, status, documenso_doc_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_signature', ?)`,
+          monthly_rent, grace_period_days, security_deposit, late_fee_rate, status, documenso_doc_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_signature', ?)`,
       [lease_id, application_id, unit_id, tenant_id, manager_id,
        start_date, end_date, monthly_rent, grace_period_days, security_deposit,
-       documenso_doc_id || null]
+       late_fee_rate, documenso_doc_id || null]
     );
     return lease_id;
   },

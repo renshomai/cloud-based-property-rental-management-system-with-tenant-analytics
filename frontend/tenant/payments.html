@@ -7,121 +7,272 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="../assets/css/main.css" rel="stylesheet">
-  <style>
-    .pay-page h5 { font-weight:700; text-align:center; margin-bottom:0.25rem; }
-    .pay-page .subtitle { text-align:center; font-size:0.82rem; color:#6c757d; margin-bottom:1.5rem; }
-    .due-box {
-      background:#d1fae5; border-radius:10px; padding:1.25rem;
-      display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem;
-    }
-    .due-box .due-info .due-label { font-size:0.75rem; color:#065F46; font-weight:500; }
-    .due-box .due-info .due-amount { font-size:1.5rem; font-weight:700; color:#065F46; }
-    .due-box .due-info .due-date { font-size:0.75rem; color:#065F46; }
-    .due-box .due-accepted { font-size:0.72rem; color:#065F46; text-align:center; flex:1; }
-    .btn-upload {
-      background:var(--prms-primary); color:#fff; border:none;
-      border-radius:8px; padding:8px 20px; font-weight:600; font-size:0.82rem; cursor:pointer;
-    }
-    .history-box {
-      background:#fff; border-radius:10px; border:1px solid #e8ede9; padding:1.25rem;
-    }
-    .pay-table { width:100%; border-collapse:separate; border-spacing:0; }
-    .pay-table thead th {
-      font-size:0.7rem; text-transform:uppercase; letter-spacing:0.5px;
-      color:#9CA3AF; font-weight:600; padding:0.6rem 0.75rem; border-bottom:1px solid #f0f0f0;
-    }
-    .pay-table tbody td { padding:0.75rem; font-size:0.82rem; color:#4A5568; }
-    .pay-table tbody tr { border-bottom:1px solid #f8f8f8; }
-    .status-pill { display:inline-block; padding:3px 10px; border-radius:12px; font-size:0.72rem; font-weight:500; }
-    .status-pill.on-time { background:#d1fae5; color:#059669; }
-    .modal-overlay {
-      display:none; position:fixed; top:0;left:0;right:0;bottom:0;
-      background:rgba(0,0,0,0.4); z-index:9999; align-items:center; justify-content:center;
-    }
-    .modal-overlay.show { display:flex; }
-    .modal-box {
-      background:#fff; border-radius:14px; padding:2rem;
-      max-width:450px; width:90%; position:relative; box-shadow:0 20px 60px rgba(0,0,0,0.15);
-    }
-    .modal-box .close-btn {
-      position:absolute; top:1rem; right:1rem; background:#f3f4f6;
-      border:none; width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:1rem;
-    }
-  </style>
 </head>
 <body>
-<div class="d-flex" id="wrapper">
-  <div id="content" class="d-flex flex-column flex-grow-1">
-    <div id="topbar"></div>
-    <main class="page-content pay-page">
-      <h5>My Payments</h5>
-      <div class="subtitle">History & proof upload</div>
+<nav class="navbar navbar-expand-lg navbar-dark" style="background-color:#2C3E50" id="tenantNav"></nav>
 
-      <div class="due-box">
-        <div class="due-info">
-          <div class="due-label">Next Due</div>
-          <div class="due-amount">₱32,000</div>
-          <div class="due-date">May 1, 2026</div>
-        </div>
-        <div class="due-accepted">Accepted: Bank Transfer · GCash · Maya · Cash (with receipt)</div>
-        <button class="btn-upload" onclick="uploadProof()">Upload Proof</button>
-      </div>
+<main class="container py-4">
 
-      <div class="history-box">
-        <table class="pay-table">
-          <thead><tr><th>Amount</th><th>Due</th><th>Paid</th><th>Method</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr><td>₱32,000</td><td>2026-04-01</td><td>2026-03-30</td><td>Bank Transfer</td><td><span class="status-pill on-time">On Time</span></td></tr>
-            <tr><td>₱32,000</td><td>2026-03-01</td><td>2026-03-01</td><td>Bank Transfer</td><td><span class="status-pill on-time">On Time</span></td></tr>
-          </tbody>
-        </table>
-      </div>
-    </main>
-  </div>
-</div>
-
-<div class="modal-overlay" id="uploadModal">
-  <div class="modal-box">
-    <button class="close-btn" onclick="closeUpload()">&times;</button>
-    <h5 style="font-weight:700;margin-bottom:1rem;">Upload Payment Proof</h5>
-    <div style="margin-bottom:1rem;">
-      <label style="font-size:0.8rem;font-weight:500;display:block;margin-bottom:0.3rem;">Payment Method</label>
-      <select style="width:100%;padding:8px;border:1px solid #e0e0e0;border-radius:6px;font-size:0.82rem;">
-        <option>Bank Transfer</option><option>GCash</option><option>Maya</option><option>Cash (with receipt)</option>
-      </select>
-    </div>
-    <div style="margin-bottom:1rem;">
-      <label style="font-size:0.8rem;font-weight:500;display:block;margin-bottom:0.3rem;">Upload File</label>
-      <input type="file" style="width:100%;font-size:0.82rem;" accept="image/*,.pdf">
-    </div>
-    <div style="margin-bottom:1rem;">
-      <label style="font-size:0.8rem;font-weight:500;display:block;margin-bottom:0.3rem;">Notes (optional)</label>
-      <textarea style="width:100%;padding:8px;border:1px solid #e0e0e0;border-radius:6px;font-size:0.82rem;height:60px;" placeholder="Reference number, date, etc."></textarea>
-    </div>
-    <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
-      <button onclick="closeUpload()" style="background:#f3f4f6;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;cursor:pointer;">Cancel</button>
-      <button onclick="submitProof()" style="background:var(--prms-primary);color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;font-weight:600;cursor:pointer;">Submit</button>
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h6 class="fw-semibold mb-0">My Payments</h6>
+      <small class="text-muted">Submit payment proof and track your payment history</small>
     </div>
   </div>
-</div>
+
+  <div id="paymentsContent">
+    <div class="text-center text-muted py-5">
+      <div class="spinner-border spinner-border-sm me-2"></div>Loading…
+    </div>
+  </div>
+
+</main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/auth.js"></script>
 <script src="../assets/js/api.js"></script>
 <script src="../assets/js/layout.js"></script>
 <script>
-  initTenantLayout('Payments');
-  function uploadProof() { document.getElementById('uploadModal').classList.add('show'); }
-  function closeUpload() { document.getElementById('uploadModal').classList.remove('show'); }
-  function submitProof() {
-    closeUpload();
-    const toast = document.createElement('div');
-    toast.style.cssText = 'position:fixed;bottom:2rem;right:2rem;background:#065F46;color:#fff;padding:1rem 1.5rem;border-radius:8px;font-size:0.85rem;font-weight:500;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.15);';
-    toast.textContent = '✓ Payment proof submitted for review!';
-    document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 3000);
+  initTenantLayout('My Payments');
+
+  const fmt  = d => d ? new Date(d).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
+  const peso = n => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+
+  function invoiceBadge(s) {
+    return { pending: '<span class="badge bg-warning text-dark">Pending</span>',
+             paid:    '<span class="badge bg-success">Paid</span>',
+             overdue: '<span class="badge bg-danger">Overdue</span>',
+             cancelled: '<span class="badge bg-secondary">Cancelled</span>' }[s]
+           || `<span class="badge bg-light text-dark">${s}</span>`;
   }
-  document.getElementById('uploadModal').addEventListener('click', function(e) { if(e.target===this) closeUpload(); });
+
+  function paymentBadge(s) {
+    return { pending_verification: '<span class="badge bg-info text-dark">Pending Verification</span>',
+             verified:             '<span class="badge bg-success">Verified</span>',
+             rejected:             '<span class="badge bg-danger">Rejected</span>' }[s]
+           || s;
+  }
+
+  function methodLabel(m) {
+    return { gcash: '📱 GCash', bank_transfer: '🏦 Bank Transfer', cash: '💵 Cash', maya: '📲 Maya' }[m] || m;
+  }
+
+  async function load() {
+    const container = document.getElementById('paymentsContent');
+    try {
+      const [invRes, payRes] = await Promise.all([
+        api.get('/payments/invoices/my'),
+        api.get('/payments/my'),
+      ]);
+      const invoices = invRes.data;
+      const payments = payRes.data;
+
+      const pendingInvoices  = invoices.filter(i => i.status === 'pending');
+      const overdueInvoices  = invoices.filter(i => i.status === 'overdue');
+      const unpaid           = [...overdueInvoices, ...pendingInvoices]; // overdue first
+      const nextDue          = unpaid[0] || null;
+
+      let html = '';
+
+      // ── Next Due Card ──────────────────────────────────────────────────────
+      if (nextDue) {
+        const isOverdue    = nextDue.status === 'overdue';
+        const hasPending   = payments.some(p => p.invoice_id === nextDue.invoice_id && p.status === 'pending_verification');
+
+        html += `
+          <div class="card border-0 shadow-sm mb-4 ${isOverdue ? 'border-danger' : ''}">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+              <div>
+                <span class="fw-semibold">${isOverdue ? '⚠ Overdue Payment' : 'Next Payment Due'}</span>
+                <span class="ms-2">${invoiceBadge(nextDue.status)}</span>
+              </div>
+              <span class="fw-bold fs-5 ${isOverdue ? 'text-danger' : 'text-primary'}">${peso(nextDue.amount_due)}</span>
+            </div>
+            <div class="card-body">
+              <div class="row g-3 align-items-start">
+                <div class="col-md-5">
+                  <dl class="row small mb-0">
+                    <dt class="col-6">Unit</dt>
+                    <dd class="col-6">${nextDue.unit_name}</dd>
+                    <dt class="col-6">Property</dt>
+                    <dd class="col-6">${nextDue.property_name}</dd>
+                    <dt class="col-6">Billing Month</dt>
+                    <dd class="col-6">${nextDue.billing_month}</dd>
+                    <dt class="col-6">Due Date</dt>
+                    <dd class="col-6">${fmt(nextDue.due_date)}</dd>
+                    <dt class="col-6">Grace Period</dt>
+                    <dd class="col-6">${nextDue.grace_period_days} day${nextDue.grace_period_days !== 1 ? 's' : ''}</dd>
+                  </dl>
+                </div>
+                <div class="col-md-7">
+                  ${hasPending
+                    ? `<div class="alert alert-info small mb-0">
+                         <i class="bi bi-clock me-1"></i>
+                         <strong>Payment submitted.</strong> Awaiting manager verification. You will be notified once it is reviewed.
+                       </div>`
+                    : `<h6 class="small fw-semibold text-muted text-uppercase mb-3">Submit Payment</h6>
+                       <form id="payForm" enctype="multipart/form-data">
+                         <input type="hidden" id="payInvoiceId" value="${nextDue.invoice_id}">
+                         <div class="mb-2">
+                           <label class="form-label small fw-semibold">Amount Paid (₱) <span class="text-danger">*</span></label>
+                           <input type="number" class="form-control form-control-sm" id="payAmount"
+                             value="${Number(nextDue.amount_due).toFixed(2)}" min="0" step="0.01">
+                         </div>
+                         <div class="mb-2">
+                           <label class="form-label small fw-semibold">Payment Method <span class="text-danger">*</span></label>
+                           <select class="form-select form-select-sm" id="payMethod">
+                             <option value="gcash">📱 GCash</option>
+                             <option value="bank_transfer">🏦 Bank Transfer</option>
+                             <option value="cash">💵 Cash</option>
+                             <option value="maya">📲 Maya</option>
+                           </select>
+                         </div>
+                         <div class="mb-3">
+                           <label class="form-label small fw-semibold">Payment Proof <span class="text-danger">*</span> <span class="text-muted">(image or PDF)</span></label>
+                           <input type="file" class="form-control form-control-sm" id="payProof"
+                             accept="image/jpeg,image/png,image/webp,application/pdf">
+                           <div class="form-text small">Screenshot, receipt, or transaction confirmation.</div>
+                         </div>
+                         <button type="submit" class="btn btn-primary btn-sm w-100" id="paySubmitBtn">
+                           <i class="bi bi-upload me-1"></i>Submit Payment
+                         </button>
+                       </form>`}
+                </div>
+              </div>
+            </div>
+          </div>`;
+      } else if (!invoices.length) {
+        html += `
+          <div class="card border-0 shadow-sm mb-4 text-center py-5">
+            <div class="card-body">
+              <i class="bi bi-check-circle-fill fs-1 text-success mb-3 d-block"></i>
+              <h6 class="fw-semibold">No Pending Payments</h6>
+              <p class="text-muted small">You have no outstanding invoices at this time.</p>
+            </div>
+          </div>`;
+      } else {
+        html += `
+          <div class="card border-0 shadow-sm mb-4 text-center py-4">
+            <div class="card-body">
+              <i class="bi bi-check-circle-fill fs-1 text-success mb-3 d-block"></i>
+              <h6 class="fw-semibold">All Caught Up!</h6>
+              <p class="text-muted small">All your invoices are paid. Next invoice will appear on your next billing cycle.</p>
+            </div>
+          </div>`;
+      }
+
+      // ── All Invoices ───────────────────────────────────────────────────────
+      if (invoices.length) {
+        const invRows = invoices.map(inv => `
+          <tr>
+            <td class="small">${inv.billing_month}</td>
+            <td class="small">${peso(inv.amount_due)}</td>
+            <td class="small">${fmt(inv.due_date)}</td>
+            <td>${invoiceBadge(inv.status)}</td>
+          </tr>`).join('');
+
+        html += `
+          <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+              <h6 class="small fw-semibold text-muted text-uppercase mb-0">All Invoices</h6>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-sm table-hover small mb-0">
+                  <thead class="table-light">
+                    <tr><th>Month</th><th>Amount</th><th>Due Date</th><th>Status</th></tr>
+                  </thead>
+                  <tbody>${invRows}</tbody>
+                </table>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // ── Payment History ────────────────────────────────────────────────────
+      if (payments.length) {
+        const payRows = payments.map(p => `
+          <tr>
+            <td class="small">${p.billing_month}</td>
+            <td class="small fw-semibold">${peso(p.amount_paid)}</td>
+            <td class="small">${methodLabel(p.payment_method)}</td>
+            <td class="small">${fmt(p.submitted_at)}</td>
+            <td>${p.is_within_grace
+              ? '<span class="badge bg-success">On Time</span>'
+              : '<span class="badge bg-warning text-dark">Late</span>'}</td>
+            <td>${paymentBadge(p.status)}</td>
+          </tr>`).join('');
+
+        html += `
+          <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+              <h6 class="small fw-semibold text-muted text-uppercase mb-0">Payment History</h6>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-sm table-hover small mb-0">
+                  <thead class="table-light">
+                    <tr><th>Month</th><th>Amount</th><th>Method</th><th>Submitted</th><th>Grace</th><th>Status</th></tr>
+                  </thead>
+                  <tbody>${payRows}</tbody>
+                </table>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      container.innerHTML = html;
+
+      // Attach submit handler
+      const form = document.getElementById('payForm');
+      if (form) {
+        form.addEventListener('submit', async e => {
+          e.preventDefault();
+          const invoice_id     = document.getElementById('payInvoiceId').value;
+          const amount_paid    = document.getElementById('payAmount').value;
+          const payment_method = document.getElementById('payMethod').value;
+          const proofFile      = document.getElementById('payProof').files[0];
+
+          if (!amount_paid || Number(amount_paid) <= 0) { alert('Please enter a valid amount.'); return; }
+          if (!proofFile) { alert('Please upload your payment proof before submitting.'); return; }
+
+          const methodNames = { gcash: 'GCash', bank_transfer: 'Bank Transfer', cash: 'Cash', maya: 'Maya' };
+          const confirmed = confirm(
+            `Confirm Payment Submission\n\n` +
+            `Amount: ₱${Number(amount_paid).toLocaleString('en-PH', { minimumFractionDigits: 2 })}\n` +
+            `Method: ${methodNames[payment_method] || payment_method}\n` +
+            `Proof:  ${proofFile.name}\n\n` +
+            `Submit this payment for manager verification?`
+          );
+          if (!confirmed) return;
+
+          const btn  = document.getElementById('paySubmitBtn');
+          const orig = btn.innerHTML;
+          btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Submitting…';
+
+          try {
+            const fd = new FormData();
+            fd.append('invoice_id',     invoice_id);
+            fd.append('amount_paid',    amount_paid);
+            fd.append('payment_method', payment_method);
+            fd.append('proof', proofFile);
+
+            const res = await api.upload('/payments', fd);
+            alert(res.message);
+            load(); // reload page
+          } catch (err) {
+            btn.disabled = false; btn.innerHTML = orig;
+            alert(err.message);
+          }
+        });
+      }
+
+    } catch (err) {
+      container.innerHTML = `<div class="alert alert-danger small">${err.message || 'Failed to load payments.'}</div>`;
+    }
+  }
+
+  load();
 </script>
 </body>
 </html>

@@ -19,7 +19,7 @@ app.use('/api/v1/users',        require('./routes/user.routes'));
 // Phase 4:
 app.use('/api/v1/leases',       require('./routes/lease.routes'));
 // Phase 5:
-// app.use('/api/v1/payments',     require('./routes/payment.routes'));
+app.use('/api/v1/payments',     require('./routes/payment.routes'));
 // Phase 6:
 // app.use('/api/v1/analytics',    require('./routes/analytics.routes'));
 // Phase 7:

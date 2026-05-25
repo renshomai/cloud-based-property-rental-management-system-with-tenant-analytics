@@ -62,15 +62,20 @@ async function activateLease(lease, signedDocUrl) {
 // POST /api/v1/leases  (manager only)
 async function createLease(req, res) {
   try {
-    const { application_id, start_date, end_date, grace_period_days, security_deposit } = req.body;
+    const { application_id, start_date, end_date, grace_period_days, security_deposit, late_fee_rate } = req.body;
 
-    if (!application_id || !start_date || !end_date || !grace_period_days || security_deposit == null) {
-      return res.status(400).json({ success: false, message: 'application_id, start_date, end_date, grace_period_days, and security_deposit are required' });
+    if (!application_id || !start_date || !end_date || !grace_period_days || security_deposit == null || late_fee_rate == null) {
+      return res.status(400).json({ success: false, message: 'application_id, start_date, end_date, grace_period_days, security_deposit, and late_fee_rate are required' });
     }
 
     const gd = parseInt(grace_period_days, 10);
     if (isNaN(gd) || gd < 1 || gd > 5) {
       return res.status(400).json({ success: false, message: 'grace_period_days must be between 1 and 5' });
+    }
+
+    const lfr = parseFloat(late_fee_rate);
+    if (isNaN(lfr) || lfr < 0 || lfr > 100) {
+      return res.status(400).json({ success: false, message: 'late_fee_rate must be between 0 and 100' });
     }
 
     const app = await Application.findById(application_id);
@@ -146,6 +151,7 @@ async function createLease(req, res) {
       monthly_rent:     unit.monthly_rent,
       grace_period_days: gd,
       security_deposit,
+      late_fee_rate:     lfr,
       documenso_doc_id: documensoDocId,
     });
 
