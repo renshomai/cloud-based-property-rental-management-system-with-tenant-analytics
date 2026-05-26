@@ -3,187 +3,51 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PropRMS</title>
+  <title>PropRMS — Analytics Dashboard</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="../assets/css/main.css" rel="stylesheet">
   <link href="../assets/css/dashboard.css" rel="stylesheet">
   <style>
-    /* Analytics Dashboard — mockup-matched styles */
     .stat-card-mini {
-      background: #fff;
-      border-radius: 10px;
-      border: 1px solid #e8ede9;
-      padding: 1rem 1.2rem;
-      display: flex;
-      align-items: center;
-      gap: 0.8rem;
+      background: #fff; border-radius: 10px; border: 1px solid #e8ede9;
+      padding: 1rem 1.2rem; display: flex; align-items: center; gap: 0.8rem;
     }
     .stat-card-mini .stat-icon-sm {
-      width: 40px;
-      height: 40px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.1rem;
-      flex-shrink: 0;
+      width: 40px; height: 40px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;
     }
-    .stat-card-mini .stat-value {
-      font-size: 1.5rem;
-      font-weight: 700;
-      line-height: 1;
-      margin-bottom: 2px;
-      color: #2C3E50;
-    }
-    .stat-card-mini .stat-label {
-      font-size: 0.7rem;
-      color: #6c757d;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-    }
-    .stat-card-mini .stat-sub {
-      font-size: 0.72rem;
-      color: var(--prms-primary);
-      margin-top: 1px;
-      font-weight: 500;
-    }
-    .stat-card-mini .stat-sub.text-danger { color: var(--prms-red) !important; }
+    .stat-card-mini .stat-value { font-size: 1.5rem; font-weight: 700; line-height: 1; margin-bottom: 2px; color: #2C3E50; }
+    .stat-card-mini .stat-label { font-size: 0.7rem; color: #6c757d; text-transform: uppercase; letter-spacing: 0.3px; }
+    .stat-card-mini .stat-sub   { font-size: 0.72rem; color: var(--prms-primary); margin-top: 1px; font-weight: 500; }
+    .stat-card-mini .stat-sub.text-danger  { color: var(--prms-red) !important; }
     .stat-card-mini .stat-sub.text-warning { color: var(--prms-yellow) !important; }
 
-    /* Collection rate chart card */
-    .collection-card {
-      background: #fff;
-      border-radius: 10px;
-      border: 1px solid #e8ede9;
-      padding: 1.25rem;
-    }
-    .collection-card h6 {
-      font-size: 0.9rem;
-      font-weight: 700;
-      margin-bottom: 1rem;
-      color: #2C3E50;
-      text-align: center;
-    }
-    .collection-chart-container {
-      position: relative;
-      height: 220px;
-    }
+    .chart-card { background: #fff; border-radius: 10px; border: 1px solid #e8ede9; padding: 1.25rem; }
+    .chart-card h6 { font-size: 0.9rem; font-weight: 700; color: #2C3E50; }
+    .chart-container { position: relative; height: 220px; }
 
-    /* Score distribution card */
     .score-dist-card {
-      background: #fff;
-      border-radius: 10px;
-      border: 1px solid #e8ede9;
-      padding: 1.5rem 1.5rem;
-      height: 295px;
+      background: #fff; border-radius: 10px; border: 1px solid #e8ede9; padding: 1.5rem;
     }
-    .score-dist-card h6 {
-      font-size: 1rem;
-      font-weight: 700;
-      margin-bottom: 1.5rem;
-      margin-top: 0;
-      color: #2C3E50;
-      text-align: center;
-    }
-    .score-counts {
-      display: flex;
-      justify-content: space-around;
-      text-align: center;
-      margin-bottom: 1.5rem;
-    }
-    .score-counts .score-item .score-num {
-      font-size: 2.5rem;
-      font-weight: 700;
-      line-height: 1.2;
-    }
-    .score-counts .score-item .score-label {
-      font-size: 0.8rem;
-      color: #6c757d;
-      margin-top: 0.25rem;
-    }
-    .score-counts .score-item.high .score-num { color: #27AE60; }
+    .score-dist-card h6 { font-size: 1rem; font-weight: 700; color: #2C3E50; text-align: center; }
+    .score-counts { display: flex; justify-content: space-around; text-align: center; margin-bottom: 1.25rem; }
+    .score-counts .score-item .score-num { font-size: 2.5rem; font-weight: 700; line-height: 1.2; }
+    .score-counts .score-item .score-lbl { font-size: 0.78rem; color: #6c757d; margin-top: 0.25rem; }
+    .score-counts .score-item.high   .score-num { color: #27AE60; }
     .score-counts .score-item.medium .score-num { color: #D4A017; }
-    .score-counts .score-item.low .score-num { color: #E74C3C; }
+    .score-counts .score-item.low    .score-num { color: #E74C3C; }
+    .risk-alert {
+      background: #fde8e8; border-radius: 8px; padding: 0.75rem 1rem;
+      font-size: 0.85rem; color: #9B2C2C; text-align: center; font-weight: 500;
+    }
 
-    .high-risk-alert {
-      background: #fde8e8;
-      border-radius: 10px;
-      padding: 0.85rem 1rem;
-      font-size: 0.9rem;
-      color: #9B2C2C;
-      text-align: center;
-      font-weight: 500;
-    }
-    .high-risk-alert i { margin-right: 0.3rem; color: #D4A017; }
-
-    /* Recent Activity */
-    .activity-card {
-      background: #fff;
-      border-radius: 10px;
-      border: 1px solid #e8ede9;
-      padding: 1.25rem;
-    }
-    .activity-card h6 {
-      font-size: 0.9rem;
-      font-weight: 700;
-      margin-bottom: 1rem;
-      color: #2C3E50;
-      text-align: center;
-    }
-    .activity-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-    .activity-list li {
-      padding: 0.85rem 0;
-      border-bottom: 1px solid #f5f5f5;
-      font-size: 0.82rem;
-      display: flex;
-      align-items: flex-start;
-      gap: 0.75rem;
-    }
-    .activity-list li:last-child { border-bottom: none; }
-    .activity-list li .activity-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.75rem;
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-    .activity-list li .activity-icon.icon-payment { background: #dbeafe; color: #2563EB; }
-    .activity-list li .activity-icon.icon-application { background: #e0f2fe; color: #0284C7; }
-    .activity-list li .activity-icon.icon-maintenance { background: #fef3c7; color: #D97706; }
-    .activity-list li .activity-icon.icon-lease { background: #ede9fe; color: #7C3AED; }
-    .activity-list li .activity-body {
-      flex: 1;
-    }
-    .activity-list li .activity-text {
-      color: #2C3E50;
-      display: block;
-      font-weight: 500;
-    }
-    .activity-list li .activity-time {
-      font-size: 0.7rem;
-      color: #adb5bd;
-      display: block;
-      margin-top: 2px;
-    }
-    .activity-list li .activity-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #27AE60;
-      flex-shrink: 0;
-      margin-top: 6px;
-    }
-    .activity-list li .activity-dot.dot-blue { background: #3498DB; }
-    .activity-list li .activity-dot.dot-green { background: #27AE60; }
+    .score-badge-high   { background: #dcfce7; color: #166534; }
+    .score-badge-medium { background: #fef3c7; color: #92400e; }
+    .score-badge-low    { background: #fee2e2; color: #991b1b; }
+    .rec-high   { color: #15803d; font-weight: 600; }
+    .rec-medium { color: #92400e; font-weight: 600; }
+    .rec-low    { color: #991b1b; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -192,148 +56,169 @@
     <div id="topbar"></div>
     <main class="page-content">
 
-      <!-- Stat Cards Row -->
+      <!-- Page header -->
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-semibold mb-0">Analytics Dashboard</h6>
+          <small class="text-muted">Payment behavior · Tenant continuity · Decision support</small>
+        </div>
+        <button class="btn btn-outline-primary btn-sm" id="recalcAllBtn">
+          <i class="bi bi-arrow-clockwise me-1"></i>Recalculate All Scores
+        </button>
+      </div>
+
+      <!-- Stat Cards (Phase 9 — graceful fallback shown when API not yet active) -->
       <div class="row g-3 mb-3">
-        <!-- Occupancy -->
         <div class="col-xl col-md-4 col-6">
           <div class="stat-card-mini">
-            <div class="stat-icon-sm" style="background:#fef3c7;font-size:1.3rem;">🏠</div>
+            <div class="stat-icon-sm" style="background:#fef3c7">🏠</div>
             <div>
               <div class="stat-label">Occupancy</div>
-              <div class="stat-value" id="statOccupancy">87%</div>
-              <div class="stat-sub" id="statOccupancySub">90/104 units</div>
+              <div class="stat-value" id="statOccupancy">—</div>
+              <div class="stat-sub" id="statOccupancySub"></div>
             </div>
           </div>
         </div>
-        <!-- Collected -->
         <div class="col-xl col-md-4 col-6">
           <div class="stat-card-mini">
-            <div class="stat-icon-sm" style="background:#d1fae5;font-size:1.3rem;">💰</div>
+            <div class="stat-icon-sm" style="background:#d1fae5">💰</div>
             <div>
               <div class="stat-label">Collected</div>
-              <div class="stat-value" id="statRent">&#8369;157,500</div>
-              <div class="stat-sub" id="statRentSub">8/12 paid</div>
+              <div class="stat-value" id="statRent">—</div>
+              <div class="stat-sub" id="statRentSub"></div>
             </div>
           </div>
         </div>
-        <!-- Overdue -->
         <div class="col-xl col-md-4 col-6">
           <div class="stat-card-mini">
-            <div class="stat-icon-sm" style="background:#fef3c7;font-size:1.3rem;">⚠️</div>
+            <div class="stat-icon-sm" style="background:#fef3c7">⚠️</div>
             <div>
               <div class="stat-label">Overdue</div>
-              <div class="stat-value" id="statOverdue">4</div>
+              <div class="stat-value" id="statOverdue">—</div>
               <div class="stat-sub text-danger">Action needed</div>
             </div>
           </div>
         </div>
-        <!-- Avg Score -->
         <div class="col-xl col-md-4 col-6">
           <div class="stat-card-mini">
-            <div class="stat-icon-sm" style="background:#dbeafe;font-size:1.3rem;">📊</div>
+            <div class="stat-icon-sm" style="background:#dbeafe">📊</div>
             <div>
               <div class="stat-label">Avg Score</div>
-              <div class="stat-value" id="statAvgScore">71</div>
-              <div class="stat-sub text-warning">Medium</div>
+              <div class="stat-value" id="statAvgScore">—</div>
+              <div class="stat-sub" id="statAvgSub"></div>
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- Open Tickets (separate row like mockup) -->
-      <div class="row g-3 mb-3">
-        <div class="col-xl-3 col-md-4 col-6">
+        <div class="col-xl col-md-4 col-6">
           <div class="stat-card-mini">
-            <div class="stat-icon-sm" style="background:#ede9fe;font-size:1.3rem;">🔧</div>
+            <div class="stat-icon-sm" style="background:#ede9fe">🔧</div>
             <div>
               <div class="stat-label">Open Tickets</div>
-              <div class="stat-value" id="statTickets">4</div>
+              <div class="stat-value" id="statTickets">—</div>
               <div class="stat-sub">Maintenance</div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Charts Row: Monthly Collection Rate + Score Distribution -->
+      <!-- Charts Row -->
       <div class="row g-3 mb-3">
+        <!-- Payment Behavior Chart -->
         <div class="col-lg-7">
-          <div class="collection-card">
-            <h6>Monthly Collection Rate</h6>
-            <div class="collection-chart-container">
-              <canvas id="collectionChart"></canvas>
+          <div class="chart-card h-100">
+            <h6 class="mb-1">Payment Behavior Analysis</h6>
+            <div class="text-muted small mb-3">On-time vs late verified payments · 60% weight in DSS formula</div>
+            <div class="chart-container">
+              <canvas id="payBehaviorChart"></canvas>
             </div>
+            <div class="text-muted small mt-2 text-center" id="payBehaviorFooter">Loading…</div>
           </div>
         </div>
+
+        <!-- Score Distribution -->
         <div class="col-lg-5">
-          <div class="score-dist-card">
-            <h6>Score Distribution</h6>
+          <div class="score-dist-card h-100">
+            <h6 class="mb-3">Score Distribution</h6>
             <div class="score-counts">
               <div class="score-item high">
-                <div class="score-num" id="countHigh">4</div>
-                <div class="score-label">High (80+)</div>
+                <div class="score-num" id="countHigh">—</div>
+                <div class="score-lbl">High (80+)</div>
               </div>
               <div class="score-item medium">
-                <div class="score-num" id="countMed">5</div>
-                <div class="score-label">Medium</div>
+                <div class="score-num" id="countMed">—</div>
+                <div class="score-lbl">Medium</div>
               </div>
               <div class="score-item low">
-                <div class="score-num" id="countLow">3</div>
-                <div class="score-label">Low (&lt;60)</div>
+                <div class="score-num" id="countLow">—</div>
+                <div class="score-lbl">Low (&lt;60)</div>
               </div>
             </div>
-            <div class="high-risk-alert">
-              <i class="bi bi-exclamation-triangle-fill"></i>
-              <span id="highRiskCount">3</span> high-risk tenant(s)
+            <div class="risk-alert">
+              <i class="bi bi-exclamation-triangle-fill me-1" style="color:#D4A017"></i>
+              <span id="highRiskCount">—</span> high-risk tenant(s) require attention
             </div>
+            <div class="text-muted small text-center mt-3">Active-lease tenants only · Score never set manually</div>
           </div>
         </div>
       </div>
 
-      <!-- Recent Activity -->
-      <div class="activity-card">
-        <h6>Recent Activity</h6>
-        <ul class="activity-list" id="activityList">
-          <li>
-            <div class="activity-icon icon-payment"><i class="bi bi-cash-stack"></i></div>
-            <div class="activity-body">
-              <span class="activity-text"><strong>4 tenants have overdue payments for April 2026</strong></span>
-              <span class="activity-time">2h ago</span>
+      <!-- Tenant Continuity Chart -->
+      <div class="chart-card mb-3">
+        <h6 class="mb-1">Tenant Continuity Indicators</h6>
+        <div class="text-muted small mb-3">Tenancy duration per active tenant · 40% weight in DSS formula (capped at 24 months)</div>
+        <div class="chart-container" style="height:180px">
+          <canvas id="continuityChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Composite Score Grid -->
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white py-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="small fw-semibold text-muted text-uppercase mb-0">Composite Tenant Analytics Scores</h6>
+              <small class="text-muted">Payment Rate (60%) + Tenancy Duration (40%) — for manager use only</small>
             </div>
-            <div class="activity-dot dot-green"></div>
-          </li>
-          <li>
-            <div class="activity-icon icon-application"><i class="bi bi-file-earmark-person"></i></div>
-            <div class="activity-body">
-              <span class="activity-text">New application: Elena Mae Villanueva for Villa Esperanza 2A</span>
-              <span class="activity-time">5h ago</span>
-            </div>
-            <div class="activity-dot dot-blue"></div>
-          </li>
-          <li>
-            <div class="activity-icon icon-maintenance"><i class="bi bi-wrench"></i></div>
-            <div class="activity-body">
-              <span class="activity-text">MR-2026-043: High urgency &mdash; broken window latch at Greenpark 101</span>
-              <span class="activity-time">1d ago</span>
-            </div>
-            <div class="activity-dot dot-green"></div>
-          </li>
-          <li>
-            <div class="activity-icon icon-lease"><i class="bi bi-file-text"></i></div>
-            <div class="activity-body">
-              <span class="activity-text">Maria Clara Santos &mdash; lease expired. Renewal assessment needed.</span>
-              <span class="activity-time">5d ago</span>
-            </div>
-            <div class="activity-dot dot-green"></div>
-          </li>
-          <li>
-            <div class="activity-icon icon-lease"><i class="bi bi-file-text"></i></div>
-            <div class="activity-body">
-              <span class="activity-text">Paolo Miguel Torres &mdash; lease expires in 9 days</span>
-              <span class="activity-time">5d ago</span>
-            </div>
-            <div class="activity-dot dot-green"></div>
-          </li>
-        </ul>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-sm table-hover small mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Tenant</th>
+                  <th>Unit</th>
+                  <th>Score</th>
+                  <th>Classification</th>
+                  <th>Pay Rate</th>
+                  <th>Duration</th>
+                  <th>Recommendation</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="scoreGrid">
+                <tr><td colspan="8" class="text-center text-muted py-3">
+                  <div class="spinner-border spinner-border-sm me-1"></div>Loading…
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Maintenance Resolution — Phase 7 placeholder -->
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="small fw-semibold text-muted text-uppercase mb-0">Maintenance Resolution</h6>
+            <small class="text-muted">Contextual indicator — reviewed during tenant assessment; not included in composite score</small>
+          </div>
+          <span class="badge bg-secondary">Phase 7</span>
+        </div>
+        <div class="card-body text-center py-4 text-muted">
+          <i class="bi bi-wrench fs-2 d-block mb-2 opacity-50"></i>
+          <small>Maintenance request data will appear here once Phase 7 (Maintenance) is complete.</small>
+        </div>
       </div>
 
     </main>
@@ -346,99 +231,221 @@
 <script src="../assets/js/api.js"></script>
 <script src="../assets/js/layout.js"></script>
 <script>
-  initManagerLayout('Dashboard');
+  initManagerLayout('Analytics Dashboard');
 
-  // Monthly Collection Rate Bar Chart (mockup colors: green for high, teal for ok, orange for mid, red for low)
-  const collectionCtx = document.getElementById('collectionChart').getContext('2d');
-  const collectionData = [83, 88, 85, 79, 82, 67];
-  const collectionLabels = ['Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'];
-  const barColors = collectionData.map(val => {
-    if (val >= 85) return '#1B8C5E';
-    if (val >= 80) return '#1B8C5E';
-    if (val >= 75) return '#C97A2C';
-    return '#E74C3C';
-  });
+  let payBehaviorChartInstance  = null;
+  let continuityChartInstance   = null;
 
-  new Chart(collectionCtx, {
-    type: 'bar',
-    data: {
-      labels: collectionLabels,
-      datasets: [{
-        label: 'Collection Rate (%)',
-        data: collectionData,
-        backgroundColor: barColors,
-        borderRadius: 4,
-        maxBarThickness: 44,
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: ctx => ctx.parsed.y + '%'
-          }
-        }
-      },
-      scales: {
-        y: {
-          beginAtZero: true,
-          max: 100,
-          ticks: {
-            callback: val => val + '%',
-            font: { size: 11 }
-          },
-          grid: { color: '#f0f0f0' }
-        },
-        x: {
-          grid: { display: false },
-          ticks: { font: { size: 11 } }
-        }
-      }
-    },
-    plugins: [{
-      afterDatasetsDraw(chart) {
-        const { ctx, data, chartArea: { top }, scales: { x, y } } = chart;
-        ctx.save();
-        data.datasets[0].data.forEach((value, index) => {
-          const xPos = x.getPixelForValue(index);
-          const yPos = y.getPixelForValue(value);
-          ctx.fillStyle = '#6c757d';
-          ctx.font = '11px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(value + '%', xPos, yPos - 8);
-        });
-        ctx.restore();
-      }
-    }]
-  });
+  // ── Helpers ─────────────────────────────────────────────────────────────────
 
-  // Load dynamic data from API
+  function classBadge(c) {
+    const cls = { high: 'score-badge-high', medium: 'score-badge-medium', low: 'score-badge-low' };
+    const lbl = { high: 'HIGH', medium: 'MEDIUM', low: 'LOW' };
+    return `<span class="badge ${cls[c] || 'bg-secondary'} px-2">${lbl[c] || c.toUpperCase()}</span>`;
+  }
+
+  function recLabel(c) {
+    return c === 'high'   ? `<span class="rec-high">Recommended for Renewal</span>` :
+           c === 'medium' ? `<span class="rec-medium">Conditional Review</span>` :
+                            `<span class="rec-low">Non-Renewal Advised</span>`;
+  }
+
+  // ── Phase 9 — dashboard summary (graceful skip if not yet deployed) ──────────
+
   async function loadDashboard() {
     try {
       const res = await api.get('/dashboard/summary');
-      const d = res.data;
-
-      document.getElementById('statOccupancy').textContent = d.occupancy_rate + '%';
-      document.getElementById('statOccupancySub').textContent = d.occupied_units + '/' + d.total_units + ' units';
-      document.getElementById('statRent').textContent = '\u20B1' + Number(d.rent_collected).toLocaleString();
-      document.getElementById('statRentSub').textContent = d.paid_count + '/' + d.total_tenants + ' paid';
-      document.getElementById('statOverdue').textContent = d.overdue_count;
-      document.getElementById('statAvgScore').textContent = d.avg_score ?? '\u2014';
-      document.getElementById('statTickets').textContent = d.open_tickets;
-
-      document.getElementById('countHigh').textContent = d.score_high || 0;
-      document.getElementById('countMed').textContent = d.score_med || 0;
-      document.getElementById('countLow').textContent = d.score_low || 0;
-      document.getElementById('highRiskCount').textContent = d.score_low || 0;
+      const d   = res.data;
+      document.getElementById('statOccupancy').textContent   = (d.occupancy_rate ?? '—') + (d.occupancy_rate != null ? '%' : '');
+      document.getElementById('statOccupancySub').textContent = d.occupied_units != null ? d.occupied_units + '/' + d.total_units + ' units' : '';
+      document.getElementById('statRent').textContent        = d.rent_collected != null ? '₱' + Number(d.rent_collected).toLocaleString() : '—';
+      document.getElementById('statRentSub').textContent     = d.paid_count != null ? d.paid_count + '/' + d.total_tenants + ' paid' : '';
+      document.getElementById('statOverdue').textContent     = d.overdue_count ?? '—';
+      document.getElementById('statAvgScore').textContent    = d.avg_score ?? '—';
+      document.getElementById('statAvgSub').textContent      = d.avg_score != null ? (d.avg_score >= 80 ? 'High avg' : d.avg_score >= 60 ? 'Medium avg' : 'Low avg') : '';
+      document.getElementById('statTickets').textContent     = d.open_tickets ?? '—';
     } catch {
-      // API not yet implemented — uses static placeholders
+      // Phase 9 not yet active — clear loading state on sub-labels
+      document.getElementById('statOccupancySub').textContent = 'Phase 9 pending';
+      document.getElementById('statRentSub').textContent      = 'Phase 9 pending';
+      document.getElementById('statAvgSub').textContent       = '';
     }
   }
 
+  // ── Phase 6 — analytics data ─────────────────────────────────────────────────
+
+  async function loadAnalytics() {
+    try {
+      const res  = await api.get('/analytics/dashboard');
+      const data = res.data;
+
+      renderScoreDistribution(data.score_distribution || []);
+      renderPaymentBehaviorChart(data.payment_behavior || []);
+      renderContinuityChart(data.tenants || []);
+      renderScoreGrid(data.tenants || []);
+
+      // Update avg score stat if Phase 9 hasn't filled it yet and we have data
+      const tenants = data.tenants || [];
+      if (tenants.length) {
+        const avg = tenants.reduce((s, t) => s + Number(t.composite_score), 0) / tenants.length;
+        const el = document.getElementById('statAvgScore');
+        if (el.textContent === '—') {
+          el.textContent = avg.toFixed(0);
+          document.getElementById('statAvgSub').textContent =
+            avg >= 80 ? 'High avg' : avg >= 60 ? 'Medium avg' : 'Low avg';
+        }
+      }
+
+    } catch (err) {
+      document.getElementById('scoreGrid').innerHTML =
+        `<tr><td colspan="8" class="text-center text-danger small py-3">${err.message || 'Failed to load analytics.'}</td></tr>`;
+    }
+  }
+
+  function renderScoreDistribution(dist) {
+    let high = 0, med = 0, low = 0;
+    for (const row of dist) {
+      if (row.score_classification === 'high')   high = Number(row.count);
+      if (row.score_classification === 'medium') med  = Number(row.count);
+      if (row.score_classification === 'low')    low  = Number(row.count);
+    }
+    document.getElementById('countHigh').textContent    = high;
+    document.getElementById('countMed').textContent     = med;
+    document.getElementById('countLow').textContent     = low;
+    document.getElementById('highRiskCount').textContent = low;
+  }
+
+  function renderPaymentBehaviorChart(behavior) {
+    const labels     = behavior.map(b => b.billing_month);
+    const onTimeData = behavior.map(b => Number(b.on_time));
+    const lateData   = behavior.map(b => Number(b.late));
+    const totalAll   = behavior.reduce((s, b) => s + Number(b.total), 0);
+    const onTimeAll  = behavior.reduce((s, b) => s + Number(b.on_time), 0);
+    const pct        = totalAll > 0 ? Math.round((onTimeAll / totalAll) * 100) : 0;
+
+    document.getElementById('payBehaviorFooter').textContent =
+      behavior.length ? `Overall on-time rate: ${pct}% across ${totalAll} verified payment(s)` : 'No verified payments yet.';
+
+    if (payBehaviorChartInstance) payBehaviorChartInstance.destroy();
+    const ctx = document.getElementById('payBehaviorChart').getContext('2d');
+    payBehaviorChartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'On-time', data: onTimeData, backgroundColor: '#27AE60', borderRadius: 4, maxBarThickness: 40 },
+          { label: 'Late',    data: lateData,   backgroundColor: '#E74C3C', borderRadius: 4, maxBarThickness: 40 },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { font: { size: 11 }, boxWidth: 12 } } },
+        scales: {
+          y: { beginAtZero: true, ticks: { font: { size: 10 }, stepSize: 1 }, grid: { color: '#f0f0f0' } },
+          x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+        },
+      },
+    });
+  }
+
+  function renderContinuityChart(tenants) {
+    if (!tenants.length) return;
+    const labels = tenants.map(t => t.full_name.split(' ')[0]);
+    const data   = tenants.map(t => t.tenancy_duration_months);
+    const colors = tenants.map(t =>
+      t.score_classification === 'high'   ? '#27AE60' :
+      t.score_classification === 'medium' ? '#D97706' : '#E74C3C'
+    );
+
+    if (continuityChartInstance) continuityChartInstance.destroy();
+    const ctx = document.getElementById('continuityChart').getContext('2d');
+    continuityChartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Months', data, backgroundColor: colors, borderRadius: 4, maxBarThickness: 36,
+        }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ctx.parsed.y + ' months' } },
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            suggestedMax: 24,
+            ticks: { callback: v => v + 'mo', font: { size: 10 } },
+            grid: { color: '#f0f0f0' },
+          },
+          x: { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 45 } },
+        },
+      },
+      plugins: [{
+        afterDatasetsDraw(chart) {
+          const { ctx, data, scales: { x, y } } = chart;
+          ctx.save();
+          data.datasets[0].data.forEach((val, i) => {
+            ctx.fillStyle = '#6c757d'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(val + 'mo', x.getPixelForValue(i), y.getPixelForValue(val) - 5);
+          });
+          ctx.restore();
+        },
+      }],
+    });
+  }
+
+  function renderScoreGrid(tenants) {
+    const tbody = document.getElementById('scoreGrid');
+    if (!tenants.length) {
+      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4 small">
+        No scored tenants yet. Scores are computed automatically when payments are verified.
+      </td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = tenants.map(t => `
+      <tr>
+        <td class="fw-semibold small">${t.full_name}</td>
+        <td class="small text-muted">${t.unit_name}<br><span style="font-size:0.7rem">${t.property_name}</span></td>
+        <td class="fw-bold small" style="color:${t.score_classification==='high'?'#27AE60':t.score_classification==='medium'?'#D97706':'#E74C3C'}">
+          ${Number(t.composite_score).toFixed(1)}
+        </td>
+        <td>${classBadge(t.score_classification)}</td>
+        <td class="small">${Number(t.payment_rate).toFixed(1)}%</td>
+        <td class="small">${t.tenancy_duration_months} mo</td>
+        <td class="small">${recLabel(t.score_classification)}</td>
+        <td>
+          <a href="tenant-analytics.html?id=${t.user_id}" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.72rem">
+            Profile
+          </a>
+        </td>
+      </tr>`).join('');
+  }
+
+  // Recalculate All button
+  document.getElementById('recalcAllBtn').addEventListener('click', async function () {
+    const btn  = this;
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Recalculating…';
+    try {
+      const res = await api.post('/analytics/recalculate-all');
+      alert(res.message || 'Scores recalculated.');
+      loadAnalytics();
+    } catch (err) {
+      alert(err.message || 'Recalculation failed.');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  });
+
+  // Run both in parallel
   loadDashboard();
+  loadAnalytics();
 </script>
 </body>
 </html>

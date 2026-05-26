@@ -5,18 +5,18 @@
 const MANAGER_NAV = [
   { href: '/manager/dashboard.html',           icon: 'bi-speedometer2',        label: 'Dashboard' },
   { href: '/manager/properties.html',          icon: 'bi-building',            label: 'Properties & Units' },
-  { href: '/manager/tenants.html',             icon: 'bi-people',              label: 'Tenants' },
   { href: '/manager/applications.html',        icon: 'bi-file-earmark-person', label: 'Applications' },
-  { href: '/manager/analytics-dashboard.html', icon: 'bi-bar-chart-line',      label: 'Analytics Dashboard' },
+  { href: '/manager/tenants.html',             icon: 'bi-people',              label: 'Tenants' },
   { href: '/manager/leases.html',              icon: 'bi-file-text',           label: 'Leases' },
   { href: '/manager/payments.html',            icon: 'bi-cash-stack',          label: 'Payments' },
   { href: '/manager/maintenance.html',         icon: 'bi-tools',               label: 'Maintenance' },
+  { href: '/manager/analytics-dashboard.html', icon: 'bi-bar-chart-line',      label: 'Analytics' },
 ];
 
 function _buildSidebar() {
   const cur = window.location.pathname.split('/').pop();
   const links = MANAGER_NAV.map(({ href, icon, label }) =>
-    `<a href="${href}" class="nav-link ${href.endsWith(cur) ? 'active' : ''}">
+    `<a href="${href}" class="nav-link ${href.split('/').pop() === cur ? 'active' : ''}">
        <i class="bi ${icon}"></i> ${label}
      </a>`
   ).join('');

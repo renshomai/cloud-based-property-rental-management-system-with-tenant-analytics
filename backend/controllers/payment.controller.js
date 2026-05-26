@@ -5,6 +5,7 @@ const Lease           = require('../models/Lease.model');
 const { bucket }      = require('../config/gcs');
 const db              = require('../config/db');
 const mailer          = require('../utils/mailer');
+const { recalculateTenantScore } = require('../utils/analyticsEngine');
 
 
 const uploadProof = multer({
@@ -292,6 +293,10 @@ async function recordPayment(req, res) {
     // Mark invoice as paid
     await Payment.updateInvoiceStatus(invoice_id, 'paid');
 
+    // Recalculate analytics score (non-fatal)
+    recalculateTenantScore(invoice.lease_tenant_id, invoice.lease_id)
+      .catch(e => console.error('Score recalculation failed:', e.message));
+
     // Escalation check (non-fatal)
     try {
       const consecutive = await Payment.countConsecutiveLate(invoice.lease_tenant_id, invoice.lease_id);
@@ -330,6 +335,10 @@ async function verifyPayment(req, res) {
 
     await Payment.verify(req.params.id, req.user.user_id);
     await Payment.updateInvoiceStatus(payment.invoice_id, 'paid');
+
+    // Recalculate analytics score (non-fatal)
+    recalculateTenantScore(payment.tenant_id, payment.lease_id)
+      .catch(e => console.error('Score recalculation failed:', e.message));
 
     // Send confirmation email (non-fatal)
     mailer.sendPaymentVerified({
