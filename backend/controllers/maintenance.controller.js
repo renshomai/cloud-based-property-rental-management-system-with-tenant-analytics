@@ -1,0 +1,185 @@
+const { v4: uuidv4 } = require('uuid');
+const db             = require('../config/db');
+const Maintenance    = require('../models/Maintenance.model');
+const { bucket }     = require('../config/gcs');
+
+async function _uploadPhoto(file, request_id) {
+  const gcsPath = `maintenance/${request_id}/${Date.now()}_${file.originalname}`;
+  const gcsFile = bucket.file(gcsPath);
+  await gcsFile.save(file.buffer, { metadata: { contentType: file.mimetype }, resumable: false });
+  return `gs://${bucket.name}/${gcsPath}`;
+}
+
+// POST /api/v1/maintenance  (tenant)
+async function submitRequest(req, res) {
+  try {
+    const tenant_id = req.user.user_id;
+    const { description, urgency_level } = req.body;
+
+    if (!description || !urgency_level) {
+      return res.status(400).json({ success: false, message: 'Description and urgency level are required.' });
+    }
+    if (!['low', 'medium', 'high'].includes(urgency_level)) {
+      return res.status(400).json({ success: false, message: 'Invalid urgency level.' });
+    }
+
+    const [leases] = await db.execute(
+      `SELECT unit_id FROM LEASES WHERE tenant_id = ? AND status = 'active' LIMIT 1`,
+      [tenant_id]
+    );
+    if (!leases.length) {
+      return res.status(400).json({ success: false, message: 'No active lease found. You must have an active lease to file a maintenance request.' });
+    }
+
+    const request_id = uuidv4();
+    const photo_url  = req.file ? await _uploadPhoto(req.file, request_id) : null;
+
+    await Maintenance.create({
+      request_id,
+      unit_id: leases[0].unit_id,
+      tenant_id,
+      reported_by: tenant_id,
+      description,
+      urgency_level,
+      photo_url,
+    });
+
+    res.status(201).json({ success: true, data: { request_id }, message: 'Maintenance request submitted.' });
+  } catch (err) {
+    console.error('submitRequest:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
+// POST /api/v1/maintenance/log  (manager — on behalf of tenant)
+async function logRequest(req, res) {
+  try {
+    const manager_id = req.user.user_id;
+    const { tenant_id, unit_id, description, urgency_level } = req.body;
+
+    if (!tenant_id || !unit_id || !description || !urgency_level) {
+      return res.status(400).json({ success: false, message: 'tenant_id, unit_id, description, and urgency_level are required.' });
+    }
+    if (!['low', 'medium', 'high'].includes(urgency_level)) {
+      return res.status(400).json({ success: false, message: 'Invalid urgency level.' });
+    }
+
+    const [tenants] = await db.execute(
+      `SELECT user_id FROM USERS WHERE user_id = ? AND role = 'tenant'`,
+      [tenant_id]
+    );
+    if (!tenants.length) {
+      return res.status(404).json({ success: false, message: 'Tenant not found.' });
+    }
+
+    const request_id = uuidv4();
+    const photo_url  = req.file ? await _uploadPhoto(req.file, request_id) : null;
+
+    await Maintenance.create({ request_id, unit_id, tenant_id, reported_by: manager_id, description, urgency_level, photo_url });
+
+    res.status(201).json({ success: true, data: { request_id }, message: 'Maintenance request logged.' });
+  } catch (err) {
+    console.error('logRequest:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
+// GET /api/v1/maintenance  (manager)
+async function listRequests(req, res) {
+  try {
+    const { status, urgency } = req.query;
+    const requests = await Maintenance.findAll({ status, urgency });
+    res.json({ success: true, data: requests });
+  } catch (err) {
+    console.error('listRequests:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
+// GET /api/v1/maintenance/my  (tenant)
+async function myRequests(req, res) {
+  try {
+    const requests = await Maintenance.findByTenant(req.user.user_id);
+    res.json({ success: true, data: requests });
+  } catch (err) {
+    console.error('myRequests:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
+// GET /api/v1/maintenance/stats  (manager)
+async function getStats(req, res) {
+  try {
+    const [stats, recent] = await Promise.all([Maintenance.getStats(), Maintenance.getRecent(5)]);
+    res.json({ success: true, data: { stats, recent } });
+  } catch (err) {
+    console.error('getStats:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
+// PATCH /api/v1/maintenance/:id  (manager)
+async function updateRequest(req, res) {
+  try {
+    const { id } = req.params;
+    const { assigned_to_name, status, resolution_notes } = req.body;
+
+    const existing = await Maintenance.findById(id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Request not found.' });
+    }
+    if (existing.status === 'resolved') {
+      return res.status(400).json({ success: false, message: 'Cannot update a resolved request.' });
+    }
+    if (status && !['pending', 'in_progress', 'resolved'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid status.' });
+    }
+
+    await Maintenance.update(id, { assigned_to_name, status, resolution_notes });
+    res.json({ success: true, message: 'Request updated.' });
+  } catch (err) {
+    console.error('updateRequest:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
+// GET /api/v1/maintenance/:id  (authenticated)
+async function getRequest(req, res) {
+  try {
+    const request = await Maintenance.findById(req.params.id);
+    if (!request) {
+      return res.status(404).json({ success: false, message: 'Request not found.' });
+    }
+    if (req.user.role === 'tenant' && request.tenant_id !== req.user.user_id) {
+      return res.status(403).json({ success: false, message: 'Access denied.' });
+    }
+    res.json({ success: true, data: request });
+  } catch (err) {
+    console.error('getRequest:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
+// GET /api/v1/maintenance/:id/photo  (authenticated)
+async function viewPhoto(req, res) {
+  try {
+    const request = await Maintenance.findById(req.params.id);
+    if (!request) return res.status(404).json({ success: false, message: 'Request not found.' });
+    if (req.user.role === 'tenant' && request.tenant_id !== req.user.user_id) {
+      return res.status(403).json({ success: false, message: 'Access denied.' });
+    }
+    if (!request.photo_url) return res.status(404).json({ success: false, message: 'No photo attached.' });
+
+    const gcsPath = request.photo_url.replace(`gs://${bucket.name}/`, '');
+    const file    = bucket.file(gcsPath);
+    const [meta]  = await file.getMetadata();
+    res.setHeader('Content-Type', meta.contentType);
+    res.setHeader('Content-Disposition', 'inline');
+    file.createReadStream().pipe(res);
+  } catch (err) {
+    console.error('viewPhoto:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
+module.exports = { submitRequest, logRequest, listRequests, myRequests, getStats, updateRequest, getRequest, viewPhoto };

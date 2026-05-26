@@ -23,7 +23,7 @@ app.use('/api/v1/payments',     require('./routes/payment.routes'));
 // Phase 6:
 app.use('/api/v1/analytics',    require('./routes/analytics.routes'));
 // Phase 7:
-// app.use('/api/v1/maintenance',  require('./routes/maintenance.routes'));
+app.use('/api/v1/maintenance',  require('./routes/maintenance.routes'));
 // Phase 8:
 // app.use('/api/v1/notifications',require('./routes/notification.routes'));
 // Phase 9:

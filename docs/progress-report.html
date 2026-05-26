@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PropRMS — Project Progress Report (May 26, 2026) — Phase 6 Complete</title>
+<title>PropRMS — Project Progress Report (May 26, 2026) — Phase 7 Complete</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; color: #1a1a1a; font-size: 0.93rem; line-height: 1.6; }
   h1 { font-size: 2rem; font-weight: 800; color: #1b5e3b; margin-bottom: 0.2rem; }
@@ -61,15 +61,202 @@
 </div>
 
 <div class="status-box">
-  <div class="headline">Overall Status: Phases 1–6 Complete (Backend + Frontend) · Phase 7 Up Next</div>
-  <p>The DSS analytics engine is now fully operational. Composite scores are auto-computed on every
-  verified payment using the formula <code>Score = (payment_rate × 0.60) + (min(months/24,1) × 100 × 0.40)</code>.
-  Scores are stored in TENANT_ANALYTICS and displayed on two manager-only screens: the per-tenant
-  analytics profile (Fig 13 — half-doughnut gauge, formula box, recommendation banner) and the analytics
-  dashboard (Fig 14 — payment behavior chart, score distribution, tenant continuity chart, composite
-  score grid). A "Recalculate All Scores" button backfills scores for tenants with existing verified
-  payments. Phase 7 (Maintenance Requests) is the next priority.</p>
+  <div class="headline">Overall Status: Phases 1–7 Complete (Backend + Frontend) · Phase 8 Up Next</div>
+  <p>The full operational core is now live end-to-end: auth, properties/units, applications, leases,
+  payments, DSS analytics, and maintenance requests are all wired and tested. Tenants can file
+  maintenance requests with optional photo uploads; managers assign personnel, update status, and resolve
+  tickets with resolution time auto-computed in days. The analytics dashboard now includes a real
+  Maintenance Resolution section (contextual data, not in the composite score formula). The tenant
+  dashboard was also refined: three-card top row (Unit · Maintenance · Payment), scrollable activity
+  feed, and a corrected Unpaid Invoices quick stat. Phase 8 (Notifications) is the next priority.</p>
 </div>
+
+<!-- ─── PHASE 7 COMPLETE ───────────────────────────────────────────────── -->
+<h2>✅ Phase 7 — Maintenance Requests (Complete)</h2>
+<p>Full maintenance request lifecycle implemented and tested. Tenants submit requests with description,
+urgency level, and optional photo upload to GCS. Managers view all tickets with urgency/status filters,
+assign personnel by name, update status, and resolve with notes. Resolution time is auto-computed from
+<code>filed_at</code> to <code>resolved_at</code> in days. Managers can also log requests on behalf of
+tenants (offline/verbal reports). Maintenance data feeds the Analytics Dashboard maintenance resolution
+section as contextual context only — it does <strong>not</strong> affect the composite score formula.
+The tenant dashboard was also refined during this phase.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/models/Maintenance.model.js</code></td>
+    <td>
+      Six query helpers:<br>
+      <code>create()</code> — inserts new request with <code>status='pending'</code> and <code>filed_at=NOW()</code>.<br>
+      <code>findAll({ status, urgency })</code> — manager list with JOINs to USERS×2, UNITS, PROPERTIES;
+      ordered by <code>FIELD(status,'pending','in_progress','resolved')</code> then urgency then date.<br>
+      <code>findByTenant(tenant_id)</code> — own tickets newest first.<br>
+      <code>findById(request_id)</code> — single record with all JOINs.<br>
+      <code>update(request_id, { assigned_to_name, status, resolution_notes })</code> — dynamic SET builder;
+      auto-appends <code>resolved_at = NOW()</code> and <code>resolution_time_days = DATEDIFF(NOW(), filed_at)</code> when status = 'resolved'.<br>
+      <code>getStats()</code> — aggregate counts (total, pending, in_progress, resolved, avg_resolution_days).<br>
+      <code>getRecent(limit)</code> — last N tickets; uses <code>LIMIT ${parseInt(limit, 10)}</code>
+      (not <code>LIMIT ?</code>) due to TiDB prepared statement incompatibility.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/maintenance.controller.js</code></td>
+    <td>
+      Eight handlers:<br>
+      <code>submitRequest</code> — tenant; fetches active lease to get <code>unit_id</code>;
+      <code>reported_by = tenant_id</code>; optional photo upload to GCS path
+      <code>maintenance/{request_id}/{timestamp}_{filename}</code>.<br>
+      <code>logRequest</code> — manager; validates tenant exists by role; <code>reported_by = manager_id</code>.<br>
+      <code>listRequests</code> — manager; passes <code>status</code> + <code>urgency</code> query params to model.<br>
+      <code>myRequests</code> — tenant; returns own tickets via <code>findByTenant</code>.<br>
+      <code>getStats</code> — manager; parallel-fetches <code>getStats()</code> + <code>getRecent(5)</code>.<br>
+      <code>updateRequest</code> — manager; blocks update if already resolved; validates status enum.<br>
+      <code>getRequest</code> — authenticated; tenant blocked (403) from viewing other tenants' records.<br>
+      <code>viewPhoto</code> — authenticated; strips <code>gs://bucket/</code> prefix, streams GCS file inline.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/maintenance.routes.js</code></td>
+    <td>
+      Named routes declared before <code>/:id</code> to avoid Express param-collision:<br>
+      <code>GET /my</code> tenant · <code>GET /stats</code> manager · <code>POST /log</code> manager (multer) ·
+      <code>POST /</code> tenant (multer) · <code>GET /</code> manager ·
+      <code>PATCH /:id</code> manager · <code>GET /:id/photo</code> auth · <code>GET /:id</code> auth
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/server.js</code></td>
+    <td>Uncommented <code>app.use('/api/v1/maintenance', require('./routes/maintenance.routes'))</code>.</td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/manager/maintenance.html</code></td>
+    <td>
+      <strong>Stats row</strong> — Total, Pending, In Progress, Resolved from <code>GET /maintenance/stats</code>.<br>
+      <strong>Filter tabs + urgency dropdown</strong> — client-side status filter + urgency query param passed to API.<br>
+      <strong>Ticket table</strong> — Ref (MR-YYYY-NNN from <code>filed_at</code> year + index), Tenant, Unit,
+      Issue (truncated), Urgency pill, Status pill, Filed date, Assigned To, Resolution days. Entire row clickable.<br>
+      <strong>View/Update modal</strong> — full ticket details, blob-URL photo viewer, update form
+      (assigned_to_name + status select + resolution notes). Resolve warning alert shown when status → resolved.
+      Form hidden and Save button hidden for resolved tickets.<br>
+      <strong>Log Request modal</strong> — loads active leases (<code>GET /leases?status=active</code>),
+      tenant+unit selected together, FormData POST to <code>/maintenance/log</code>.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/tenant/maintenance.html</code></td>
+    <td>
+      Correct tenant layout: <code>&lt;nav id="tenantNav"&gt;</code> + <code>&lt;main class="container py-4"&gt;</code>.<br>
+      Filter tabs (All / Pending / In Progress / Resolved) — client-side filter on <code>allTickets</code> array.<br>
+      Ticket cards with color-coded left border (yellow=pending, blue=in_progress, green=resolved).<br>
+      Shows "Logged by manager" badge when <code>reported_by_name ≠ current user</code>.<br>
+      Shows resolution notes + resolution time for resolved tickets. Shows assigned staff for in-progress.<br>
+      <strong>New Request modal</strong> — description, urgency select, optional photo file input;
+      FormData POST to <code>POST /maintenance</code>.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/analytics-dashboard.html</code></td>
+    <td>
+      Added <code>loadMaintenance()</code> function: fetches <code>GET /maintenance/stats</code>,
+      populates Open/Resolved/Avg Days header stats, renders recent tickets table in the Maintenance
+      Resolution card body. Also sets <code>statTickets</code> (Open Tickets stat card) —
+      Phase 9 will take this over when built. Called in parallel with <code>loadDashboard()</code>
+      and <code>loadAnalytics()</code>.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/tenant/dashboard.html</code></td>
+    <td>
+      Multiple refinements during Phase 7:<br>
+      <strong>Top row reordered</strong> — Unit (left) · Maintenance (middle) · Payment (right) — 3× <code>col-md-4</code>.<br>
+      <strong>Maintenance card</strong> — open ticket count (<code>openTicketsBig</code>), last filed date,
+      "File Maintenance Request" button → <code>maintenance.html</code>.<br>
+      <strong>Open tickets wired</strong> — <code>GET /maintenance/my</code> added to <code>Promise.all</code>;
+      open count = tickets where status ≠ resolved.<br>
+      <strong>Activity feed</strong> — merges up to 3 invoices + 3 maintenance tickets, sorts by date desc,
+      shows top 5. Scrollable at <code>max-height: 260px</code>.<br>
+      <strong>Quick stats row</strong> — reduced from 4 to 3 cards: Payments Made · Months Rented ·
+      Unpaid Invoices (pending + overdue count, text-danger). "Open Tickets" removed (duplicate of maintenance card).
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Bugs Found and Fixed</h3>
+<div class="bug-box">
+  <div class="bug-title">getRecent(): LIMIT ? fails on TiDB with prepared statements</div>
+  <p><code>getRecent(limit)</code> originally used <code>LIMIT ?</code> with a parameterized value.
+  MySQL2 sends <code>?</code> parameters as strings; TiDB rejects strings for LIMIT with a syntax error.
+  Fixed by switching to <code>LIMIT ${parseInt(limit, 10)}</code> with an empty params array <code>[]</code>.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">tenant/maintenance.html: Wrong layout structure (manager layout used)</div>
+  <p>The page was initially built with the manager layout (<code>&lt;div id="wrapper"&gt;</code> +
+  <code>page-content</code> CSS class). This caused the page header card to disappear because
+  <code>page-content</code> has padding accounting for a sidebar that doesn't exist on tenant pages.
+  Fixed by rewriting the body to use the correct tenant layout:
+  <code>&lt;nav id="tenantNav"&gt;</code> + <code>&lt;main class="container py-4"&gt;</code>.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Tenant dashboard: Open Tickets stat not reading from maintenance API</div>
+  <p>The <code>openTickets</code> element showed <code>—</code> because <code>loadDashboard()</code>
+  only fetched applications and leases. Fixed by adding <code>api.get('/maintenance/my')</code>
+  to the <code>Promise.all</code> with a <code>.catch(() =&gt; ({ data: [] }))</code> fallback,
+  then computing open count as <code>tickets.filter(t =&gt; t.status !== 'resolved').length</code>.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Manager maintenance: Save button stuck in loading state after successful update</div>
+  <p>On the success path, the button was set to <code>disabled=true</code> with a spinner innerHTML,
+  then the modal was hidden — but the button was never restored. Only the <code>catch</code> block
+  restored it. Next time the modal opened, the same DOM element still showed the spinner.
+  Fixed by adding <code>this.disabled = false; this.innerHTML = orig;</code> before
+  <code>updateModal.hide()</code> on the success path.</p>
+</div>
+
+<h3>Design Decisions</h3>
+<table>
+  <tr><th>Decision</th><th>Rationale</th></tr>
+  <tr>
+    <td><code>assigned_to_name</code> stored as free-text VARCHAR(100), not FK to USERS</td>
+    <td>Maintenance staff (plumbers, electricians, handymen) are not system users — they have no
+    login accounts. The schema has an <code>assigned_to VARCHAR(36)</code> FK column but it was
+    designed for a user reference that was never implemented. A separate <code>assigned_to_name</code>
+    text column is the practical solution. TiDB does not enforce FK constraints strictly.</td>
+  </tr>
+  <tr>
+    <td>Maintenance is contextual data — not in composite score formula</td>
+    <td>Per thesis specification and CLAUDE.md: maintenance request frequency is a standalone contextual
+    indicator reviewed during lease assessment. It does not feed the DSS formula
+    (<code>Score = payment_rate × 0.60 + duration × 0.40</code>). This is enforced by design —
+    the analytics engine only reads PAYMENTS and LEASES tables.</td>
+  </tr>
+  <tr>
+    <td>Named routes before <code>/:id</code> in maintenance.routes.js</td>
+    <td>Express matches routes in declaration order. <code>GET /my</code> declared after
+    <code>GET /:id</code> would match with <code>id='my'</code> instead of the intended handler.
+    All literal paths (<code>/my</code>, <code>/stats</code>, <code>/log</code>) are registered first.</td>
+  </tr>
+  <tr>
+    <td><code>statTickets</code> written by <code>loadMaintenance()</code> (temporary)</td>
+    <td>The "Open Tickets" stat card on the analytics dashboard is currently populated by
+    <code>loadMaintenance()</code> since Phase 9 (<code>GET /dashboard/summary</code>) is not yet built.
+    When Phase 9 is implemented, remove the <code>statTickets</code> write from
+    <code>loadMaintenance()</code> so Phase 9 owns it exclusively.</td>
+  </tr>
+</table>
 
 <!-- ─── PHASE 6 COMPLETE ───────────────────────────────────────────────── -->
 <h2>✅ Phase 6 — Analytics Engine / DSS (Complete)</h2>
@@ -815,7 +1002,7 @@ application review, and status visibility are all wired to real API endpoints.</
   <tr><th>Branch</th><th>State</th><th>Note</th></tr>
   <tr>
     <td><code>rence</code> (active)</td>
-    <td>Phases 1–6 complete — backend + frontend fully wired</td>
+    <td>Phases 1–7 complete — backend + frontend fully wired</td>
     <td>All active development is here</td>
   </tr>
   <tr>
@@ -839,32 +1026,23 @@ application review, and status visibility are all wired to real API endpoints.</
 <h2>📋 Recommended Next Steps</h2>
 
 <div class="next-box">
-  <div class="next-title">1. Phase 7 — Maintenance Requests (Next Priority)</div>
-  <p>Tenant files request (description + urgency + optional GCS photo upload). Manager assigns
-  personnel, updates status (pending → in_progress → resolved). Resolution time auto-computed
-  from <code>filed_at</code> to <code>resolved_at</code> in days. Manager can log on behalf of
-  tenant (offline/verbal reports). Data feeds Analytics Dashboard as contextual data only —
-  does <strong>not</strong> affect composite score formula.<br><br>
-  Files to build: <code>backend/routes/maintenance.routes.js</code>,
-  <code>backend/controllers/maintenance.controller.js</code>,
-  <code>backend/models/Maintenance.model.js</code>. Uncomment Phase 7 route in
-  <code>backend/server.js</code>. Wire up <code>frontend/manager/maintenance.html</code> (Fig 17)
-  and <code>frontend/tenant/maintenance.html</code> (Fig 22).</p>
+  <div class="next-title">1. Phase 8 — Notifications (Next Priority)</div>
+  <p>Firebase Realtime DB writes for in-app notifications (payment status, maintenance updates, lease alerts).
+  Cloud Pub/Sub subscriber service listens for events and dispatches via Firebase and/or MailerSend.
+  Includes manager notification when tenant signs lease (currently missing — Documenso webhook saves the
+  signed PDF but does not send a manager alert). 60-day lease expiry warning via Cloud Scheduler.<br><br>
+  Files to build: <code>backend/routes/notification.routes.js</code>,
+  <code>backend/controllers/notification.controller.js</code>. Uncomment Phase 8 route in
+  <code>backend/server.js</code>. Wire up notification bell in manager sidebar and tenant navbar.</p>
 </div>
 
 <div class="next-box">
-  <div class="next-title">2. Phase 8 — Notifications</div>
-  <p>Firebase Realtime DB writes for in-app notifications (payment status, maintenance updates,
-  lease alerts). Cloud Pub/Sub subscriber service listens for events and dispatches via Firebase
-  and/or MailerSend. Includes manager notification when tenant signs lease (currently missing).
-  60-day lease expiry warning via Cloud Scheduler.</p>
-</div>
-
-<div class="next-box">
-  <div class="next-title">3. Phase 9 — Manager Dashboard Aggregations</div>
+  <div class="next-title">2. Phase 9 — Manager Dashboard Aggregations</div>
   <p>Aggregation endpoints for Manager Dashboard (Fig 10): occupancy rate, rent collected this month,
   overdue count, average composite score, open maintenance tickets, score distribution chart.
-  Also fills the "Phase 9 pending" stat cards in <code>analytics-dashboard.html</code>.</p>
+  Also fills the "Phase 9 pending" stat cards in <code>analytics-dashboard.html</code>
+  (Occupancy, Collected, Overdue), and removes the temporary <code>statTickets</code> write from
+  <code>loadMaintenance()</code> in favour of Phase 9's authoritative value.</p>
 </div>
 
 <!-- ─── REMAINING BACKEND PHASES ──────────────────────────────────────── -->
@@ -906,12 +1084,12 @@ application review, and status visibility are all wired to real API endpoints.</
   <tr>
     <td>7</td><td>Maintenance</td>
     <td>File/assign/resolve, GCS photo upload, resolution time tracking; feeds analytics dashboard as contextual data only</td>
-    <td><span class="badge badge-next">Up Next</span></td>
+    <td><span class="badge badge-done">Complete</span></td>
   </tr>
   <tr>
     <td>8</td><td>Notifications</td>
     <td>Firebase Realtime writes, MailerSend emails (including manager notification when tenant signs), Cloud Pub/Sub dispatcher</td>
-    <td><span class="badge badge-todo">Pending</span></td>
+    <td><span class="badge badge-next">Up Next</span></td>
   </tr>
   <tr>
     <td>9</td><td>Dashboard</td>

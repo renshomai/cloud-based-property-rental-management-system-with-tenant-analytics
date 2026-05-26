@@ -28,9 +28,9 @@
   <!-- Tenant Dashboard — Fig 18 (shown when active lease exists) -->
   <div id="dashContent" class="d-none">
 
-    <!-- Unit + Payment summary -->
+    <!-- Unit + Payment + Maintenance summary -->
     <div class="row g-3 mb-4">
-      <div class="col-md-6">
+      <div class="col-md-4">
         <div class="card border-0 shadow-sm h-100">
           <div class="card-body">
             <div class="d-flex align-items-center gap-3 mb-3">
@@ -54,7 +54,30 @@
         </div>
       </div>
 
-      <div class="col-md-6">
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                <i class="bi bi-tools"></i>
+              </div>
+              <div>
+                <div class="fw-bold fs-5" id="openTicketsBig">—</div>
+                <small class="text-muted">Open maintenance tickets</small>
+              </div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="small text-muted">Last filed</span>
+              <span class="fw-medium small" id="lastTicketDate">—</span>
+            </div>
+            <a href="maintenance.html" class="btn btn-outline-warning btn-sm mt-3 w-100">
+              <i class="bi bi-plus-lg me-1"></i>File Maintenance Request
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
         <div class="card border-0 shadow-sm h-100">
           <div class="card-body">
             <div class="d-flex align-items-center gap-3 mb-3">
@@ -80,28 +103,22 @@
 
     <!-- Quick stats -->
     <div class="row g-3 mb-4">
-      <div class="col-6 col-md-3">
-        <div class="card border-0 shadow-sm text-center py-3">
-          <div class="fw-bold fs-4 text-info" id="openTickets">—</div>
-          <small class="text-muted">Open Tickets</small>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
+      <div class="col-6 col-md-4">
         <div class="card border-0 shadow-sm text-center py-3">
           <div class="fw-bold fs-4 text-success" id="paidCount">—</div>
           <small class="text-muted">Payments Made</small>
         </div>
       </div>
-      <div class="col-6 col-md-3">
+      <div class="col-6 col-md-4">
         <div class="card border-0 shadow-sm text-center py-3">
           <div class="fw-bold fs-4 text-primary" id="leaseMonths">—</div>
           <small class="text-muted">Months Rented</small>
         </div>
       </div>
-      <div class="col-6 col-md-3">
+      <div class="col-6 col-md-4">
         <div class="card border-0 shadow-sm text-center py-3">
-          <div class="fw-bold fs-4 text-secondary" id="pendingDocs">—</div>
-          <small class="text-muted">Pending Actions</small>
+          <div class="fw-bold fs-4 text-danger" id="unpaidInvoices">—</div>
+          <small class="text-muted">Unpaid Invoices</small>
         </div>
       </div>
     </div>
@@ -109,7 +126,8 @@
     <!-- Recent Activity -->
     <div class="card border-0 shadow-sm">
       <div class="card-header bg-white fw-semibold small">Recent Activity</div>
-      <div class="list-group list-group-flush small" id="activityFeed">
+      <div class="list-group list-group-flush small" id="activityFeed"
+           style="max-height:260px; overflow-y:auto;">
         <div class="list-group-item text-center text-muted py-3">
           <div class="spinner-border spinner-border-sm me-2"></div>Loading…
         </div>
@@ -191,7 +209,7 @@
     return new Date(d).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
   }
 
-  function populateActiveLease(lease) {
+  function populateActiveLease(lease, tickets = []) {
     const invoices    = lease.invoices || [];
     const days        = parseInt(lease.days_remaining ?? 0, 10);
     const start       = new Date(lease.start_date);
@@ -217,22 +235,47 @@
       document.getElementById('nextPayDue').textContent   = '—';
     }
 
-    document.getElementById('openTickets').textContent  = '—';  // Phase 7
-    document.getElementById('paidCount').textContent    = invoices.filter(i => i.status === 'paid').length;
-    document.getElementById('leaseMonths').textContent  = Math.max(0, Math.floor(elapsed / 30));
-    document.getElementById('pendingDocs').textContent  = invoices.filter(i => i.status === 'pending').length;
+    const openTickets  = tickets.filter(t => t.status !== 'resolved').length;
+    const lastTicket   = tickets[0];
+    document.getElementById('openTicketsBig').textContent = openTickets;
+    document.getElementById('lastTicketDate').textContent = lastTicket ? fmtDate(lastTicket.filed_at) : 'None yet';
+    document.getElementById('paidCount').textContent      = invoices.filter(i => i.status === 'paid').length;
+    document.getElementById('leaseMonths').textContent    = Math.max(0, Math.floor(elapsed / 30));
+    document.getElementById('unpaidInvoices').textContent = invoices.filter(i => i.status === 'pending' || i.status === 'overdue').length;
 
-    // Activity feed — recent invoices
+    // Activity feed — recent invoices + recent maintenance tickets
     const feed = document.getElementById('activityFeed');
-    if (invoices.length) {
-      feed.innerHTML = invoices.slice(0, 5).map(inv => `
-        <div class="list-group-item py-2">
+    const invoiceItems = invoices.slice(0, 3).map(inv => ({
+      _date: new Date(inv.due_date),
+      html: `<div class="list-group-item py-2">
+        <div class="d-flex justify-content-between">
+          <span><i class="bi bi-receipt me-2 text-muted"></i>Invoice for ${inv.billing_month}</span>
+          <span class="badge ${inv.status === 'paid' ? 'bg-success' : inv.status === 'overdue' ? 'bg-danger' : 'bg-warning text-dark'}">${inv.status}</span>
+        </div>
+        <small class="text-muted">Due ${fmtDate(inv.due_date)} · ₱${Number(inv.amount_due).toLocaleString('en-PH')}</small>
+      </div>`,
+    }));
+    const maintItems = tickets.slice(0, 3).map(t => {
+      const statusColor = { pending:'warning', in_progress:'primary', resolved:'success' };
+      const statusLabel = { pending:'Pending', in_progress:'In Progress', resolved:'Resolved' };
+      return {
+        _date: new Date(t.filed_at),
+        html: `<div class="list-group-item py-2">
           <div class="d-flex justify-content-between">
-            <span><i class="bi bi-receipt me-2 text-muted"></i>Invoice for ${inv.billing_month}</span>
-            <span class="badge ${inv.status === 'paid' ? 'bg-success' : inv.status === 'overdue' ? 'bg-danger' : 'bg-warning text-dark'}">${inv.status}</span>
+            <span><i class="bi bi-tools me-2 text-muted"></i>${t.description.length > 50 ? t.description.slice(0,50)+'…' : t.description}</span>
+            <span class="badge bg-${statusColor[t.status] || 'secondary'} ${t.status === 'pending' ? 'text-dark' : ''}">${statusLabel[t.status] || t.status}</span>
           </div>
-          <small class="text-muted">Due ${fmtDate(inv.due_date)} · ₱${Number(inv.amount_due).toLocaleString('en-PH')}</small>
-        </div>`).join('');
+          <small class="text-muted">Maintenance · Filed ${fmtDate(t.filed_at)}</small>
+        </div>`,
+      };
+    });
+
+    const allItems = [...invoiceItems, ...maintItems]
+      .sort((a, b) => b._date - a._date)
+      .slice(0, 5);
+
+    if (allItems.length) {
+      feed.innerHTML = allItems.map(i => i.html).join('');
     } else {
       feed.innerHTML = '<div class="list-group-item text-center text-muted py-3 small">No activity yet</div>';
     }
@@ -242,19 +285,21 @@
 
   async function loadDashboard() {
     try {
-      // Fetch applications and lease in parallel
-      const [appRes, leaseRes] = await Promise.all([
+      // Fetch applications, lease, and maintenance in parallel
+      const [appRes, leaseRes, maintRes] = await Promise.all([
         api.get('/applications/my'),
         api.get('/leases/my').catch(() => ({ data: [] })),
+        api.get('/maintenance/my').catch(() => ({ data: [] })),
       ]);
 
       const apps   = appRes.data  || [];
       const leases = leaseRes.data || [];
+      const tickets = maintRes.data || [];
       const activeLease = leases.find(l => l.status === 'active');
 
       if (activeLease) {
         // Full dashboard: show lease card + hide application status banner
-        populateActiveLease(activeLease);
+        populateActiveLease(activeLease, tickets);
       } else {
         // No active lease: show application status banner
         const active = apps.find(a => ['pending','under_review','approved'].includes(a.status));

@@ -206,18 +206,23 @@
         </div>
       </div>
 
-      <!-- Maintenance Resolution — Phase 7 placeholder -->
+      <!-- Maintenance Resolution -->
       <div class="card border-0 shadow-sm mb-3">
         <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
           <div>
             <h6 class="small fw-semibold text-muted text-uppercase mb-0">Maintenance Resolution</h6>
             <small class="text-muted">Contextual indicator — reviewed during tenant assessment; not included in composite score</small>
           </div>
-          <span class="badge bg-secondary">Phase 7</span>
+          <div class="d-flex gap-3 small text-muted">
+            <span>Open: <strong id="mStatOpen">—</strong></span>
+            <span>Resolved: <strong id="mStatResolved">—</strong></span>
+            <span>Avg: <strong id="mStatAvg">—</strong> days</span>
+          </div>
         </div>
-        <div class="card-body text-center py-4 text-muted">
-          <i class="bi bi-wrench fs-2 d-block mb-2 opacity-50"></i>
-          <small>Maintenance request data will appear here once Phase 7 (Maintenance) is complete.</small>
+        <div class="card-body p-0" id="maintBody">
+          <div class="text-center py-4 text-muted">
+            <div class="spinner-border spinner-border-sm me-2"></div>Loading…
+          </div>
         </div>
       </div>
 
@@ -443,9 +448,74 @@
     }
   });
 
-  // Run both in parallel
+  async function loadMaintenance() {
+    try {
+      const res   = await api.get('/maintenance/stats');
+      const stats = res.data.stats;
+      const recent = res.data.recent || [];
+
+      const open = (parseInt(stats.pending) || 0) + (parseInt(stats.in_progress) || 0);
+      document.getElementById('mStatOpen').textContent    = open;
+      document.getElementById('mStatResolved').textContent = stats.resolved || 0;
+      document.getElementById('mStatAvg').textContent     = stats.avg_resolution_days ?? '—';
+      document.getElementById('statTickets').textContent  = open;
+
+      const urgencyPill = u => {
+        const cls = { high:'danger', medium:'warning', low:'secondary' };
+        return `<span class="badge bg-${cls[u] || 'secondary'} bg-opacity-25 text-dark fw-normal">${u}</span>`;
+      };
+      const statusPill = s => {
+        const cls   = { pending:'warning', in_progress:'primary', resolved:'success' };
+        const label = { pending:'Pending', in_progress:'In Progress', resolved:'Resolved' };
+        return `<span class="badge text-bg-${cls[s] || 'secondary'} bg-opacity-25" style="font-weight:500">${label[s] || s}</span>`;
+      };
+      const fmt = d => d ? new Date(d).toLocaleDateString('en-PH', { month:'short', day:'numeric' }) : '—';
+
+      const body = document.getElementById('maintBody');
+      if (!recent.length) {
+        body.innerHTML = `<div class="text-center py-4 text-muted small">No maintenance requests yet.</div>`;
+        return;
+      }
+      body.innerHTML = `
+        <div class="table-responsive">
+          <table class="table table-sm small mb-0">
+            <thead class="table-light">
+              <tr>
+                <th style="font-size:0.68rem;color:#9ca3af">Tenant</th>
+                <th style="font-size:0.68rem;color:#9ca3af">Unit</th>
+                <th style="font-size:0.68rem;color:#9ca3af">Issue</th>
+                <th style="font-size:0.68rem;color:#9ca3af">Urgency</th>
+                <th style="font-size:0.68rem;color:#9ca3af">Status</th>
+                <th style="font-size:0.68rem;color:#9ca3af">Filed</th>
+                <th style="font-size:0.68rem;color:#9ca3af">Days</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${recent.map(r => `<tr>
+                <td>${r.tenant_name}</td>
+                <td>${r.unit_name}</td>
+                <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.description}</td>
+                <td>${urgencyPill(r.urgency_level)}</td>
+                <td>${statusPill(r.status)}</td>
+                <td class="text-muted">${fmt(r.filed_at)}</td>
+                <td>${r.resolution_time_days != null ? `<span class="text-success fw-semibold">${r.resolution_time_days}d</span>` : '—'}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="px-3 pb-2 pt-1">
+          <a href="maintenance.html" class="small text-muted">View all requests →</a>
+        </div>`;
+    } catch (_) {
+      document.getElementById('maintBody').innerHTML =
+        `<div class="text-center py-3 text-muted small">Failed to load maintenance data.</div>`;
+    }
+  }
+
+  // Run all in parallel
   loadDashboard();
   loadAnalytics();
+  loadMaintenance();
 </script>
 </body>
 </html>
