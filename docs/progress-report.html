@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PropRMS — Project Progress Report (May 26, 2026)</title>
+<title>PropRMS — Project Progress Report (May 26, 2026) — Phase 6 Complete</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; color: #1a1a1a; font-size: 0.93rem; line-height: 1.6; }
   h1 { font-size: 2rem; font-weight: 800; color: #1b5e3b; margin-bottom: 0.2rem; }
@@ -61,14 +61,214 @@
 </div>
 
 <div class="status-box">
-  <div class="headline">Overall Status: Phases 1–5 Complete (Backend + Frontend) · Phase 6 Up Next</div>
-  <p>The full payment lifecycle is now working end-to-end. Invoices are generated per active lease,
-  tenants submit payment proof (uploaded to GCS), managers verify or reject submissions, and invoices
-  are marked paid on verification. Grace period and late fee logic is per-lease configurable. Overdue
-  escalation alerts fire after 3 consecutive late payments. All MailerSend email functions are wired
-  and skip gracefully when the API key is not yet configured. Phase 6 (Analytics Engine / DSS) is the
-  next priority.</p>
+  <div class="headline">Overall Status: Phases 1–6 Complete (Backend + Frontend) · Phase 7 Up Next</div>
+  <p>The DSS analytics engine is now fully operational. Composite scores are auto-computed on every
+  verified payment using the formula <code>Score = (payment_rate × 0.60) + (min(months/24,1) × 100 × 0.40)</code>.
+  Scores are stored in TENANT_ANALYTICS and displayed on two manager-only screens: the per-tenant
+  analytics profile (Fig 13 — half-doughnut gauge, formula box, recommendation banner) and the analytics
+  dashboard (Fig 14 — payment behavior chart, score distribution, tenant continuity chart, composite
+  score grid). A "Recalculate All Scores" button backfills scores for tenants with existing verified
+  payments. Phase 7 (Maintenance Requests) is the next priority.</p>
 </div>
+
+<!-- ─── PHASE 6 COMPLETE ───────────────────────────────────────────────── -->
+<h2>✅ Phase 6 — Analytics Engine / DSS (Complete)</h2>
+<p>The DSS (Decision Support System) composite scoring engine is fully built and auto-triggered.
+Scores compute on every verified payment (and on manual recalculate), are stored in TENANT_ANALYTICS,
+and drive two manager-only frontend screens. Tenants cannot see their own score — strict RBAC enforced
+at both route and UI level. Scores are never set manually — only computed by the engine from verified
+payment data. Existing payments were backfilled via the Recalculate All endpoint.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/utils/analyticsEngine.js</code></td>
+    <td>
+      Pure DSS engine. Two exports:<br><br>
+      <code>computeScore(payments, leaseStartDate, leaseEndDate)</code> — pure function; takes verified
+      payments array + lease dates; returns <code>{ payment_rate, on_time_payments, total_payments,
+      tenancy_duration_months, composite_score, score_classification }</code>.<br>
+      Formula: <code>Score = (payment_rate × 0.60) + (min(months/24,1) × 100 × 0.40)</code>.<br>
+      Thresholds: HIGH ≥ 80, MEDIUM 60–79, LOW &lt; 60.<br><br>
+      <code>recalculateTenantScore(tenant_id, lease_id)</code> — orchestrator; reads PAYMENTS +
+      LEASES from DB, calls <code>computeScore</code>, upserts result to TENANT_ANALYTICS
+      (UPDATE if row exists, INSERT with UUID v4 otherwise). Returns score result.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/models/Analytics.model.js</code></td>
+    <td>
+      Query helpers for TENANT_ANALYTICS:<br>
+      <code>findByTenant(tenant_id)</code> — all analytics rows for a tenant (newest first), JOINs LEASES/UNITS/PROPERTIES for unit and property name.<br>
+      <code>findAll()</code> — active-lease tenants ordered by composite_score DESC; includes <code>u.user_id</code> for Profile links.<br>
+      <code>getPaymentBehavior()</code> — last 6 billing months, on-time vs. late counts using <code>SUM(p.is_within_grace)</code>.<br>
+      <code>getScoreDistribution()</code> — active-lease tenants grouped by score_classification (HIGH/MEDIUM/LOW count).
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/analytics.controller.js</code></td>
+    <td>
+      <code>getAnalyticsProfile</code> — verifies tenant exists with <code>role='tenant'</code>,
+      returns tenant info + full analytics history array.<br>
+      <code>getDashboard</code> — parallel-fetches tenants list, payment behavior, score distribution
+      for the analytics dashboard.<br>
+      <code>recalculate</code> — finds most recent active/expired lease for tenant, calls
+      <code>recalculateTenantScore</code>.<br>
+      <code>recalculateAll</code> — fetches all active/expired leases, deduplicates by tenant (keeps
+      most recent per tenant), loops calling <code>recalculateTenantScore</code> non-fatally, returns
+      computed count + per-tenant errors array.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/analytics.routes.js</code></td>
+    <td>
+      All routes manager/admin only. Route order matters — <code>/recalculate-all</code> declared
+      before <code>/tenants/:id</code> to avoid Express literal-vs-param conflict.<br>
+      <code>GET /dashboard</code> · <code>POST /recalculate-all</code> ·
+      <code>GET /tenants/:id</code> · <code>POST /tenants/:id/recalculate</code>
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/payment.controller.js</code></td>
+    <td>
+      Added non-fatal <code>recalculateTenantScore</code> hook to both <code>verifyPayment</code>
+      and <code>recordPayment</code> — fires after invoice is marked paid, errors logged but do not
+      fail the payment response.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/server.js</code></td>
+    <td>Uncommented <code>app.use('/api/v1/analytics', require('./routes/analytics.routes'))</code>.</td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/manager/tenant-analytics.html</code></td>
+    <td>
+      Per-tenant analytics profile (Fig 13). Takes <code>?id=&lt;user_id&gt;</code> from URL.<br>
+      <strong>Score Gauge</strong> — Chart.js half-doughnut (<code>rotation: -90, circumference: 180,
+      cutout: 78%</code>). Canvas initialized with <code>setTimeout(0)</code> after <code>innerHTML</code>
+      to wait for DOM update.<br>
+      <strong>Breakdown cards</strong> — Payment Rate (60% weight, progress bar) and Tenancy Duration
+      (40% weight, months / 24 cap, progress bar).<br>
+      <strong>DSS Formula box</strong> — live computed values shown in monospace:<br>
+      <code>Score = (PR × 0.60) + (DurScore × 0.40) = result</code><br>
+      <strong>Recommendation banner</strong> — color-coded: green (HIGH), amber (MEDIUM), red (LOW).
+      Disclaimer: "Manager retains final authority."<br>
+      <strong>Score History table</strong> — shown only when tenant has records from multiple leases.<br>
+      <strong>Recalculate Score</strong> button — calls <code>POST /analytics/tenants/:id/recalculate</code>,
+      reloads page on success.<br>
+      <strong>No-score state</strong> — shown when TENANT_ANALYTICS has no record yet; explains
+      provisional screening for new tenants.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/analytics-dashboard.html</code></td>
+    <td>
+      Analytics overview dashboard (Fig 14).<br>
+      <strong>Stat cards</strong> — Occupancy, Collected, Overdue (Phase 9 pending — shows graceful
+      fallback), Avg Score (filled from analytics data), Open Tickets (Phase 9 pending).<br>
+      <strong>Payment Behavior chart</strong> — grouped bar chart, last 6 billing months,
+      On-time (green) vs. Late (red).<br>
+      <strong>Score Distribution</strong> — real HIGH/MEDIUM/LOW counts from API; doughnut chart.<br>
+      <strong>Tenant Continuity chart</strong> — bar per active-lease tenant, colored by classification.<br>
+      <strong>Composite Score Grid</strong> — table: Tenant · Unit · Score · Classification ·
+      Pay Rate · Duration · Recommendation · Profile link (<code>tenant-analytics.html?id=...</code>).<br>
+      <strong>Maintenance Resolution</strong> — placeholder with Phase 7 badge.<br>
+      <strong>Recalculate All Scores</strong> button — calls <code>POST /analytics/recalculate-all</code>;
+      used to backfill TENANT_ANALYTICS for tenants with existing verified payments.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/assets/js/layout.js</code></td>
+    <td>
+      Two fixes applied in Phase 6:<br>
+      1. <strong>Sidebar active highlight bug</strong> — replaced <code>href.endsWith(cur)</code>
+      with <code>href.split('/').pop() === cur</code> (previously <code>dashboard.html</code> also
+      highlighted <code>analytics-dashboard.html</code>).<br>
+      2. <strong>Analytics nav label</strong> — renamed from "Analytics Dashboard" to "Analytics" to
+      avoid label confusion with the Manager Dashboard.<br>
+      3. <strong>Analytics position</strong> — moved to bottom of MANAGER_NAV (periodic review tool,
+      not a daily operational screen).
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Bugs Found and Fixed</h3>
+<div class="bug-box">
+  <div class="bug-title">tenant-analytics.html: Wrong navbar structure</div>
+  <p>Was using <code>&lt;nav id="managerNav"&gt;</code> (tenant navbar pattern) instead of
+  <code>&lt;div id="wrapper"&gt;</code> + <code>&lt;div id="topbar"&gt;</code> (manager sidebar
+  pattern). <code>initManagerLayout()</code> calls
+  <code>document.getElementById('wrapper').insertAdjacentHTML(...)</code> which would throw
+  TypeError on null. Rewrote outer HTML structure to the correct manager layout.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Occupancy / Collected stat cards stuck on "Loading…"</div>
+  <p>Phase 9 API (<code>GET /dashboard/summary</code>) not yet built. The <code>loadDashboard()</code>
+  catch block was empty, leaving the initial "Loading…" spinner indefinitely. Fixed: initial text
+  changed to empty strings; catch block sets a "Phase 9 pending" label on stat sub-lines.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Sidebar active highlight: Analytics also highlighted when on Dashboard</div>
+  <p><code>href.endsWith('dashboard.html')</code> matched both <code>/manager/dashboard.html</code>
+  and <code>/manager/analytics-dashboard.html</code>. Fixed by switching to exact filename
+  comparison: <code>href.split('/').pop() === cur</code>.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Score distribution 0/0/0 on first load</div>
+  <p>TENANT_ANALYTICS was empty because all prior verified payments were recorded before Phase 6
+  was deployed — the recalculation hook did not exist yet. Fixed by adding
+  <code>POST /analytics/recalculate-all</code> endpoint and a "Recalculate All Scores" button
+  on the analytics dashboard. Ran once to backfill all existing tenants.</p>
+</div>
+
+<h3>Design Decisions</h3>
+<table>
+  <tr><th>Decision</th><th>Rationale</th></tr>
+  <tr>
+    <td>Score recalculation is non-fatal in payment controller</td>
+    <td>A score computation failure must never block a payment verification. The hook fires with
+    <code>.catch(e =&gt; console.error(...))</code> — the payment response always succeeds.</td>
+  </tr>
+  <tr>
+    <td>Chart.js initialized with <code>setTimeout(0)</code></td>
+    <td>Chart.js cannot initialize on a canvas that isn't in the DOM yet. Setting
+    <code>container.innerHTML = ...</code> and then immediately calling <code>new Chart()</code>
+    fails — the canvas isn't attached. <code>setTimeout(0)</code> defers to the next event loop
+    tick after the browser paints the new DOM.</td>
+  </tr>
+  <tr>
+    <td>Analytics nav item placed at the bottom of the sidebar</td>
+    <td>Analytics is a periodic decision-support tool (reviewed before renewals), not a daily
+    operational screen. Daily tools (Payments, Maintenance) belong higher in the nav.</td>
+  </tr>
+  <tr>
+    <td>Two separate dashboard pages retained</td>
+    <td>Manager Dashboard (Fig 10) = daily ops overview (occupancy, cash collected, open tickets).
+    Analytics Dashboard (Fig 14) = DSS scoring and tenant performance review. Different audiences,
+    different cadence. Combining them would violate the thesis spec (separate figures).</td>
+  </tr>
+  <tr>
+    <td>UPSERT pattern for TENANT_ANALYTICS</td>
+    <td>Each tenant-lease pair has exactly one analytics row. On recalculation, the engine checks
+    for an existing row and UPDATEs it (rather than inserting duplicates). INSERT only on first
+    computation. Keeps the table clean and query-efficient.</td>
+  </tr>
+</table>
 
 <!-- ─── PHASE 5 COMPLETE ───────────────────────────────────────────────── -->
 <h2>✅ Phase 5 — Invoices &amp; Payment Tracking (Complete)</h2>
@@ -615,7 +815,7 @@ application review, and status visibility are all wired to real API endpoints.</
   <tr><th>Branch</th><th>State</th><th>Note</th></tr>
   <tr>
     <td><code>rence</code> (active)</td>
-    <td>Phases 1–5 complete — backend + frontend fully wired</td>
+    <td>Phases 1–6 complete — backend + frontend fully wired</td>
     <td>All active development is here</td>
   </tr>
   <tr>
@@ -639,30 +839,32 @@ application review, and status visibility are all wired to real API endpoints.</
 <h2>📋 Recommended Next Steps</h2>
 
 <div class="next-box">
-  <div class="next-title">1. Phase 6 — Analytics Engine / DSS (Next Priority)</div>
-  <p>Pure function <code>utils/analyticsEngine.js</code> computing:
-  <code>Score = (payment_rate × 0.60) + (min(months/24,1) × 100 × 0.40)</code>.
-  Called automatically on every verified payment (hooked into <code>verifyPayment</code> and
-  <code>recordPayment</code>). Writes to TENANT_ANALYTICS with <code>last_computed_at</code>.
-  Score is NEVER set manually — only recomputed from verified payment data.<br><br>
-  Key endpoints:<br>
-  <code>GET /api/v1/analytics/tenants/:id</code> — full analytics profile for one tenant (Fig 13)<br>
-  <code>GET /api/v1/analytics/dashboard</code> — aggregate data for all tenants (Fig 14)<br><br>
-  Manager-only — tenants cannot see their own score (strict RBAC rule).</p>
-</div>
-
-<div class="next-box">
-  <div class="next-title">2. Phase 7 — Maintenance Requests</div>
+  <div class="next-title">1. Phase 7 — Maintenance Requests (Next Priority)</div>
   <p>Tenant files request (description + urgency + optional GCS photo upload). Manager assigns
-  and updates status. Resolution time auto-computed from <code>filed_at</code> to <code>resolved_at</code>.
-  Feeds Analytics Dashboard as contextual data only — does NOT affect composite score.</p>
+  personnel, updates status (pending → in_progress → resolved). Resolution time auto-computed
+  from <code>filed_at</code> to <code>resolved_at</code> in days. Manager can log on behalf of
+  tenant (offline/verbal reports). Data feeds Analytics Dashboard as contextual data only —
+  does <strong>not</strong> affect composite score formula.<br><br>
+  Files to build: <code>backend/routes/maintenance.routes.js</code>,
+  <code>backend/controllers/maintenance.controller.js</code>,
+  <code>backend/models/Maintenance.model.js</code>. Uncomment Phase 7 route in
+  <code>backend/server.js</code>. Wire up <code>frontend/manager/maintenance.html</code> (Fig 17)
+  and <code>frontend/tenant/maintenance.html</code> (Fig 22).</p>
 </div>
 
 <div class="next-box">
-  <div class="next-title">3. Phases 8–9 — Notifications &amp; Dashboard</div>
-  <p>Phase 8: Firebase Realtime writes + MailerSend wiring (including manager notification when
-  tenant signs lease). Phase 9: Manager Dashboard aggregation endpoints — occupancy rate, rent
-  collected, overdue count, avg score, open tickets, score distribution.</p>
+  <div class="next-title">2. Phase 8 — Notifications</div>
+  <p>Firebase Realtime DB writes for in-app notifications (payment status, maintenance updates,
+  lease alerts). Cloud Pub/Sub subscriber service listens for events and dispatches via Firebase
+  and/or MailerSend. Includes manager notification when tenant signs lease (currently missing).
+  60-day lease expiry warning via Cloud Scheduler.</p>
+</div>
+
+<div class="next-box">
+  <div class="next-title">3. Phase 9 — Manager Dashboard Aggregations</div>
+  <p>Aggregation endpoints for Manager Dashboard (Fig 10): occupancy rate, rent collected this month,
+  overdue count, average composite score, open maintenance tickets, score distribution chart.
+  Also fills the "Phase 9 pending" stat cards in <code>analytics-dashboard.html</code>.</p>
 </div>
 
 <!-- ─── REMAINING BACKEND PHASES ──────────────────────────────────────── -->
@@ -697,13 +899,14 @@ application review, and status visibility are all wired to real API endpoints.</
   <tr>
     <td>6</td><td>Analytics Engine</td>
     <td>DSS formula in <code>utils/analyticsEngine.js</code>; auto-trigger on payment verify;
-    <code>Score = (payment_rate × 0.60) + (min(months/24,1) × 100 × 0.40)</code></td>
-    <td><span class="badge badge-next">Up Next</span></td>
+    <code>Score = (payment_rate × 0.60) + (min(months/24,1) × 100 × 0.40)</code>;
+    per-tenant profile (Fig 13) + analytics dashboard (Fig 14)</td>
+    <td><span class="badge badge-done">Complete</span></td>
   </tr>
   <tr>
     <td>7</td><td>Maintenance</td>
-    <td>File/assign/resolve, GCS photo upload, resolution time tracking</td>
-    <td><span class="badge badge-todo">Pending</span></td>
+    <td>File/assign/resolve, GCS photo upload, resolution time tracking; feeds analytics dashboard as contextual data only</td>
+    <td><span class="badge badge-next">Up Next</span></td>
   </tr>
   <tr>
     <td>8</td><td>Notifications</td>
@@ -760,8 +963,8 @@ application review, and status visibility are all wired to real API endpoints.</
   </tr>
   <tr>
     <td>MailerSend</td>
-    <td>Payment reminders, overdue alerts, manager notification when tenant signs</td>
-    <td><span class="badge badge-todo">Not set up — needed for Phase 8</span></td>
+    <td>Payment reminders, overdue alerts, escalation emails. Configured in Phase 5 (<code>utils/mailer.js</code>). Manager notification when tenant signs lease pending (Phase 8).</td>
+    <td><span class="badge badge-done">Done (Phase 5)</span></td>
   </tr>
 </table>
 
