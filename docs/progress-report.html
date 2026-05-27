@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PropRMS — Project Progress Report (May 27, 2026) — Phase 8 Complete</title>
+<title>PropRMS — Project Progress Report (May 27, 2026) — All Phases Complete</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; color: #1a1a1a; font-size: 0.93rem; line-height: 1.6; }
   h1 { font-size: 2rem; font-weight: 800; color: #1b5e3b; margin-bottom: 0.2rem; }
@@ -61,15 +61,341 @@
 </div>
 
 <div class="status-box">
-  <div class="headline">Overall Status: Phases 1–8 Complete (Backend + Frontend) · Phase 9 Up Next</div>
-  <p>All operational and notification modules are now live end-to-end: auth, properties/units, applications,
-  leases, payments, DSS analytics, maintenance requests, and the full notification system are all wired and
-  tested. In-app notifications fire via Firebase Realtime DB for live bell badge updates. MailerSend email
-  notifications cover 8 key events (account verified, application approved/rejected, lease terminated, lease
-  signed, payment verified/rejected, invoice overdue). The Active Tenants tab is now wired to real API data.
-  Cloud Pub/Sub was replaced by direct controller calls achieving the same outcome with simpler
-  infrastructure. Phase 9 (Manager Dashboard Aggregations) is the only remaining phase.</p>
+  <div class="headline">Overall Status: All Phases 1–9 Complete (Backend + Frontend) · System Ready for UAT</div>
+  <p>All 9 development phases are fully implemented and tested end-to-end: auth, properties/units,
+  applications, leases, invoices/payments, DSS analytics engine, maintenance requests, notifications/email,
+  and the manager dashboard aggregations. The full lifecycle is wired — from guest browse → tenant
+  registration → application → lease signing → invoice generation → payment verification → score computation
+  → maintenance tracking → real-time notifications → dashboard summary. Cloud Run and Cloud Scheduler are
+  deferred to the deployment phase (post-UAT). No features are blocked for UAT — Scheduler endpoints can be
+  triggered manually via Postman.</p>
 </div>
+
+<!-- ─── PHASE 9 COMPLETE ───────────────────────────────────────────────── -->
+<h2>✅ Phase 9 — Manager Dashboard Aggregations (Complete)</h2>
+<p>The final phase. A single <code>GET /api/v1/dashboard/summary</code> endpoint aggregates data across all
+prior phases using 6 parallel SQL queries — occupancy, rent collected this billing month, overdue invoices,
+tenant score distribution, open maintenance tickets, and monthly rent chart data. Both the Manager Dashboard
+(Fig 10) and Analytics Dashboard (Fig 14) stat cards now show live data. The temporary
+<code>statTickets</code> write in <code>loadMaintenance()</code> was removed — Phase 9 owns it. The
+Manager Dashboard was fully redesigned to fit in one screen without scrolling.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/controllers/dashboard.controller.js</code></td>
+    <td>
+      <code>getSummary</code> — runs 6 queries in parallel via <code>Promise.all</code>:<br>
+      1. Occupancy — <code>COUNT / SUM(status='occupied') / SUM(status='available')</code> from UNITS (excluding inactive).<br>
+      2. Rent collected — <code>SUM(amount_paid)</code> from PAYMENTS JOIN INVOICES where <code>i.billing_month = currentMonth</code>; also returns <code>paid_count</code> and <code>total_tenants</code> (active leases).<br>
+      3. Overdue count — <code>COUNT(*)</code> from INVOICES where <code>status = 'overdue'</code>.<br>
+      4. Score aggregation — <code>ROUND(AVG, 1)</code> + <code>SUM</code> per classification from TENANT_ANALYTICS JOIN LEASES where <code>status = 'active'</code>.<br>
+      5. Open tickets — <code>COUNT(*)</code> from MAINTENANCE_REQUESTS where <code>status IN ('pending','in_progress')</code>.<br>
+      6. Monthly chart — <code>SUM(amount_paid) GROUP BY MONTH(due_date)</code> for <code>?year=</code> param (defaults to current year).<br><br>
+      Returns a 12-element <code>monthly_rent</code> array (index 0 = Jan). All TiDB DECIMAL/COUNT values cast to <code>Number()</code> before returning.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/dashboard.routes.js</code></td>
+    <td>
+      <code>GET /summary</code> — requires <code>authenticate</code> + <code>allowRoles('property_manager', 'system_admin')</code>.
+      Tenants cannot access dashboard aggregations (RBAC enforced).
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/server.js</code></td>
+    <td>Uncommented <code>app.use('/api/v1/dashboard', require('./routes/dashboard.routes'))</code>.</td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/manager/dashboard.html</code></td>
+    <td>
+      Fully redesigned from 6 × <code>col-xl-2</code> overflowing cards to a clean 2-row KPI grid:<br>
+      <strong>Row 1 (primary)</strong> — Occupancy Rate (progress bar, occupied/available breakdown) ·
+      Rent Collected (full peso value e.g. ₱8,000.00, billing month + paid count) · Overdue Payments.<br>
+      <strong>Row 2 (supporting)</strong> — Avg Tenant Score (score bar, portfolio classification) ·
+      Open Maintenance Tickets · Total Units (available count sub-label).<br>
+      <strong>Charts</strong> — Monthly Rent bar chart (Y-axis in K format) + Score Distribution doughnut.<br>
+      Year dropdown dynamically populated (current year − 3); chart re-renders on year change.<br>
+      Billing month formatted from raw <code>YYYY-MM</code> → readable <code>Month YYYY</code>.
+    </td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/analytics-dashboard.html</code></td>
+    <td>
+      Stat cards (Occupancy, Collected, Overdue, Avg Score, Open Tickets) now populated by
+      <code>GET /dashboard/summary</code> via <code>loadDashboard()</code>.<br>
+      Removed the temporary <code>statTickets</code> write from <code>loadMaintenance()</code> —
+      Phase 9 API now owns all stat card writes exclusively.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Bugs Found and Fixed</h3>
+<div class="bug-box">
+  <div class="bug-title">dashboard.routes.js: allowRoles is not a function</div>
+  <p><code>rbac.middleware.js</code> exports <code>allowRoles</code> directly as
+  <code>module.exports = allowRoles</code>, not as a named property. Importing with
+  <code>const { allowRoles } = require('../middleware/rbac.middleware')</code> resolves to
+  <code>undefined</code>, causing a <code>TypeError</code> at startup. Fixed by changing to
+  <code>const allowRoles = require('../middleware/rbac.middleware')</code> — consistent with all
+  other route files.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">dashboard.html: stat card text truncated / overflowing at most viewport sizes</div>
+  <p>The original 6 × <code>col-xl-2</code> layout gave each card only ~176px of width after padding.
+  Long labels like "OCCUPANCY RATE" and values like "₱1,000" exceeded available space, producing
+  ellipsis truncation and label wrapping. Fixed by switching to a 2-row × 3-column layout
+  (<code>col-lg-4</code>) giving each card ≈383px — no overflow possible at any practical viewport.</p>
+</div>
+
+<h3>Design Decisions</h3>
+<table>
+  <tr><th>Decision</th><th>Rationale</th></tr>
+  <tr>
+    <td>6 parallel queries via <code>Promise.all</code></td>
+    <td>All aggregations are independent — no query depends on another's result. Running in parallel
+    reduces total response time from the sum of all query times to the slowest single query.</td>
+  </tr>
+  <tr>
+    <td>Billing month filter uses <code>i.billing_month = currentMonth</code>, not <code>submitted_at</code></td>
+    <td>"Rent collected this month" means payments for <em>this month's invoice</em>, not payments
+    physically submitted this calendar month. A tenant paying a January invoice in February counts as
+    January collection — consistent with standard property management accounting.</td>
+  </tr>
+  <tr>
+    <td><code>?year=</code> param only affects the monthly chart, not stat cards</td>
+    <td>The 6 KPI stat cards always reflect the current live state. Only the bar chart is historical
+    and needs year selection. Mixing historical chart data with current stats in one query would
+    produce misleading numbers (e.g. showing last year's rent as "this month's collected").</td>
+  </tr>
+  <tr>
+    <td>Cloud Run + Cloud Scheduler deferred to deployment phase</td>
+    <td>Both require a public URL (Cloud Run provides it). For UAT running locally, the two Scheduler
+    endpoints (<code>POST /payments/invoices/generate</code>, <code>POST /leases/check-expiry</code>)
+    can be triggered manually via Postman. No UAT feature is blocked — only the automation is deferred.</td>
+  </tr>
+</table>
+
+<!-- ─── POST-PHASE 9 ENHANCEMENTS ─────────────────────────────────────── -->
+<h2>✅ Post-Phase 9 — Auth Enhancements &amp; Admin User Management (Complete)</h2>
+<p>After all 9 phases were complete, three sets of features were added to address gaps identified during
+review: (1) System Administrator user management (edit any user, verify/unverify tenants directly,
+deactivate/reactivate accounts); (2) tenant self-service profile editing and avatar upload with crop
+modal; and (3) forgot/reset password via email OTP. These features do not introduce new database tables —
+they extend existing USERS table operations and reuse the Firebase RTDB OTP pattern already used for
+admin 2FA.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/controllers/admin.controller.js</code></td>
+    <td>
+      Added two new functions:<br><br>
+      <code>editUser(req, res)</code> — admin edits any user's <code>full_name</code>, <code>email</code>
+      (uniqueness check), <code>mobile_number</code> (auto-formats <code>09XX</code> → <code>+639XX</code>),
+      and <code>password</code> (bcrypt, ≥8 chars). Logs <code>ADMIN_UPDATE_USER</code> to AUDIT_LOGS.<br><br>
+      <code>toggleUserVerification(req, res)</code> — sets <code>is_verified</code> for tenant-only
+      accounts. Rejects if target role is not <code>tenant</code>. Logs <code>VERIFY_TENANT</code> or
+      <code>UNVERIFY_TENANT</code> to AUDIT_LOGS. Sends account verification notification to tenant.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/admin.routes.js</code></td>
+    <td>
+      Added two routes (all <code>system_admin</code>-only via <code>adminOnly</code> middleware):<br>
+      <code>PATCH /users/:id/verify</code> — verify or unverify a tenant account<br>
+      <code>PATCH /users/:id</code> — edit any user's profile details<br>
+      Route order: <code>/users/:id/verify</code> declared before <code>/users/:id</code> to avoid
+      Express literal-vs-param collision.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/auth.controller.js</code></td>
+    <td>
+      Added four new functions:<br><br>
+      <code>forgotPassword</code> — generates 6-digit OTP, stores in Firebase RTDB at
+      <code>password_reset/{hex-email}</code> with 10-minute expiry, calls
+      <code>mailer.sendPasswordResetOtp</code>. Always returns the same generic message (prevents email
+      enumeration). Dev mode logs OTP to console.<br><br>
+      <code>resetPassword</code> — verifies OTP from RTDB (checks existence, expiry, exact match),
+      removes it immediately (single-use), bcrypt-hashes new password, logs <code>PASSWORD_RESET</code>
+      to AUDIT_LOGS.<br><br>
+      <code>uploadAvatar</code> — multer <code>memoryStorage</code> → saves buffer to GCS path
+      <code>avatars/{userId}/avatar_{ts}</code>, stores GCS path (not signed URL) in
+      <code>avatar_url</code> column, returns proxy URL <code>/api/v1/auth/avatar/{userId}?t={ts}</code>.<br><br>
+      <code>getAvatar</code> — unauthenticated proxy endpoint; reads <code>avatar_url</code> (GCS path)
+      from DB, streams via <code>bucket.file(path).createReadStream().pipe(res)</code> with
+      <code>Cache-Control: public, max-age=86400</code>. Avoids <code>getSignedUrl</code> which requires
+      <code>iam.serviceAccounts.signBlob</code> permission unavailable with ADC in local dev.<br><br>
+      Updated <code>login</code> and <code>verifyOtp</code> to return computed proxy URL:
+      <code>avatar_url: user.avatar_url ? /api/v1/auth/avatar/{id} : null</code>
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/auth.routes.js</code></td>
+    <td>
+      Added routes:<br>
+      <code>POST /forgot-password</code> — no auth<br>
+      <code>POST /reset-password</code> — no auth<br>
+      <code>POST /avatar</code> — requires auth + multer (<code>avatar</code> field, 5 MB limit)<br>
+      <code>GET /avatar/:userId</code> — no auth (proxy endpoint, publicly cacheable)
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/utils/mailer.js</code></td>
+    <td>
+      Added <code>sendPasswordResetOtp({ user, otp })</code> — branded HTML email with 42px monospace
+      OTP display, 10-minute expiry notice, reset instructions. Same MailerSend HTTP wrapper pattern
+      as existing email functions.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>database/schema.sql</code></td>
+    <td>
+      Added <code>avatar_url VARCHAR(500) DEFAULT NULL</code> column to USERS table definition
+      (between <code>is_active</code> and <code>created_at</code>). Live TiDB Cloud table updated via:
+      <code>ALTER TABLE USERS ADD COLUMN avatar_url VARCHAR(500) DEFAULT NULL;</code>
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/assets/js/layout.js</code></td>
+    <td>
+      Major additions for profile editing and avatar management (shared by both manager and tenant layouts):<br><br>
+      <strong>Profile modal</strong> — injected lazily on first <code>openProfileModal()</code> call.
+      Fields: email (placeholder = current), mobile, current password, new password, confirm password.
+      Avatar section: 80×80px circular preview (<code>border-radius:50%</code>), "Change Photo" file
+      input, status line.<br><br>
+      <strong>Crop modal</strong> — dark-themed Bootstrap modal with static backdrop. Hosts Cropper.js
+      image. Controls: Zoom In/Out, Rotate Left/Right, Reset. Apply and Cancel buttons.<br><br>
+      <strong>Cropper.js integration</strong> — lazy-loaded from cdnjs CDN (v1.6.2, CSS + JS).
+      <code>handleAvatarUpload(input)</code>: hides profile modal → waits for <code>hidden.bs.modal</code>
+      (once) → shows crop modal → on <code>shown.bs.modal</code> (once) initializes
+      <code>new Cropper(img, { aspectRatio:1, viewMode:1, dragMode:'move', cropBoxResizable:false,
+      autoCropArea:0.85 })</code> with circular CSS mask (<code>.cropper-view-box, .cropper-face {
+      border-radius:50%}</code>).<br><br>
+      <strong>Deferred upload</strong> — <code>applyCrop()</code> calls
+      <code>getCroppedCanvas({width:400,height:400}).toBlob(...,'image/jpeg',0.9)</code>; blob stored in
+      <code>_pendingAvatarBlob</code>. Actual GCS upload only happens in <code>saveProfile()</code>
+      when "Save Changes" is clicked — avatar-only saves supported.<br><br>
+      <strong>Navbar avatar</strong> — both manager topbar and tenant navbar show circular avatar img
+      (<code>id="navAvatar"</code>) if <code>user.avatar_url</code> is set in localStorage, otherwise
+      falls back to Bootstrap icon. After successful upload, DOM element is replaced live.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/login.html</code></td>
+    <td>
+      Added full forgot/reset password flow below the main login card:<br><br>
+      <strong>Part A</strong> — Email input + "Send Reset Code" button. Pre-fills from login email field
+      if already typed. Calls <code>POST /auth/forgot-password</code> (always advances regardless of
+      result to prevent email enumeration).<br><br>
+      <strong>Part B</strong> — OTP input (same <code>.otp-input</code> style), new password, confirm
+      password. 10-minute countdown timer (same <code>.otp-timer</code>/<code>.expiring</code> pattern
+      as admin OTP). Calls <code>POST /auth/reset-password</code>; on success calls
+      <code>backToLogin()</code> and shows green success alert.<br><br>
+      "Forgot password?" link below the sign-in button: <code>onclick="showForgotStep();return false;"</code>
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/user-management.html</code></td>
+    <td>
+      Added two new admin capabilities:<br><br>
+      <strong>Edit User modal</strong> (<code>id="editModal"</code>) — fields for full name, email,
+      mobile, new password (optional). Calls <code>PATCH /admin/users/:id</code>. Reloads table on
+      success.<br><br>
+      <strong>Verify / Unverify buttons</strong> — shown only for tenant-role rows. Shield icon
+      (<code>bi-shield-check</code> = verify, <code>bi-shield-x</code> = unverify). Uses the same
+      confirm modal pattern as deactivate/reactivate. Calls
+      <code>PATCH /admin/users/:id/verify</code> with <code>{ is_verified: true/false }</code>.<br><br>
+      Fixed <code>onclick</code> binding on the confirm modal's action button — now set dynamically
+      via <code>btn.onclick = execToggle</code> / <code>btn.onclick = execVerify</code> instead of
+      hardcoded HTML attribute (which caused the wrong handler to fire after the first action).
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Bugs Found and Fixed</h3>
+<div class="bug-box">
+  <div class="bug-title">Avatar upload 500 error — GCS signed URL requires iam.serviceAccounts.signBlob</div>
+  <p>The original implementation called <code>getSignedUrl()</code> on the GCS file object after upload.
+  This requires the service account to have <code>iam.serviceAccounts.signBlob</code> permission —
+  unavailable with Application Default Credentials in local development. Fixed by switching to a
+  backend proxy: <code>avatar_url</code> column stores the raw GCS path (not a signed URL), and a new
+  unauthenticated <code>GET /api/v1/auth/avatar/:userId</code> endpoint streams the file via
+  <code>createReadStream().pipe(res)</code>. No signing required.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Confirm modal calling wrong handler (toggle vs. verify)</div>
+  <p>The confirm modal's "Confirm" button had a hardcoded <code>onclick="execToggle()"</code> attribute
+  in HTML. After the first action (e.g. deactivate), clicking Verify would still call
+  <code>execToggle</code>. Fixed by removing the hardcoded attribute and dynamically assigning
+  <code>btn.onclick = execToggle</code> or <code>btn.onclick = execVerify</code> in the respective
+  prompt functions.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">TypeError: argument handler must be a function — server would not start</div>
+  <p><code>toggleUserVerification</code> was added to <code>admin.routes.js</code> destructuring import
+  and to <code>router.patch('/users/:id/verify', ...)</code>, but was not added to
+  <code>module.exports</code> in <code>admin.controller.js</code>. Express saw <code>undefined</code>
+  as the route handler and threw on server start. Fixed by adding <code>toggleUserVerification</code>
+  to the exports object.</p>
+</div>
+
+<h3>Design Decisions</h3>
+<table>
+  <tr><th>Decision</th><th>Rationale</th></tr>
+  <tr>
+    <td>Avatar upload deferred — crop first, save on "Save Changes"</td>
+    <td>Auto-uploading on file select created a poor UX: the old photo was replaced before the user
+    could adjust the crop. The deferred pattern (blob stored in <code>_pendingAvatarBlob</code>) lets
+    the user iterate on the crop before committing. The save button handles both avatar + profile
+    field updates in sequence.</td>
+  </tr>
+  <tr>
+    <td>Forgot password always returns the same generic message</td>
+    <td>Returning different messages for "email found" vs. "email not found" is an email enumeration
+    vulnerability. The generic response ("If an account with that email exists, a reset code has been
+    sent") prevents an attacker from probing which emails are registered.</td>
+  </tr>
+  <tr>
+    <td>OTP stored in Firebase RTDB, not TiDB</td>
+    <td>Consistent with the existing admin 2FA pattern. RTDB entries are transient (auto-expire logic
+    enforced in code; keys deleted on use or expiry check). Avoids adding OTP lifecycle management
+    to the relational schema.</td>
+  </tr>
+  <tr>
+    <td>Cropper.js lazy-loaded from CDN</td>
+    <td>Cropper.js (~45 KB min+gzip) is only needed when the user opens the crop modal. Lazy-loading
+    (inject link + script tags on first call, resolve after <code>onload</code>) avoids blocking the
+    initial page load for all users.</td>
+  </tr>
+</table>
 
 <!-- ─── PHASE 8 COMPLETE ───────────────────────────────────────────────── -->
 <h2>✅ Phase 8 — Notifications &amp; Email (Complete)</h2>
@@ -416,9 +742,9 @@ The tenant dashboard was also refined during this phase.</p>
     <td>
       Added <code>loadMaintenance()</code> function: fetches <code>GET /maintenance/stats</code>,
       populates Open/Resolved/Avg Days header stats, renders recent tickets table in the Maintenance
-      Resolution card body. Also sets <code>statTickets</code> (Open Tickets stat card) —
-      Phase 9 will take this over when built. Called in parallel with <code>loadDashboard()</code>
-      and <code>loadAnalytics()</code>.
+      Resolution card body. Called in parallel with <code>loadDashboard()</code> and
+      <code>loadAnalytics()</code>. The <code>statTickets</code> write was removed in Phase 9 —
+      <code>GET /dashboard/summary</code> now owns that stat exclusively.
     </td>
     <td><span class="badge badge-done">Updated</span></td>
   </tr>
@@ -495,11 +821,10 @@ The tenant dashboard was also refined during this phase.</p>
     All literal paths (<code>/my</code>, <code>/stats</code>, <code>/log</code>) are registered first.</td>
   </tr>
   <tr>
-    <td><code>statTickets</code> written by <code>loadMaintenance()</code> (temporary)</td>
-    <td>The "Open Tickets" stat card on the analytics dashboard is currently populated by
-    <code>loadMaintenance()</code> since Phase 9 (<code>GET /dashboard/summary</code>) is not yet built.
-    When Phase 9 is implemented, remove the <code>statTickets</code> write from
-    <code>loadMaintenance()</code> so Phase 9 owns it exclusively.</td>
+    <td><code>statTickets</code> temporarily written by <code>loadMaintenance()</code></td>
+    <td>During Phase 7, the "Open Tickets" stat card was populated by <code>loadMaintenance()</code>
+    as a placeholder since Phase 9 was not yet built. In Phase 9, this write was removed from
+    <code>loadMaintenance()</code> — <code>GET /dashboard/summary</code> now owns it exclusively.</td>
   </tr>
 </table>
 
@@ -1247,18 +1572,18 @@ application review, and status visibility are all wired to real API endpoints.</
   <tr><th>Branch</th><th>State</th><th>Note</th></tr>
   <tr>
     <td><code>rence</code> (active)</td>
-    <td>Phases 1–7 complete — backend + frontend fully wired</td>
-    <td>All active development is here</td>
+    <td>All phases + post-phase enhancements complete — fully wired and UAT-ready</td>
+    <td>All active development is here. Merge to main before UAT.</td>
   </tr>
   <tr>
     <td><code>praveen</code></td>
     <td>Behind rence — Phase 1 + Phase 2 backend + properties UI</td>
-    <td>Behind by Phases 3 &amp; 4 work</td>
+    <td>Behind by Phases 3–9 and post-phase work</td>
   </tr>
   <tr>
     <td><code>main</code></td>
     <td>Behind active branch</td>
-    <td>Needs update before UAT</td>
+    <td>Merge <code>rence</code> → <code>main</code> before UAT</td>
   </tr>
   <tr>
     <td><code>jc</code></td>
@@ -1271,15 +1596,29 @@ application review, and status visibility are all wired to real API endpoints.</
 <h2>📋 Recommended Next Steps</h2>
 
 <div class="next-box">
-  <div class="next-title">1. Phase 9 — Manager Dashboard Aggregations (Final Phase)</div>
-  <p>The only remaining phase. Build <code>GET /api/v1/dashboard/summary</code> to power the Manager
-  Dashboard (Fig 10): occupancy rate, rent collected this month, overdue count, average composite score,
-  open maintenance tickets, and score distribution. Also fills the "Phase 9 pending" stat cards in
-  <code>analytics-dashboard.html</code> (Occupancy, Collected, Overdue), and removes the temporary
-  <code>statTickets</code> write from <code>loadMaintenance()</code> so Phase 9 owns it exclusively.<br><br>
-  Files to build: <code>backend/routes/dashboard.routes.js</code>,
-  <code>backend/controllers/dashboard.controller.js</code>. Wire stat cards in
-  <code>frontend/manager/dashboard.html</code> and <code>frontend/manager/analytics-dashboard.html</code>.</p>
+  <div class="next-title">1. Reset Test Data Before UAT</div>
+  <p>All 9 phases were developed with test records in the database — test payments, maintenance tickets,
+  and analytics scores from development. Before the UAT session with Sir Alvin Del Mundo, run a database
+  reset script that truncates all transactional tables (PAYMENTS, INVOICES, MAINTENANCE_REQUESTS,
+  TENANT_ANALYTICS, NOTIFICATIONS, APPLICATIONS, LEASES) while preserving USERS, PROPERTIES, and UNITS.
+  This ensures the evaluator's actions produce clean, readable stats on all dashboards.</p>
+</div>
+
+<div class="next-box">
+  <div class="next-title">2. Merge <code>praveen</code> → <code>main</code></div>
+  <p>All development has been on the <code>rence</code> branch. Merge to <code>main</code> before UAT
+  so the repository reflects the final system state. Tag the release (e.g. <code>v1.0.0-uat</code>)
+  for thesis submission traceability.</p>
+</div>
+
+<div class="next-box">
+  <div class="next-title">3. Deployment (Post-UAT) — Cloud Run + Cloud Scheduler</div>
+  <p>After UAT is complete, deploy the Express backend to Cloud Run for a publicly accessible URL.
+  Then configure Cloud Scheduler to hit two endpoints on a cron schedule:<br>
+  • <code>POST /api/v1/payments/invoices/generate</code> — 1st of every month (auto-invoice generation)<br>
+  • <code>POST /api/v1/leases/check-expiry</code> — daily (60-day expiry warning, deduped per 7 days)<br>
+  All other infrastructure (TiDB, Firebase, GCS, MailerSend, Documenso) is already live and will
+  continue working without change on Cloud Run.</p>
 </div>
 
 <!-- ─── REMAINING BACKEND PHASES ──────────────────────────────────────── -->
@@ -1331,7 +1670,12 @@ application review, and status visibility are all wired to real API endpoints.</
   <tr>
     <td>9</td><td>Dashboard</td>
     <td>Aggregation endpoints for Manager Dashboard charts (reads all prior phases)</td>
-    <td><span class="badge badge-next">Up Next</span></td>
+    <td><span class="badge badge-done">Complete</span></td>
+  </tr>
+  <tr>
+    <td>+</td><td>Auth Enhancements &amp; Admin User Management</td>
+    <td>Admin edit user / verify / unverify; tenant profile editing; avatar upload (Cropper.js crop modal, GCS proxy, deferred save); forgot / reset password via email OTP</td>
+    <td><span class="badge badge-done">Complete</span></td>
   </tr>
 </table>
 
@@ -1363,13 +1707,13 @@ application review, and status visibility are all wired to real API endpoints.</
   </tr>
   <tr>
     <td>Cloud Run</td>
-    <td>Hosts the Node.js/Express backend (serverless)</td>
-    <td><span class="badge badge-todo">Not set up</span></td>
+    <td>Hosts the Node.js/Express backend (serverless). Not needed for UAT — system runs locally via <code>npm run dev</code>.</td>
+    <td><span class="badge badge-partial">Deployment phase</span></td>
   </tr>
   <tr>
     <td>Cloud Scheduler</td>
-    <td>Monthly invoice generation, 60-day lease expiry reminders</td>
-    <td><span class="badge badge-todo">Not set up</span></td>
+    <td>Monthly invoice generation (<code>POST /payments/invoices/generate</code>) and 60-day lease expiry check (<code>POST /leases/check-expiry</code>). Both endpoints are ready; Cloud Scheduler provides the automated cron trigger post-deployment. For UAT, trigger manually via Postman.</td>
+    <td><span class="badge badge-partial">Deployment phase</span></td>
   </tr>
   <tr>
     <td>Cloud Pub/Sub</td>
@@ -1378,7 +1722,7 @@ application review, and status visibility are all wired to real API endpoints.</
   </tr>
   <tr>
     <td>MailerSend</td>
-    <td>9 email templates: account verified, application approved/rejected, lease terminated, lease signed (manager), payment verified/rejected, overdue alert, escalation alert. Trial plan, test domain configured.</td>
+    <td>10 email templates: account verified, application approved/rejected, lease terminated, lease signed (manager), payment verified/rejected, overdue alert, escalation alert, admin OTP (2FA), password reset OTP. Trial plan, test domain configured.</td>
     <td><span class="badge badge-done">Done (Phase 8)</span></td>
   </tr>
 </table>

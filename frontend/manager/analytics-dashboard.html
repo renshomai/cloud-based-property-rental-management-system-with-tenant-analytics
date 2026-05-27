@@ -458,7 +458,6 @@
       document.getElementById('mStatOpen').textContent    = open;
       document.getElementById('mStatResolved').textContent = stats.resolved || 0;
       document.getElementById('mStatAvg').textContent     = stats.avg_resolution_days ?? '—';
-      document.getElementById('statTickets').textContent  = open;
 
       const urgencyPill = u => {
         const cls = { high:'danger', medium:'warning', low:'secondary' };

@@ -27,7 +27,9 @@ app.use('/api/v1/maintenance',  require('./routes/maintenance.routes'));
 // Phase 8:
 app.use('/api/v1/notifications', require('./routes/notification.routes'));
 // Phase 9:
-// app.use('/api/v1/dashboard',    require('./routes/dashboard.routes'));
+app.use('/api/v1/dashboard',    require('./routes/dashboard.routes'));
+// Admin:
+app.use('/api/v1/admin',        require('./routes/admin.routes'));
 
 // 404 for unmatched API calls
 app.use('/api', (req, res) => {

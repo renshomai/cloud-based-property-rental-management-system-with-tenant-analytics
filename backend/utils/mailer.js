@@ -54,6 +54,29 @@ function peso(n) {
 }
 
 module.exports = {
+  async sendAdminOtp({ admin, otp }) {
+    await sendMail({
+      to:      admin.email,
+      toName:  admin.full_name,
+      subject: 'PropRMS — Your Admin Sign-In Code',
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto">
+          <div style="background:#064e3b;padding:18px 24px;border-radius:10px 10px 0 0">
+            <h2 style="color:#fff;margin:0;font-size:20px">PropRMS Admin Sign-In</h2>
+          </div>
+          <div style="background:#fff;border:1px solid #e5e7eb;border-top:none;padding:28px 24px;border-radius:0 0 10px 10px">
+            <p style="margin:0 0 16px">Dear ${admin.full_name},</p>
+            <p style="margin:0 0 16px">Your one-time sign-in code is:</p>
+            <div style="text-align:center;margin:24px 0">
+              <span style="font-size:42px;font-weight:800;letter-spacing:12px;color:#064e3b;font-family:monospace">${otp}</span>
+            </div>
+            <p style="margin:0 0 8px;color:#6b7280;font-size:14px">This code expires in <strong>10 minutes</strong>.</p>
+            <p style="margin:0;color:#6b7280;font-size:13px">If you did not attempt to sign in, please secure your account immediately.</p>
+          </div>
+        </div>`,
+    });
+  },
+
   async sendPaymentReminder({ tenant, invoice }) {
     await sendMail({
       to:      tenant.email,
@@ -187,6 +210,29 @@ module.exports = {
         <p>The property manager will prepare your lease agreement next. You will receive a signing link via email from Documenso once your lease is ready.</p>
         <p>You can also monitor the status through your PropRMS tenant portal.</p>
         <p>— PropRMS</p>`,
+    });
+  },
+
+  async sendPasswordResetOtp({ user, otp }) {
+    await sendMail({
+      to:      user.email,
+      toName:  user.full_name,
+      subject: 'PropRMS — Password Reset Code',
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto">
+          <div style="background:#064e3b;padding:18px 24px;border-radius:10px 10px 0 0">
+            <h2 style="color:#fff;margin:0;font-size:20px">PropRMS Password Reset</h2>
+          </div>
+          <div style="background:#fff;border:1px solid #e5e7eb;border-top:none;padding:28px 24px;border-radius:0 0 10px 10px">
+            <p style="margin:0 0 16px">Dear ${user.full_name},</p>
+            <p style="margin:0 0 16px">Your password reset code is:</p>
+            <div style="text-align:center;margin:24px 0">
+              <span style="font-size:42px;font-weight:800;letter-spacing:12px;color:#064e3b;font-family:monospace">${otp}</span>
+            </div>
+            <p style="margin:0 0 8px;color:#6b7280;font-size:14px">This code expires in <strong>10 minutes</strong>.</p>
+            <p style="margin:0;color:#6b7280;font-size:13px">If you did not request a password reset, please ignore this email.</p>
+          </div>
+        </div>`,
     });
   },
 

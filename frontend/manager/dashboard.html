@@ -3,11 +3,40 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PropRMS</title>
+  <title>PropRMS — Dashboard</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="../assets/css/main.css" rel="stylesheet">
   <link href="../assets/css/dashboard.css" rel="stylesheet">
+  <style>
+    .kpi-card {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid #eef0ee;
+      padding: 1rem 1.2rem;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+      height: 100%;
+    }
+    .kpi-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+    .kpi-icon {
+      width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+    }
+    .kpi-label { font-size: 0.7rem; color: #6c757d; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 0.2rem; }
+    .kpi-value { font-size: 1.6rem; font-weight: 800; line-height: 1.1; color: #1a1a2e; }
+    .kpi-sub   { font-size: 0.73rem; color: #9ca3af; margin-top: 0.3rem; }
+    .kpi-bar   { height: 4px; border-radius: 3px; background: #f0f0f0; margin-top: 0.7rem; overflow: hidden; }
+    .kpi-bar-fill { height: 100%; border-radius: 3px; transition: width 0.7s ease; }
+    /* Override chart heights for dashboard — shorter to fit one screen */
+    .chart-container    { height: 190px !important; }
+    .chart-container-sm { height: 150px !important; }
+  </style>
 </head>
 <body>
 <div class="d-flex" id="wrapper">
@@ -15,74 +44,128 @@
     <div id="topbar"></div>
     <main class="page-content">
 
-      <!-- Stat Cards — Fig 10 -->
-      <div class="row g-3 mb-4">
-        <div class="col-xl-2 col-md-4 col-6">
-          <div class="stat-card">
-            <div class="stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-building"></i></div>
-            <div>
-              <div class="stat-value text-primary" id="statOccupancy">—</div>
-              <div class="stat-label">Occupancy Rate</div>
+      <!-- Row 1: Primary KPIs -->
+      <div class="row g-2 mb-2">
+
+        <!-- Occupancy Rate -->
+        <div class="col-lg-4 col-md-6">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">Occupancy Rate</div>
+                <div class="kpi-value text-primary" id="statOccupancy">—</div>
+                <div class="kpi-sub" id="statOccupancySub">Loading…</div>
+              </div>
+              <div class="kpi-icon bg-primary bg-opacity-10 text-primary">
+                <i class="bi bi-building"></i>
+              </div>
+            </div>
+            <div class="kpi-bar">
+              <div class="kpi-bar-fill bg-primary" id="occBar" style="width:0%"></div>
             </div>
           </div>
         </div>
-        <div class="col-xl-2 col-md-4 col-6">
-          <div class="stat-card">
-            <div class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-cash-stack"></i></div>
-            <div>
-              <div class="stat-value text-success" id="statRent">—</div>
-              <div class="stat-label">Rent Collected</div>
-              <div class="stat-sub" id="statRentMonth"></div>
+
+        <!-- Rent Collected -->
+        <div class="col-lg-4 col-md-6">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">Rent Collected</div>
+                <div class="kpi-value text-success" id="statRent">—</div>
+                <div class="kpi-sub" id="statRentSub">Loading…</div>
+              </div>
+              <div class="kpi-icon bg-success bg-opacity-10 text-success">
+                <i class="bi bi-cash-stack"></i>
+              </div>
+            </div>
+            <div class="kpi-bar">
+              <div class="kpi-bar-fill bg-success" id="rentBar" style="width:0%"></div>
             </div>
           </div>
         </div>
-        <div class="col-xl-2 col-md-4 col-6">
-          <div class="stat-card">
-            <div class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-exclamation-circle"></i></div>
-            <div>
-              <div class="stat-value text-danger" id="statOverdue">—</div>
-              <div class="stat-label">Overdue Payments</div>
+
+        <!-- Overdue Payments -->
+        <div class="col-lg-4 col-md-6">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">Overdue Payments</div>
+                <div class="kpi-value text-danger" id="statOverdue">—</div>
+                <div class="kpi-sub">Unpaid invoices past due date</div>
+              </div>
+              <div class="kpi-icon bg-danger bg-opacity-10 text-danger">
+                <i class="bi bi-exclamation-circle"></i>
+              </div>
             </div>
           </div>
         </div>
-        <div class="col-xl-2 col-md-4 col-6">
-          <div class="stat-card">
-            <div class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-bar-chart-line"></i></div>
-            <div>
-              <div class="stat-value text-warning" id="statAvgScore">—</div>
-              <div class="stat-label">Avg Tenant Score</div>
+
+      </div>
+
+      <!-- Row 2: Supporting KPIs -->
+      <div class="row g-2 mb-2">
+
+        <!-- Avg Tenant Score -->
+        <div class="col-lg-4 col-md-6">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">Avg Tenant Score</div>
+                <div class="kpi-value text-warning" id="statAvgScore">—</div>
+                <div class="kpi-sub" id="statAvgSub">DSS composite score</div>
+              </div>
+              <div class="kpi-icon bg-warning bg-opacity-10 text-warning">
+                <i class="bi bi-bar-chart-line"></i>
+              </div>
+            </div>
+            <div class="kpi-bar">
+              <div class="kpi-bar-fill" id="scoreBar" style="width:0%;background:#f59e0b"></div>
             </div>
           </div>
         </div>
-        <div class="col-xl-2 col-md-4 col-6">
-          <div class="stat-card">
-            <div class="stat-icon bg-info bg-opacity-10 text-info"><i class="bi bi-tools"></i></div>
-            <div>
-              <div class="stat-value text-info" id="statTickets">—</div>
-              <div class="stat-label">Open Tickets</div>
+
+        <!-- Open Tickets -->
+        <div class="col-lg-4 col-md-6">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">Open Maintenance Tickets</div>
+                <div class="kpi-value text-info" id="statTickets">—</div>
+                <div class="kpi-sub">Pending + in-progress requests</div>
+              </div>
+              <div class="kpi-icon bg-info bg-opacity-10 text-info">
+                <i class="bi bi-tools"></i>
+              </div>
             </div>
           </div>
         </div>
-        <div class="col-xl-2 col-md-4 col-6">
-          <div class="stat-card">
-            <div class="stat-icon bg-secondary bg-opacity-10 text-secondary"><i class="bi bi-grid-3x2-gap"></i></div>
-            <div>
-              <div class="stat-value" id="statUnits">—</div>
-              <div class="stat-label">Total Units</div>
+
+        <!-- Total Units -->
+        <div class="col-lg-4 col-md-6">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">Total Units</div>
+                <div class="kpi-value" id="statUnits">—</div>
+                <div class="kpi-sub" id="statUnitsSub">Across all properties</div>
+              </div>
+              <div class="kpi-icon bg-secondary bg-opacity-10 text-secondary">
+                <i class="bi bi-grid-3x2-gap"></i>
+              </div>
             </div>
           </div>
         </div>
+
       </div>
 
       <!-- Charts Row -->
-      <div class="row g-3">
+      <div class="row g-2">
         <div class="col-lg-8">
           <div class="chart-card card">
             <div class="card-header d-flex justify-content-between align-items-center">
-              Monthly Rent Collected
-              <select class="form-select form-select-sm w-auto" id="chartYear">
-                <option>2025</option>
-              </select>
+              <span>Monthly Rent Collected</span>
+              <select class="form-select form-select-sm w-auto" id="chartYear"></select>
             </div>
             <div class="card-body">
               <div class="chart-container"><canvas id="rentChart"></canvas></div>
@@ -95,9 +178,9 @@
             <div class="card-body d-flex flex-column align-items-center justify-content-center">
               <div class="chart-container-sm w-100"><canvas id="scoreChart"></canvas></div>
               <div class="d-flex gap-3 mt-3 small">
-                <span><span class="badge badge-score-high">HIGH</span> <span id="countHigh">0</span></span>
-                <span><span class="badge badge-score-medium">MED</span> <span id="countMed">0</span></span>
-                <span><span class="badge badge-score-low">LOW</span> <span id="countLow">0</span></span>
+                <span><span class="badge" style="background:#dcfce7;color:#166534">HIGH</span> <span id="countHigh">0</span></span>
+                <span><span class="badge" style="background:#fef3c7;color:#92400e">MED</span> <span id="countMed">0</span></span>
+                <span><span class="badge" style="background:#fee2e2;color:#991b1b">LOW</span> <span id="countLow">0</span></span>
               </div>
             </div>
           </div>
@@ -116,25 +199,78 @@
 <script>
   initManagerLayout('Dashboard');
 
-  async function loadDashboard() {
+  let rentChartInstance  = null;
+  let scoreChartInstance = null;
+  const currentYear = new Date().getFullYear();
+
+  // Populate year dropdown
+  const yearSelect = document.getElementById('chartYear');
+  for (let y = currentYear; y >= currentYear - 3; y--) {
+    const opt = document.createElement('option');
+    opt.value = y;
+    opt.textContent = y;
+    yearSelect.appendChild(opt);
+  }
+
+  function fmtMonth(ym) {
+    if (!ym) return '';
+    const [y, m] = ym.split('-');
+    return new Date(y, parseInt(m) - 1, 1)
+      .toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+  }
+
+  function fmtPeso(n) {
+    n = Number(n);
+    if (n >= 1_000_000) return '₱' + (n / 1_000_000).toFixed(1) + 'M';
+    if (n >= 1_000)     return '₱' + (n / 1_000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
+    return '₱' + n.toLocaleString();
+  }
+
+  async function loadDashboard(year) {
     try {
-      const res = await api.get('/dashboard/summary');
+      const res = await api.get(`/dashboard/summary?year=${year}`);
       const d   = res.data;
 
-      document.getElementById('statOccupancy').textContent = d.occupancy_rate + '%';
-      document.getElementById('statRent').textContent      = '₱' + Number(d.rent_collected).toLocaleString();
-      document.getElementById('statRentMonth').textContent = d.billing_month || '';
-      document.getElementById('statOverdue').textContent   = d.overdue_count;
-      document.getElementById('statAvgScore').textContent  = d.avg_score ?? '—';
-      document.getElementById('statTickets').textContent   = d.open_tickets;
-      document.getElementById('statUnits').textContent     = d.total_units;
+      // Occupancy
+      document.getElementById('statOccupancy').textContent    = d.occupancy_rate + '%';
+      document.getElementById('statOccupancySub').textContent = `${d.occupied_units} occupied · ${d.available_units} available`;
+      document.getElementById('occBar').style.width           = d.occupancy_rate + '%';
 
-      document.getElementById('countHigh').textContent = d.score_high  || 0;
-      document.getElementById('countMed').textContent  = d.score_med   || 0;
-      document.getElementById('countLow').textContent  = d.score_low   || 0;
+      // Rent Collected
+      document.getElementById('statRent').textContent    = '₱' + Number(d.rent_collected).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById('statRentSub').textContent =
+        `${fmtMonth(d.billing_month)} · ${d.paid_count} of ${d.total_tenants} paid`;
+      const rentPct = d.total_tenants > 0 ? Math.round((d.paid_count / d.total_tenants) * 100) : 0;
+      document.getElementById('rentBar').style.width = rentPct + '%';
+
+      // Overdue
+      document.getElementById('statOverdue').textContent = d.overdue_count;
+
+      // Avg Score
+      const avg = d.avg_score;
+      document.getElementById('statAvgScore').textContent = avg ?? '—';
+      document.getElementById('statAvgSub').textContent   =
+        avg == null ? 'No scored tenants yet' :
+        avg >= 80   ? 'Portfolio classification: HIGH' :
+        avg >= 60   ? 'Portfolio classification: MEDIUM' :
+                      'Portfolio classification: LOW';
+      document.getElementById('scoreBar').style.width = avg != null ? avg + '%' : '0%';
+
+      // Tickets
+      document.getElementById('statTickets').textContent = d.open_tickets;
+
+      // Units
+      document.getElementById('statUnits').textContent    = d.total_units;
+      document.getElementById('statUnitsSub').textContent = `${d.available_units} available · ${d.occupied_units} occupied`;
+
+      // Score distribution badges
+      document.getElementById('countHigh').textContent = d.score_high || 0;
+      document.getElementById('countMed').textContent  = d.score_med  || 0;
+      document.getElementById('countLow').textContent  = d.score_low  || 0;
 
       // Monthly rent bar chart
-      new Chart(document.getElementById('rentChart'), {
+      if (rentChartInstance) rentChartInstance.destroy();
+      rentChartInstance = new Chart(document.getElementById('rentChart'), {
         type: 'bar',
         data: {
           labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
@@ -145,26 +281,48 @@
             borderRadius: 5,
           }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: v => v >= 1000 ? '₱' + (v/1000).toFixed(0) + 'K' : '₱' + v,
+                font: { size: 11 },
+              },
+              grid: { color: '#f5f5f5' },
+            },
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+          },
+        }
       });
 
       // Score doughnut
-      new Chart(document.getElementById('scoreChart'), {
+      if (scoreChartInstance) scoreChartInstance.destroy();
+      scoreChartInstance = new Chart(document.getElementById('scoreChart'), {
         type: 'doughnut',
         data: {
           labels: ['High','Medium','Low'],
           datasets: [{ data: [d.score_high||0, d.score_med||0, d.score_low||0],
             backgroundColor: ['#27AE60','#F39C12','#E74C3C'], borderWidth: 0 }]
         },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '65%',
-          plugins: { legend: { display: false } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: { legend: { display: false } },
+        }
       });
+
     } catch {
-      // Silently fail — API not yet implemented
+      // API error — leave dashes in place
     }
   }
 
-  loadDashboard();
+  yearSelect.addEventListener('change', () => loadDashboard(yearSelect.value));
+  loadDashboard(currentYear);
 </script>
 </body>
 </html>

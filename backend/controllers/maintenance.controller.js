@@ -4,6 +4,17 @@ const Maintenance    = require('../models/Maintenance.model');
 const { bucket }     = require('../config/gcs');
 const { sendNotification } = require('../utils/notifier');
 
+async function _auditLog({ user_id, action, entity_id, old_values = null, new_values = null, ip_address = null }) {
+  await db.execute(
+    `INSERT INTO AUDIT_LOGS (log_id, user_id, action, entity_type, entity_id, old_values, new_values, ip_address)
+     VALUES (?, ?, ?, 'MAINTENANCE_REQUEST', ?, ?, ?, ?)`,
+    [uuidv4(), user_id, action, entity_id,
+     old_values ? JSON.stringify(old_values) : null,
+     new_values ? JSON.stringify(new_values) : null,
+     ip_address]
+  ).catch(() => {});
+}
+
 async function _uploadPhoto(file, request_id) {
   const gcsPath = `maintenance/${request_id}/${Date.now()}_${file.originalname}`;
   const gcsFile = bucket.file(gcsPath);
@@ -44,6 +55,10 @@ async function submitRequest(req, res) {
       urgency_level,
       photo_url,
     });
+
+    _auditLog({ user_id: tenant_id, action: 'CREATE_MAINTENANCE_REQUEST', entity_id: request_id,
+      new_values: { unit_id: leases[0].unit_id, urgency_level, description },
+      ip_address: req.ip });
 
     // Notify manager (non-fatal)
     const shortDesc = description.length > 60 ? description.slice(0, 60) + '…' : description;
@@ -86,6 +101,10 @@ async function logRequest(req, res) {
     const photo_url  = req.file ? await _uploadPhoto(req.file, request_id) : null;
 
     await Maintenance.create({ request_id, unit_id, tenant_id, reported_by: manager_id, description, urgency_level, photo_url });
+
+    _auditLog({ user_id: manager_id, action: 'LOG_MAINTENANCE_REQUEST', entity_id: request_id,
+      new_values: { unit_id, tenant_id, urgency_level, description },
+      ip_address: req.ip });
 
     res.status(201).json({ success: true, data: { request_id }, message: 'Maintenance request logged.' });
   } catch (err) {
@@ -146,6 +165,11 @@ async function updateRequest(req, res) {
     }
 
     await Maintenance.update(id, { assigned_to_name, status, resolution_notes });
+
+    _auditLog({ user_id: req.user.user_id, action: 'UPDATE_MAINTENANCE_REQUEST', entity_id: id,
+      old_values: { status: existing.status, assigned_to_name: existing.assigned_to_name },
+      new_values: { status, assigned_to_name, resolution_notes },
+      ip_address: req.ip });
 
     // Notify tenant if status changed (non-fatal)
     if (status && status !== existing.status) {
