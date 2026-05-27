@@ -1,4 +1,4 @@
-# Teammate Guide — PropRMS
+# PropRMS — Teammate Setup Guide
 
 **Cloud-Based Property Rental Management System with Tenant Analytics**
 ITS200-1 — Thesis 3 | Mapúa University – Makati
@@ -6,162 +6,264 @@ Team: Del Rosario · Sampoleo · Mirchandani
 
 ---
 
-## What is CLAUDE.md?
+## Overview
 
-`CLAUDE.md` is a special file that **Claude Code reads automatically** every time you open this project in your IDE or terminal. It contains the complete context of our thesis proposal — the database schema, DSS formula, RBAC rules, business logic, coding conventions, and the backend build order — so Claude already understands the system without you having to explain it every session.
-
-**Think of it as briefing Claude on your thesis before every coding session.**
-
-It covers:
-- Full tech stack decisions and why
-- All 13 database tables with column types, PKs, and FKs
-- The DSS composite score formula with sample computation
-- RBAC rules per role (Guest, Tenant, Manager, Admin)
-- All key business rules (unit flow, lease rules, payment escalation, score recalculation)
-- RA 10173 Data Privacy Act compliance requirements
-- Project folder structure
-- Environment variables reference table
-- 9-phase backend build order with rationale
-
-> If Claude gives you a wrong answer about the system (wrong schema, wrong formula, wrong role access), check whether CLAUDE.md has the correct information. If it does, Claude may have drifted — re-state the rule. If CLAUDE.md is missing something, add it and tell the team.
+The system is fully built. All 9 development phases plus auth enhancements are complete. You do **not** need to create or configure any cloud service — TiDB Cloud, Firebase, Google Cloud Storage, MailerSend, and Documenso are all already live. You just need to complete the checklist below, then run one command.
 
 ---
 
-## How to Use Claude Code on This Project
+## Before You Touch Anything — Full Checklist
 
-### Option A — VS Code Extension
+Go through every item here **before** running `npm run dev`. Skipping any one of them will cause the server to fail.
 
-1. Install the **Claude Code** extension from the VS Code Marketplace
-2. Open the `property-rental-management-system` folder in VS Code
-3. Claude Code loads `CLAUDE.md` automatically
-4. Open the Claude panel and start working — it already knows the schema, DSS, roles, and build order
+- [ ] Node.js 18 or higher installed (`node -v` to check)
+- [ ] Git installed and repo cloned
+- [ ] `.env` file received from Rensho and placed in project root
+- [ ] GCS credentials set up — gcloud installed, `gcloud auth application-default login` run, and Rensho has added your Google account to IAM
+- [ ] `npm install` run successfully
 
-### Option B — Terminal (CLI)
+---
+
+## Step 1 — Prerequisites
+
+### Node.js (required)
+
+Check if you have it:
+```bash
+node -v
+```
+
+You need **v18 or higher**. If not installed, download from [nodejs.org](https://nodejs.org) (LTS version).
+
+### Git (required)
+
+Check if you have it:
+```bash
+git --version
+```
+
+If not installed, download from [git-scm.com](https://git-scm.com).
+
+---
+
+## Step 2 — Clone the Repository
 
 ```bash
-# Install Claude Code globally (requires Node.js 18+)
-npm install -g @anthropic-ai/claude-code
-
-# Navigate to the project
+git clone https://github.com/<repo-url>/property-rental-management-system.git
 cd property-rental-management-system
-
-# Start Claude Code
-claude
 ```
 
-### Useful Starter Prompts
+If you already cloned it before, get the latest from the `rence` branch:
 
-```
-"What backend phase should we implement next based on the build order?"
-
-"Implement Phase 1 auth — register and login endpoints with JWT and Firebase Auth."
-
-"Wire up the TiDB Cloud connection in backend/config/db.js using DATABASE_URL from .env."
-
-"Build the RBAC middleware in backend/middleware/rbac.middleware.js following the roles in CLAUDE.md."
-
-"Add the analytics engine to backend/utils/analyticsEngine.js using the DSS formula in CLAUDE.md."
+```bash
+git fetch origin
+git checkout rence
+git pull origin rence
 ```
 
 ---
 
-## Ground Rules for AI-Assisted Development
+## Step 3 — Get the `.env` File from Rensho
 
-1. **Always pull before you start** — `git pull origin dev` before opening any file.
-2. **Work on your own feature branch** — never commit directly to `main`. Branch off `dev`.
-3. **Follow the phase build order in CLAUDE.md** — phases depend on each other. Do not skip ahead.
-4. **Never commit `.env`** — it contains real credentials. Only `.env.example` is safe to commit.
-5. **Never commit service account JSON files** (Firebase, GCS) — already in `.gitignore`.
-6. **Scores are never set manually** — the analytics engine computes them. Reject any code that sets `composite_score` directly.
-7. **Tenants cannot see their own score** — strict RBAC rule. Do not expose the score field to the tenant role anywhere.
-8. **Verified records are locked** — signed leases and confirmed payments cannot be modified. Enforce this in the backend.
-9. **All IDs are UUID v4** — never use auto-increment integers for primary keys.
-10. **Parameterized queries only** — no raw SQL string concatenation. Ever.
+Ask Rensho to send you the `.env` file privately (chat, email, or USB — never via GitHub). Place it in the project root — the same folder that has `package.json`.
 
----
+```
+property-rental-management-system/
+├── .env           ← put it here
+├── package.json
+├── backend/
+├── frontend/
+└── ...
+```
 
-## Implementation Progress
-
-### ✅ Completed
-
-#### Project Setup
-- [x] Folder renamed to `property-rental-management-system`
-- [x] React/Vite scaffold removed — correct tech stack (HTML5 + Bootstrap 5 + Node.js) in place
-- [x] `package.json` updated with correct project name and scripts
-- [x] `.gitignore` updated for Node.js project
-- [x] `.env.example` created with all required variable names
-
-#### CLAUDE.md
-- [x] Full thesis content documented (schema, DSS, RBAC, business rules, RA 10173)
-- [x] Folder structure documented
-- [x] Environment variables reference table
-- [x] 9-phase backend build order with rationale
-
-#### Frontend — All 16 Screens Scaffolded
-
-All pages are Bootstrap 5 HTML with correct navigation, modals, tables, and forms.
-They call `/api/v1/...` endpoints but show no data yet — the backend does not exist.
-
-| Screen | File | Notes |
-|--------|------|-------|
-| Public Unit Browse | `frontend/index.html` | Guest view, no login required |
-| Login | `frontend/login.html` | All roles, redirects by role on success |
-| Tenant Registration | `frontend/register.html` | Includes RA 10173 consent checkbox |
-| Manager Dashboard | `frontend/manager/dashboard.html` | 6 stat cards + 2 Chart.js charts |
-| Properties & Units | `frontend/manager/properties.html` | Per-property unit table, add modals |
-| Tenant Management | `frontend/manager/tenants.html` | Score badges, filter by classification |
-| Application Review | `frontend/manager/applications.html` | Tab nav by status, approve/reject modal |
-| Tenant Analytics Profile | `frontend/manager/tenant-analytics.html` | Score gauge, breakdown, trigger log |
-| Analytics Dashboard | `frontend/manager/analytics-dashboard.html` | Portfolio charts, score grid |
-| Lease Management | `frontend/manager/leases.html` | 60-day warning rows, score-colored renew button |
-| Payment Tracking | `frontend/manager/payments.html` | Monthly summary cards, verify modal |
-| Maintenance Requests | `frontend/manager/maintenance.html` | Urgency filter, assign/update modal |
-| Tenant Dashboard | `frontend/tenant/dashboard.html` | Unit card, next payment, activity feed |
-| Browse Units (auth) | `frontend/tenant/browse.html` | Reserve button active for logged-in tenants |
-| My Lease | `frontend/tenant/lease.html` | Signature status, Documenso CTA, PDF download |
-| Tenant Payments | `frontend/tenant/payments.html` | Upload proof, payment history |
-| Tenant Maintenance | `frontend/tenant/maintenance.html` | Submit ticket with photo, view status |
-
-#### Shared Frontend Utilities
-
-| File | What it does |
-|------|-------------|
-| `frontend/assets/js/auth.js` | JWT token storage, `requireRole()`, `logout()`, `redirectAfterLogin()` |
-| `frontend/assets/js/api.js` | `fetch` wrapper — auto-injects Bearer token, handles 401 redirect |
-| `frontend/assets/js/layout.js` | Injects manager sidebar and tenant navbar dynamically on every page |
-| `frontend/assets/css/main.css` | Sidebar, auth cards, score badge colors, status text colors |
-| `frontend/assets/css/dashboard.css` | Stat cards, chart containers, score gauge, formula box |
+> **Never commit this file.** It is already in `.gitignore`. It contains real credentials for the live database, Firebase, and all other services.
 
 ---
 
-### ❌ Not Yet Done
+## Step 4 — Set Up Google Cloud Storage (GCS) Access
 
-#### Backend — 0% Implemented
+GCS is used for storing uploaded files (payment proofs, lease PDFs, maintenance photos). This is the only step that requires coordination with Rensho before you can proceed.
 
-`npm install` has not been run. No dependencies are installed. No routes, controllers, or models exist.
-Follow the phase order — each phase unlocks the next.
+#### What Rensho does first (one-time per teammate)
 
-| Phase | Module | What to Build |
-|-------|--------|--------------|
-| **1** | Auth | `POST /auth/register`, `POST /auth/login`, JWT middleware, RBAC middleware |
-| **2** | Properties & Units | Full CRUD, public `GET /units?status=available` (no auth) |
-| **3** | Applications | Reserve unit, GCS document upload, approve/reject, 7-day expiry |
-| **4** | Leases | Documenso API integration, webhook handler, offline lease upload |
-| **5** | Payments | Auto-invoice, proof upload to GCS, verify/reject, grace period, late fees, overdue alert |
-| **6** | Analytics Engine | DSS formula in `utils/analyticsEngine.js`, auto-trigger on payment verify |
-| **7** | Maintenance | File/assign/resolve, GCS photo upload |
-| **8** | Notifications | Firebase Realtime writes, MailerSend emails, Pub/Sub dispatcher |
-| **9** | Dashboard | Aggregation endpoints for manager dashboard charts |
+1. Go to **GCP Console → IAM & Admin → IAM**
+2. Click **"Grant access"**
+3. Enter your **Google account email** (Gmail or any Google account)
+4. Set the role to **`Storage Object Admin`**
+5. Click **Save**
 
-#### Infrastructure — Not Yet Set Up
+> **Tell Rensho your Google account email first.** He must complete this step before your credentials will work.
 
-- [ ] TiDB Cloud Serverless cluster created + tables migrated (all 13 tables from CLAUDE.md schema)
-- [ ] Firebase project created — Auth + Realtime Database enabled
-- [ ] GCS bucket created with AES-256 encryption and Uniform access control
-- [ ] GCP service account credentials downloaded (never commit the JSON)
-- [ ] `.env` file created and filled with real credentials
-- [ ] Cloud Run deployment configured
-- [ ] Cloud Scheduler jobs for monthly invoices + 60-day lease expiry warnings
-- [ ] Documenso account + API key obtained
-- [ ] MailerSend account + verified sender domain set up
-- [ ] Cloud Pub/Sub topic `prms-notifications` created
+#### What you do (one-time setup)
+
+**Step 1** — Install the Google Cloud SDK:
+
+- **Mac (Homebrew):**
+  ```bash
+  brew install --cask google-cloud-sdk
+  ```
+- **Windows / other:** Download the installer from [cloud.google.com/sdk/docs/install](https://cloud.google.com/sdk/docs/install)
+
+Restart your terminal after installing.
+
+**Step 2** — Log in with your Google account:
+```bash
+gcloud auth application-default login
+```
+
+A browser window opens. Sign in with the **same Google account email you gave Rensho**. You'll see a success message in the terminal when done.
+
+**Step 3** — Set the GCP project:
+```bash
+gcloud config set project project-7abacd55-e70a-4f23-bd3
+```
+
+You do not need to change anything in `.env` — GCS will pick up your credentials automatically.
+
+---
+
+## Step 5 — Install Dependencies
+
+```bash
+npm install
+```
+
+This installs Express, MySQL2 (TiDB), Firebase Admin, GCS client, bcrypt, JWT, multer, and everything else. Takes about 30 seconds on first run.
+
+---
+
+## Step 6 — Run the Server
+
+```bash
+npm run dev
+```
+
+You should see output like:
+
+```
+PropRMS server running on http://localhost:3000
+TiDB Cloud connected
+Firebase Admin ready
+```
+
+If you see all three lines, everything is working. Open your browser and go to:
+
+```
+http://localhost:3000/login.html
+```
+
+---
+
+## Test Accounts
+
+Ask Rensho for the **email and password** for each role.
+
+| Role | Access |
+|------|--------|
+| **Property Manager** | Full operational access — dashboard, applications, leases, payments, maintenance, analytics |
+| **System Admin** | Same as manager + user management and audit logs. Login sends a 6-digit OTP to that email — you need access to the inbox. |
+| **Tenant** | Register yourself (instructions below) |
+
+### Registering your own tenant account
+
+1. Go to `http://localhost:3000/register.html`
+2. Fill in the form and submit
+3. Your account starts as **unverified** — you cannot log in yet
+4. Ask whoever has the manager or admin account to verify you:
+   - **Manager:** `manager/tenants.html` → Pending Verification tab → Verify
+   - **Admin:** `manager/user-management.html` → find your account → shield icon → Verify
+
+---
+
+## What Each Role Can Do
+
+### Guest (no login required)
+- `http://localhost:3000` — browse available units publicly
+
+### Tenant (login required, must be verified first)
+- **Dashboard** — `tenant/dashboard.html` — your unit info, next payment due, open tickets
+- **Browse units** — `tenant/browse.html` — reserve available units
+- **My lease** — `tenant/lease.html` — view lease details and download signed PDF
+- **Payments** — `tenant/payments.html` — view invoices, upload payment proof
+- **Maintenance** — `tenant/maintenance.html` — file and track maintenance requests
+- **Edit profile / change photo / change password** — click your name in the top-right navbar
+
+### Property Manager
+- **Dashboard** — `manager/dashboard.html` — occupancy, rent collected, overdue invoices, score overview
+- **Properties & Units** — `manager/properties.html` — add/edit/delete properties and units
+- **Tenants** — `manager/tenants.html` — active tenants with score badges, pending verification tab
+- **Applications** — `manager/applications.html` — review, approve/reject, view uploaded documents
+- **Leases** — `manager/leases.html` — create leases, track expiry, upload/generate PDFs
+- **Payments** — `manager/payments.html` — verify/reject proofs, record cash payments, send reminders
+- **Maintenance** — `manager/maintenance.html` — assign staff and resolve tickets
+- **Tenant Analytics Profile** — `manager/tenant-analytics.html?id=<user_id>` — individual DSS score
+- **Analytics Dashboard** — `manager/analytics-dashboard.html` — portfolio-wide charts and score grid
+
+### System Admin (everything Manager has, plus)
+- **User Management** — `manager/user-management.html` — edit any user, verify/unverify tenants, deactivate accounts
+- **Audit Logs** — `manager/audit-logs.html` — full trail of all system events
+- Login requires an **Email OTP** — a 6-digit code is sent to the admin email after password entry
+
+---
+
+## Triggering Automated Jobs Manually
+
+Two jobs normally run on a schedule (Cloud Scheduler) in production. For local testing, trigger them manually with Postman, Insomnia, or curl. You need a Manager or Admin JWT token.
+
+**How to get a token:** Log in via `POST http://localhost:3000/api/v1/auth/login` with manager credentials and copy the `token` from the response. Paste it as a Bearer token header for the requests below.
+
+| Job | Request |
+|-----|---------|
+| Generate invoices for this month | `POST http://localhost:3000/api/v1/payments/invoices/generate` |
+| Mark overdue invoices | `POST http://localhost:3000/api/v1/payments/invoices/mark-overdue` |
+| Send 60-day lease expiry warnings | `POST http://localhost:3000/api/v1/leases/check-expiry` |
+
+All three require: `Authorization: Bearer <token>`
+
+---
+
+## Troubleshooting
+
+**`Error: Cannot find module '...'` on `npm run dev`**
+→ Run `npm install` first.
+
+**`TiDB connection failed` / `ECONNREFUSED` / `Access denied`**
+→ Your `.env` is missing or in the wrong folder. It must be in the project root alongside `package.json`.
+
+**`Error: Could not load the default credentials`**
+→ GCS cannot find your Google credentials. Make sure you ran `gcloud auth application-default login` with the same Google account Rensho added to IAM. Also confirm the project is set: `gcloud config set project project-7abacd55-e70a-4f23-bd3`
+
+**Avatar upload or file upload returns 500**
+→ Same as above — GCS credentials are not configured correctly.
+
+**OTP not arriving (admin login or forgot password)**
+→ Check your spam folder. The email comes from a MailerSend test domain. In dev mode, the OTP is also printed directly in the terminal running `npm run dev` — check there.
+
+**Page is blank or stuck on loading**
+→ Open browser DevTools (F12) → Console and Network tabs:
+- `401` — not logged in or token expired, go back to login
+- `403` — your role doesn't have access to that page
+- `500` — server error, check the terminal for the error message
+
+**Port 3000 already in use**
+→ Kill the existing process: `kill $(lsof -ti:3000)` — or add `PORT=3001` to your `.env` and open `http://localhost:3001` instead.
+
+---
+
+## Ground Rules
+
+1. **Always pull before you start** — `git pull origin rence` before touching any file
+2. **Never commit `.env` or `service-account.json`** — already in `.gitignore`, but double-check before every push
+3. **Never push directly to `main`** — all work goes to `rence` or a personal feature branch
+4. **Scores are never set manually** — the analytics engine computes them from verified payments only
+5. **Tenants cannot see their own score** — strict RBAC rule, do not expose it anywhere in the tenant UI
+6. **All IDs are UUID v4** — never use auto-increment integers for primary keys
+7. **Parameterized queries only** — no raw SQL string concatenation, ever
+
+---
+
+## What is CLAUDE.md?
+
+`CLAUDE.md` in the project root is a special file that **Claude Code reads automatically** when you open the project. It contains the full thesis context — all 13 database tables, the DSS formula, RBAC rules, business logic, coding conventions, and the 9-phase build order — so Claude already understands the system without you having to explain it every session.
+
+If Claude gives you a wrong answer about the system, check if `CLAUDE.md` has the correct rule. If it does, re-state it in your message to Claude.
