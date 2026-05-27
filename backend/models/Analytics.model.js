@@ -25,9 +25,14 @@ module.exports = {
   async findAll() {
     const [rows] = await db.execute(
       `SELECT ta.*,
-              u.full_name, u.email, u.user_id,
+              u.full_name, u.email, u.user_id, u.mobile_number,
               l.start_date, l.end_date, l.status AS lease_status,
-              un.unit_name, pr.property_name
+              DATEDIFF(l.end_date, CURDATE()) AS days_remaining,
+              un.unit_name, pr.property_name,
+              (SELECT p.payment_method FROM PAYMENTS p
+               JOIN INVOICES i ON i.invoice_id = p.invoice_id
+               WHERE i.lease_id = l.lease_id AND p.status = 'verified'
+               ORDER BY p.verified_at DESC LIMIT 1) AS last_payment_method
        FROM   TENANT_ANALYTICS ta
        JOIN   USERS       u  ON u.user_id      = ta.tenant_id
        JOIN   LEASES      l  ON l.lease_id     = ta.lease_id

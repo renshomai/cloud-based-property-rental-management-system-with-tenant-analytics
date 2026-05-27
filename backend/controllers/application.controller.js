@@ -4,6 +4,8 @@ const User        = require('../models/User.model');
 const { bucket }  = require('../config/gcs');
 const db          = require('../config/db');
 const multer      = require('multer');
+const { sendNotification } = require('../utils/notifier');
+const mailer          = require('../utils/mailer');
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -69,6 +71,14 @@ async function submitApplication(req, res) {
 
     await logAudit(req.user.user_id, 'SUBMIT_APPLICATION', 'APPLICATIONS', application_id, null, { unit_id }, req);
 
+    // Notify the property manager (non-fatal)
+    sendNotification({
+      user_id:      unit.manager_id,
+      type:         'application_status',
+      message:      `New application received for ${unit.unit_name} (${unit.property_name}) from ${req.user.full_name}. Review within 7 business days.`,
+      reference_id: application_id,
+    }).catch(() => {});
+
     res.status(201).json({ success: true, data: { application_id }, message: 'Application submitted. Unit is now reserved for 7 business days.' });
   } catch (err) {
     console.error('submitApplication:', err);
@@ -79,7 +89,12 @@ async function submitApplication(req, res) {
 // GET /api/v1/applications  (manager)
 async function listApplications(req, res) {
   try {
-    const { status } = req.query;
+    const { status, for_lease } = req.query;
+    // for_lease=1: only approved applications that don't yet have an active/pending lease
+    if (status === 'approved' && for_lease === '1') {
+      const applications = await Application.findApprovedForLease();
+      return res.json({ success: true, data: applications });
+    }
     const applications = await Application.findAll({ status });
     res.json({ success: true, data: applications });
   } catch (err) {
@@ -184,6 +199,34 @@ async function reviewApplication(req, res) {
 
     await logAudit(req.user.user_id, `APPLICATION_${status.toUpperCase()}`, 'APPLICATIONS', req.params.id, { status: app.status }, { status, notes }, req);
 
+    // Notify tenant of status change (non-fatal)
+    const msgMap = {
+      under_review: `Your application for ${app.unit_name} is now under review.`,
+      approved:     `Your application for ${app.unit_name} has been approved! The manager will prepare your lease next.`,
+      rejected:     `Your application for ${app.unit_name} was not approved.${notes ? ' Note: ' + notes : ''}`,
+    };
+    if (msgMap[status]) {
+      sendNotification({
+        user_id:      app.tenant_id,
+        type:         'application_status',
+        message:      msgMap[status],
+        reference_id: req.params.id,
+      }).catch(() => {});
+    }
+
+    if (status === 'approved') {
+      mailer.sendApplicationApproved({
+        tenant:      { email: app.email, full_name: app.full_name },
+        application: app,
+      }).catch(e => console.error('Application approved email failed:', e.message));
+    } else if (status === 'rejected') {
+      mailer.sendApplicationRejected({
+        tenant:      { email: app.email, full_name: app.full_name },
+        application: app,
+        notes,
+      }).catch(e => console.error('Application rejected email failed:', e.message));
+    }
+
     res.json({ success: true, message: `Application ${status}` });
   } catch (err) {
     console.error('reviewApplication:', err);
@@ -212,9 +255,44 @@ async function verifyTenant(req, res) {
     await db.execute(`UPDATE USERS SET is_verified = 1 WHERE user_id = ?`, [req.params.id]);
     await logAudit(req.user.user_id, 'VERIFY_TENANT', 'USERS', req.params.id, { is_verified: 0 }, { is_verified: 1 }, req);
 
+    sendNotification({
+      user_id:      user.user_id,
+      type:         'application_status',
+      message:      'Your account has been verified. You can now log in and browse available units.',
+      reference_id: user.user_id,
+    }).catch(() => {});
+
+    mailer.sendAccountVerified({ tenant: user })
+      .catch(e => console.error('Account verified email failed:', e.message));
+
     res.json({ success: true, message: 'Tenant verified' });
   } catch (err) {
     console.error('verifyTenant:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
+// DELETE /api/v1/users/:id  (manager — reject and hard-delete an unverified tenant)
+async function rejectTenant(req, res) {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+    if (user.role !== 'tenant') return res.status(400).json({ success: false, message: 'Only tenant accounts can be rejected' });
+    if (user.is_verified) return res.status(409).json({ success: false, message: 'Cannot delete a verified tenant account' });
+
+    // Log the rejection under the manager before deleting the user
+    await logAudit(req.user.user_id, 'REJECT_TENANT', 'USERS', req.params.id,
+      { email: user.email, full_name: user.full_name }, null, req);
+
+    // Remove FK-linked audit logs created under this user's own user_id (registration entry)
+    await db.execute(`DELETE FROM AUDIT_LOGS WHERE user_id = ?`, [req.params.id]);
+
+    // Hard delete — frees the email for future re-registration
+    await db.execute(`DELETE FROM USERS WHERE user_id = ? AND is_verified = 0 AND role = 'tenant'`, [req.params.id]);
+
+    res.json({ success: true, message: 'Tenant account rejected and deleted.' });
+  } catch (err) {
+    console.error('rejectTenant:', err);
     res.status(500).json({ success: false, message: 'Server error' });
   }
 }
@@ -245,6 +323,7 @@ module.exports = {
   uploadDocument,
   reviewApplication,
   verifyTenant,
+  rejectTenant,
   listPendingTenants,
   expireApplications,
 };

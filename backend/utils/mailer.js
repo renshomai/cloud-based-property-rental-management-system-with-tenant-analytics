@@ -132,6 +132,24 @@ module.exports = {
     });
   },
 
+  async sendLeaseSignedAlert({ manager, tenant, lease }) {
+    await sendMail({
+      to:      manager.email,
+      toName:  manager.full_name,
+      subject: `Lease Signed — ${tenant.full_name} · ${lease.unit_name}`,
+      html: `
+        <p>Dear ${manager.full_name},</p>
+        <p>Tenant <strong>${tenant.full_name}</strong> has signed the lease agreement for
+           <strong>${lease.unit_name}</strong> (${lease.property_name}).</p>
+        <table cellpadding="6" style="border-collapse:collapse">
+          <tr><td><strong>Tenant</strong></td><td>${tenant.full_name}</td></tr>
+          <tr><td><strong>Unit</strong></td><td>${lease.unit_name} — ${lease.property_name}</td></tr>
+          <tr><td><strong>Lease Period</strong></td><td>${fmt(lease.start_date)} – ${fmt(lease.end_date)}</td></tr>
+        </table>
+        <p>Please log in to PropRMS, review the signed PDF, and activate the lease when ready.</p>`,
+    });
+  },
+
   async sendEscalationAlert({ manager, tenant, lease, consecutiveCount }) {
     await sendMail({
       to:      manager.email,
@@ -142,6 +160,47 @@ module.exports = {
         <p><strong>${tenant.tenant_name}</strong> has recorded <strong>${consecutiveCount} consecutive late payments</strong>
            for unit <strong>${lease.unit_name}</strong>.</p>
         <p>Please review the tenant's payment history in the PropRMS analytics dashboard and take appropriate action.</p>`,
+    });
+  },
+
+  async sendAccountVerified({ tenant }) {
+    await sendMail({
+      to:      tenant.email,
+      toName:  tenant.full_name,
+      subject: 'Your PropRMS Account Has Been Verified',
+      html: `
+        <p>Dear ${tenant.full_name},</p>
+        <p>Your PropRMS account has been verified by the property manager. You can now log in and browse available units.</p>
+        <p>Please log in to the PropRMS tenant portal to get started.</p>
+        <p>— PropRMS</p>`,
+    });
+  },
+
+  async sendApplicationApproved({ tenant, application }) {
+    await sendMail({
+      to:      tenant.email,
+      toName:  tenant.full_name,
+      subject: `Application Approved — ${application.unit_name}`,
+      html: `
+        <p>Dear ${tenant.full_name},</p>
+        <p>Great news! Your application for <strong>${application.unit_name}</strong> (${application.property_name}) has been <strong>approved</strong>.</p>
+        <p>The property manager will prepare your lease agreement next. You will receive a signing link via email from Documenso once your lease is ready.</p>
+        <p>You can also monitor the status through your PropRMS tenant portal.</p>
+        <p>— PropRMS</p>`,
+    });
+  },
+
+  async sendApplicationRejected({ tenant, application, notes }) {
+    await sendMail({
+      to:      tenant.email,
+      toName:  tenant.full_name,
+      subject: `Application Update — ${application.unit_name}`,
+      html: `
+        <p>Dear ${tenant.full_name},</p>
+        <p>We regret to inform you that your application for <strong>${application.unit_name}</strong> (${application.property_name}) was not approved at this time.</p>
+        ${notes ? `<p><strong>Note from manager:</strong> ${notes}</p>` : ''}
+        <p>You may browse other available units through the PropRMS tenant portal. For questions, please contact your property manager directly.</p>
+        <p>— PropRMS</p>`,
     });
   },
 };

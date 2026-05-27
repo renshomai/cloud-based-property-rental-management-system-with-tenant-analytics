@@ -2,6 +2,7 @@ const { v4: uuidv4 } = require('uuid');
 const db             = require('../config/db');
 const Maintenance    = require('../models/Maintenance.model');
 const { bucket }     = require('../config/gcs');
+const { sendNotification } = require('../utils/notifier');
 
 async function _uploadPhoto(file, request_id) {
   const gcsPath = `maintenance/${request_id}/${Date.now()}_${file.originalname}`;
@@ -24,7 +25,7 @@ async function submitRequest(req, res) {
     }
 
     const [leases] = await db.execute(
-      `SELECT unit_id FROM LEASES WHERE tenant_id = ? AND status = 'active' LIMIT 1`,
+      `SELECT unit_id, manager_id FROM LEASES WHERE tenant_id = ? AND status = 'active' LIMIT 1`,
       [tenant_id]
     );
     if (!leases.length) {
@@ -43,6 +44,15 @@ async function submitRequest(req, res) {
       urgency_level,
       photo_url,
     });
+
+    // Notify manager (non-fatal)
+    const shortDesc = description.length > 60 ? description.slice(0, 60) + '…' : description;
+    sendNotification({
+      user_id:      leases[0].manager_id,
+      type:         'maintenance_update',
+      message:      `New ${urgency_level} priority maintenance request filed. "${shortDesc}"`,
+      reference_id: request_id,
+    }).catch(() => {});
 
     res.status(201).json({ success: true, data: { request_id }, message: 'Maintenance request submitted.' });
   } catch (err) {
@@ -136,6 +146,18 @@ async function updateRequest(req, res) {
     }
 
     await Maintenance.update(id, { assigned_to_name, status, resolution_notes });
+
+    // Notify tenant if status changed (non-fatal)
+    if (status && status !== existing.status) {
+      const statusLabel = { pending: 'Pending', in_progress: 'In Progress', resolved: 'Resolved' };
+      sendNotification({
+        user_id:      existing.tenant_id,
+        type:         'maintenance_update',
+        message:      `Your maintenance request for ${existing.unit_name} has been updated to ${statusLabel[status] || status}.${resolution_notes ? ' Note: ' + resolution_notes : ''}`,
+        reference_id: id,
+      }).catch(() => {});
+    }
+
     res.json({ success: true, message: 'Request updated.' });
   } catch (err) {
     console.error('updateRequest:', err);

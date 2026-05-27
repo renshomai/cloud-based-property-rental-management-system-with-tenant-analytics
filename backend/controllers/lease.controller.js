@@ -6,6 +6,8 @@ const db          = require('../config/db');
 const multer      = require('multer');
 const { generateLeasePdf }  = require('../utils/leasePdf');
 const { createDocument, sendDocument, downloadSignedPdf, deleteDocument } = require('../utils/documenso');
+const { sendNotification } = require('../utils/notifier');
+const mailer               = require('../utils/mailer');
 
 const uploadPdf = multer({
   storage: multer.memoryStorage(),
@@ -84,9 +86,9 @@ async function createLease(req, res) {
       return res.status(409).json({ success: false, message: 'Lease can only be created from an approved application' });
     }
 
-    // Prevent duplicate lease
+    // Prevent duplicate lease — only block if an active or pending lease already exists
     const existing = await Lease.findByApplication(application_id);
-    if (existing) {
+    if (existing && !['terminated', 'expired'].includes(existing.status)) {
       return res.status(409).json({ success: false, message: 'A lease already exists for this application' });
     }
 
@@ -158,6 +160,14 @@ async function createLease(req, res) {
     await logAudit(req.user.user_id, 'CREATE_LEASE', 'LEASES', lease_id, null,
       { application_id, unit_id: app.unit_id, tenant_id: app.tenant_id, start_date, end_date }, req);
 
+    // Notify tenant that their lease is ready to sign (non-fatal)
+    sendNotification({
+      user_id:      app.tenant_id,
+      type:         'lease_activation',
+      message:      `Your lease agreement for ${app.unit_name} (${app.property_name}) is ready. Check your email for the signing link from Documenso.`,
+      reference_id: lease_id,
+    }).catch(() => {});
+
     res.status(201).json({
       success: true,
       data:    { lease_id, documenso_doc_id: documensoDocId, draft_pdf_url: draftGcsUrl },
@@ -207,6 +217,23 @@ async function documensoWebhook(req, res) {
       // Manager must click Activate to confirm acceptance and make the lease active.
       await logAudit(null, 'TENANT_SIGNED_DOCUMENSO', 'LEASES', lease.lease_id,
         { status: lease.status }, { signed_document_url: signedGcsUrl }, req);
+
+      // Notify manager (in-app + email, non-fatal) — fetch full lease details for names
+      Lease.findById(lease.lease_id).then(full => {
+        if (!full) return;
+        sendNotification({
+          user_id:      full.manager_id,
+          type:         'system_alert',
+          message:      `${full.tenant_name} has signed the lease for ${full.unit_name}. Review the signed PDF and activate when ready.`,
+          reference_id: full.lease_id,
+          sent_via:     'both',
+        });
+        mailer.sendLeaseSignedAlert({
+          manager: { email: full.manager_email, full_name: full.manager_name },
+          tenant:  { full_name: full.tenant_name },
+          lease:   { unit_name: full.unit_name, property_name: full.property_name, start_date: full.start_date, end_date: full.end_date },
+        }).catch(e => console.error('Lease signed email failed:', e.message));
+      }).catch(() => {});
     }
 
     // Track individual signatures (tenant or manager signed)
@@ -246,6 +273,14 @@ async function manualActivate(req, res) {
     await activateLease(lease, lease.signed_document_url);
     await logAudit(req.user.user_id, 'LEASE_MANUAL_ACTIVATE', 'LEASES', lease.lease_id,
       { status: lease.status }, { status: 'active' }, req);
+
+    // Notify tenant (non-fatal)
+    sendNotification({
+      user_id:      lease.tenant_id,
+      type:         'lease_activation',
+      message:      `Your lease for ${lease.unit_name} is now active. Your first invoice has been generated.`,
+      reference_id: lease.lease_id,
+    }).catch(() => {});
 
     res.json({ success: true, message: 'Lease activated. Unit is now occupied and first invoice generated.' });
   } catch (err) {
@@ -379,16 +414,95 @@ async function terminateLease(req, res) {
 
     const { notes } = req.body;
 
-    await Lease.updateStatus(lease.lease_id, 'terminated');
+    await Lease.terminate(lease.lease_id, notes || null);
     await Lease.cancelPendingInvoices(lease.lease_id);
     await Unit.setStatus(lease.unit_id, 'available');
 
     await logAudit(req.user.user_id, 'LEASE_TERMINATED', 'LEASES', lease.lease_id,
       { status: 'active' }, { status: 'terminated', notes: notes || null }, req);
 
+    // Notify tenant (non-fatal)
+    const notifMsg = `Your lease for ${lease.unit_name} (${lease.property_name}) has been terminated.`
+      + (notes ? ` Reason: ${notes}.` : '')
+      + ' Please contact your property manager for more information.';
+    sendNotification({
+      user_id:      lease.tenant_id,
+      type:         'system_alert',
+      message:      notifMsg,
+      reference_id: lease.lease_id,
+      sent_via:     'both',
+    }).catch(() => {});
+
     res.json({ success: true, message: 'Lease terminated. Unit is now available and pending invoices have been cancelled.' });
   } catch (err) {
     console.error('terminateLease:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
+// DELETE /api/v1/leases/:id/signed-document  (manager — remove uploaded signed doc, e.g. wrong file)
+async function clearSignedDocument(req, res) {
+  try {
+    const lease = await Lease.findById(req.params.id);
+    if (!lease) return res.status(404).json({ success: false, message: 'Lease not found' });
+    if (lease.status !== 'pending_signature') {
+      return res.status(409).json({ success: false, message: 'Can only remove a document from a lease awaiting signature' });
+    }
+    if (!lease.signed_document_url) {
+      return res.status(404).json({ success: false, message: 'No document to remove' });
+    }
+
+    // Delete the actual file from GCS (non-fatal — DB record cleared regardless)
+    try {
+      const gcsPrefix = `gs://${process.env.GCS_BUCKET_NAME}/`;
+      const gcsPath   = lease.signed_document_url.startsWith(gcsPrefix)
+        ? lease.signed_document_url.slice(gcsPrefix.length)
+        : lease.signed_document_url;
+      await bucket.file(gcsPath).delete();
+    } catch (gcsErr) {
+      console.error('GCS delete error (non-fatal):', gcsErr.message);
+    }
+
+    await Lease.saveSignedUrl(lease.lease_id, null);
+    await logAudit(req.user.user_id, 'CLEAR_SIGNED_DOCUMENT', 'LEASES', lease.lease_id,
+      { signed_document_url: lease.signed_document_url }, { signed_document_url: null }, req);
+
+    res.json({ success: true, message: 'Document removed.' });
+  } catch (err) {
+    console.error('clearSignedDocument:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
+// POST /api/v1/leases/:id/upload-tenant-copy  (tenant — upload their email copy for manager reference)
+async function uploadTenantCopy(req, res) {
+  try {
+    const lease = await Lease.findById(req.params.id);
+    if (!lease) return res.status(404).json({ success: false, message: 'Lease not found' });
+    if (lease.tenant_id !== req.user.user_id) return res.status(403).json({ success: false, message: 'Forbidden' });
+    if (lease.status !== 'pending_signature') {
+      return res.status(409).json({ success: false, message: 'Can only upload documents for leases awaiting signature' });
+    }
+    if (!req.file) return res.status(400).json({ success: false, message: 'No PDF uploaded' });
+
+    const gcsPath  = `leases/${lease.lease_id}/tenant_upload_${Date.now()}.pdf`;
+    await bucket.file(gcsPath).save(req.file.buffer, { contentType: 'application/pdf' });
+    const fileUrl  = `gs://${process.env.GCS_BUCKET_NAME}/${gcsPath}`;
+
+    await Lease.saveSignedUrl(lease.lease_id, fileUrl);
+    await logAudit(req.user.user_id, 'TENANT_UPLOAD_SIGNED_COPY', 'LEASES', lease.lease_id,
+      { signed_document_url: lease.signed_document_url }, { signed_document_url: fileUrl }, req);
+
+    sendNotification({
+      user_id:      lease.manager_id,
+      type:         'system_alert',
+      message:      `${lease.tenant_name} has uploaded their signed lease copy for ${lease.unit_name} (${lease.property_name}). Review the document and activate the lease when ready.`,
+      reference_id: lease.lease_id,
+    }).catch(() => {});
+
+    res.json({ success: true, data: { file_url: fileUrl }, message: 'Signed copy uploaded. Your manager has been notified.' });
+  } catch (err) {
+    console.error('uploadTenantCopy:', err);
     res.status(500).json({ success: false, message: 'Server error' });
   }
 }
@@ -427,16 +541,67 @@ async function deleteLease(req, res) {
   }
 }
 
+// POST /api/v1/leases/check-expiry  (internal — Cloud Scheduler or manual trigger)
+// Finds active leases expiring within 60 days; sends one notification per lease
+// (deduplicated: skips if we already notified within the last 7 days).
+async function checkLeaseExpiry(req, res) {
+  try {
+    const [leases] = await db.execute(
+      `SELECT l.lease_id, l.tenant_id, l.manager_id,
+              l.end_date, DATEDIFF(l.end_date, CURDATE()) AS days_remaining,
+              t.full_name AS tenant_name,
+              u.unit_name, p.property_name
+       FROM LEASES l
+       JOIN USERS      t ON t.user_id     = l.tenant_id
+       JOIN UNITS      u ON u.unit_id     = l.unit_id
+       JOIN PROPERTIES p ON p.property_id = u.property_id
+       WHERE l.status = 'active'
+         AND DATEDIFF(l.end_date, CURDATE()) <= 60
+         AND DATEDIFF(l.end_date, CURDATE()) >= 0`
+    );
+
+    let notified = 0;
+    for (const lease of leases) {
+      // Deduplicate: skip if an expiry notification was sent in the last 7 days
+      const [existing] = await db.execute(
+        `SELECT notification_id FROM NOTIFICATIONS
+         WHERE reference_id = ? AND type = 'system_alert'
+           AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+         LIMIT 1`,
+        [lease.lease_id]
+      );
+      if (existing.length) continue;
+
+      const days = lease.days_remaining;
+      const msg  = `Lease for ${lease.unit_name} (${lease.property_name}) expires in ${days} day${days !== 1 ? 's' : ''}. Please plan for renewal or move-out.`;
+
+      await Promise.all([
+        sendNotification({ user_id: lease.tenant_id,  type: 'system_alert', message: msg, reference_id: lease.lease_id }),
+        sendNotification({ user_id: lease.manager_id, type: 'system_alert', message: `Tenant ${lease.tenant_name} — ${msg}`, reference_id: lease.lease_id }),
+      ]);
+      notified++;
+    }
+
+    res.json({ success: true, data: { checked: leases.length, notified }, message: `${notified} expiry notification(s) sent` });
+  } catch (err) {
+    console.error('checkLeaseExpiry:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
 module.exports = {
   uploadPdf,
   createLease,
   documensoWebhook,
   manualActivate,
   uploadSignedPdf,
+  clearSignedDocument,
+  uploadTenantCopy,
   listLeases,
   myLeases,
   getLease,
   downloadSignedLease,
   terminateLease,
   deleteLease,
+  checkLeaseExpiry,
 };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PropRMS — Project Progress Report (May 26, 2026) — Phase 7 Complete</title>
+<title>PropRMS — Project Progress Report (May 27, 2026) — Phase 8 Complete</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; color: #1a1a1a; font-size: 0.93rem; line-height: 1.6; }
   h1 { font-size: 2rem; font-weight: 800; color: #1b5e3b; margin-bottom: 0.2rem; }
@@ -57,19 +57,264 @@
   <div><strong>Course</strong>ITS200-1 — Thesis 3 | Mapúa University – Makati</div>
   <div><strong>Team</strong>Del Rosario · Sampoleo · Mirchandani</div>
   <div><strong>UAT Client</strong>Sir Alvin Del Mundo</div>
-  <div><strong>Date</strong>May 26, 2026</div>
+  <div><strong>Date</strong>May 27, 2026</div>
 </div>
 
 <div class="status-box">
-  <div class="headline">Overall Status: Phases 1–7 Complete (Backend + Frontend) · Phase 8 Up Next</div>
-  <p>The full operational core is now live end-to-end: auth, properties/units, applications, leases,
-  payments, DSS analytics, and maintenance requests are all wired and tested. Tenants can file
-  maintenance requests with optional photo uploads; managers assign personnel, update status, and resolve
-  tickets with resolution time auto-computed in days. The analytics dashboard now includes a real
-  Maintenance Resolution section (contextual data, not in the composite score formula). The tenant
-  dashboard was also refined: three-card top row (Unit · Maintenance · Payment), scrollable activity
-  feed, and a corrected Unpaid Invoices quick stat. Phase 8 (Notifications) is the next priority.</p>
+  <div class="headline">Overall Status: Phases 1–8 Complete (Backend + Frontend) · Phase 9 Up Next</div>
+  <p>All operational and notification modules are now live end-to-end: auth, properties/units, applications,
+  leases, payments, DSS analytics, maintenance requests, and the full notification system are all wired and
+  tested. In-app notifications fire via Firebase Realtime DB for live bell badge updates. MailerSend email
+  notifications cover 8 key events (account verified, application approved/rejected, lease terminated, lease
+  signed, payment verified/rejected, invoice overdue). The Active Tenants tab is now wired to real API data.
+  Cloud Pub/Sub was replaced by direct controller calls achieving the same outcome with simpler
+  infrastructure. Phase 9 (Manager Dashboard Aggregations) is the only remaining phase.</p>
 </div>
+
+<!-- ─── PHASE 8 COMPLETE ───────────────────────────────────────────────── -->
+<h2>✅ Phase 8 — Notifications &amp; Email (Complete)</h2>
+<p>Full notification system implemented across in-app (Firebase Realtime DB) and email (MailerSend) channels.
+All key events in the tenant and manager lifecycle now trigger notifications. Cloud Pub/Sub was replaced by
+direct non-fatal controller calls to <code>notifier.js</code> and <code>mailer.js</code>, achieving the same
+outcome without additional infrastructure. MailerSend is live on the trial plan with a test domain. The Active
+Tenants tab was upgraded from hardcoded mock data to a real API-driven table with live scores and profile modal.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/utils/notifier.js</code></td>
+    <td>
+      Writes to NOTIFICATIONS table in TiDB and mirrors to Firebase Realtime DB
+      (<code>notifications/{user_id}/{notification_id}</code>) for live bell badge updates.
+      Always non-fatal — callers use <code>.catch(() =&gt; {})</code>. Accepts
+      <code>sent_via: 'in_app' | 'email' | 'both'</code> (stored in DB as metadata; email dispatch is
+      handled separately by explicit <code>mailer.*</code> calls in each controller).
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/utils/mailer.js</code></td>
+    <td>
+      MailerSend HTTP wrapper using raw Node.js <code>https</code> module. Skips all sends gracefully when
+      <code>MAILERSEND_API_KEY</code> is unset or <code>'FILL_IN'</code>.<br><br>
+      Email templates (HTML): <code>sendPaymentReminder</code>, <code>sendPaymentVerified</code>,
+      <code>sendPaymentRejected</code>, <code>sendOverdueAlert</code> (tenant + manager),
+      <code>sendLeaseSignedAlert</code> (manager), <code>sendEscalationAlert</code>,
+      <code>sendAccountVerified</code>, <code>sendApplicationApproved</code>,
+      <code>sendApplicationRejected</code>.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/models/Notification.model.js</code></td>
+    <td>
+      <code>create({ user_id, type, message, reference_id, sent_via })</code> — inserts with UUID v4.<br>
+      <code>findByUser(user_id)</code> — newest 50 notifications for a user.<br>
+      <code>getUnreadCount(user_id)</code> — count of unread notifications.<br>
+      <code>markRead(notification_id, user_id)</code> — marks single notification read (user-scoped).<br>
+      <code>markAllRead(user_id)</code> — bulk mark all read.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/notification.controller.js</code></td>
+    <td>
+      <code>listNotifications</code> — <code>GET /notifications</code> — returns newest 50 for authenticated user.<br>
+      <code>getUnreadCount</code> — <code>GET /notifications/unread-count</code>.<br>
+      <code>markRead</code> — <code>PATCH /notifications/:id/read</code>.<br>
+      <code>markAllRead</code> — <code>PATCH /notifications/read-all</code>.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/notification.routes.js</code></td>
+    <td>
+      All routes require <code>authenticate</code> middleware (tenant + manager both access). Named route
+      <code>/read-all</code> declared before <code>/:id/read</code> to avoid Express param-collision.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/lease.controller.js</code></td>
+    <td>
+      Added <code>checkLeaseExpiry</code> — finds active leases expiring within 60 days; deduplicates
+      (skips tenant if notified within last 7 days); sends in-app notification to both tenant and manager.<br>
+      Added <code>clearSignedDocument</code> — deletes GCS file first (non-fatal), then clears
+      <code>signed_document_url</code> from DB.<br>
+      Added <code>uploadTenantCopy</code> — tenant uploads signed copy to GCS; notifies manager in-app.<br>
+      Updated <code>terminateLease</code> — saves <code>termination_notes</code> to DB; sends in-app + email
+      notification to tenant with reason.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/application.controller.js</code></td>
+    <td>
+      Added <code>mailer</code> import. Added email calls alongside existing <code>sendNotification</code>:<br>
+      <code>verifyTenant</code> — now sends in-app notification + <code>sendAccountVerified</code> email.<br>
+      <code>reviewApplication</code> — approved → <code>sendApplicationApproved</code>;
+      rejected → <code>sendApplicationRejected</code> (with manager notes).
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/models/Analytics.model.js</code></td>
+    <td>
+      Updated <code>findAll()</code> to include <code>u.mobile_number</code>,
+      <code>DATEDIFF(l.end_date, CURDATE()) AS days_remaining</code>, and
+      <code>last_payment_method</code> (subquery on most recent verified payment).
+      Powers the Active Tenants table in Tenant Management.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/models/Application.model.js</code></td>
+    <td>
+      Added <code>findApprovedForLease()</code> — returns approved applications with no lease at all
+      (LEFT JOIN + <code>l.lease_id IS NULL</code>, no status filter on the join). Prevents terminated-lease
+      applications from reappearing in the Create Lease dropdown.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/assets/js/layout.js</code></td>
+    <td>
+      Notification bell wired for both manager sidebar and tenant navbar.<br>
+      Dropdown renders newest 50 notifications with type icons; clicking marks as read via API.<br>
+      Unread badge count fetched on load and updated on Firebase <code>child_added</code> event
+      (<code>db.ref('notifications/{user_id}').on('child_added', ...)</code>) for real-time live updates.<br>
+      "Mark all read" clears badge and refreshes list.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/tenants.html</code></td>
+    <td>
+      Active Tenants tab fully replaced with real API data from <code>GET /analytics/dashboard</code>.<br>
+      Table: Tenant (initials avatar + phone), Unit · Property, Lease End (color-coded ≤60 days), Last
+      Payment Method, Score badge (High/Medium/Low).<br>
+      Profile modal populated from live data — score, payment rate, tenancy duration, recommendation banner.<br>
+      "View Full Analytics Profile" button links to <code>tenant-analytics.html?id=&lt;user_id&gt;</code>.<br>
+      Empty state shown gracefully when no active-lease tenants exist.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/leases.html</code></td>
+    <td>
+      Create Lease dropdown now uses <code>?status=approved&amp;for_lease=1</code> —
+      only shows applications with no lease history (prevents terminated-lease applications reappearing).<br>
+      View modal: "View PDF" button (popup-blocker-safe blob URL pattern), "Remove Document" (calls
+      <code>DELETE /:id/signed-document</code>, also deletes GCS file), danger zone for "Delete This Lease".<br>
+      Green alert shown when tenant has uploaded their signed copy (pending_signature + signed_document_url set).
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/tenant/lease.html</code></td>
+    <td>
+      Terminated banner shows red alert with termination reason from <code>termination_notes</code>.<br>
+      Pending signature section includes tenant upload UI — file input + Upload button; shows confirmation
+      after upload. Manager notified in-app when tenant uploads.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/tenant/dashboard.html</code></td>
+    <td>
+      Priority display logic: active lease → full dashboard; pending/under_review application → compact
+      status card; approved application → hero approval card (green gradient, 4-step progress tracker);
+      terminated lease (no pending app) → Browse Available Units state; rejected/expired → status card.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/tenant-analytics.html</code></td>
+    <td>
+      Fixed <code>score.toFixed()</code> crash — MySQL/TiDB returns DECIMAL columns as strings;
+      all numeric fields wrapped with <code>Number()</code> before <code>toFixed()</code> calls.
+      Also guards <code>score_classification</code> null with fallback to <code>'low'</code>.
+    </td>
+    <td><span class="badge badge-done">Fixed</span></td>
+  </tr>
+</table>
+
+<h3>Bugs Found and Fixed</h3>
+<div class="bug-box">
+  <div class="bug-title">tenant-analytics.html: score.toFixed() crash on load</div>
+  <p>MySQL/TiDB returns <code>DECIMAL</code> columns as JavaScript strings, not numbers. Calling
+  <code>.toFixed()</code> on a string throws <code>"score.toFixed is not a function"</code>.
+  Fixed by wrapping all numeric analytics fields with <code>Number(field ?? 0)</code> before
+  any arithmetic or <code>toFixed()</code> calls. Same fix applied to <code>score_classification</code>
+  (guarded with <code>|| 'low'</code> fallback).</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Create Lease dropdown: terminated-lease applications reappearing</div>
+  <p><code>findApprovedForLease()</code> originally used <code>LEFT JOIN LEASES l ON ... AND l.status NOT IN ('terminated','expired')</code>.
+  This caused terminated leases to not match the JOIN, making <code>l.lease_id</code> come back NULL
+  — incorrectly passing the <code>AND l.lease_id IS NULL</code> filter. Fixed by removing the status
+  filter from the JOIN entirely: any existing lease (regardless of status) blocks the application.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">View PDF popup blocker on lease modal</div>
+  <p><code>window.open()</code> called after <code>await fetch()</code> is blocked by browsers because
+  the async context breaks the user gesture chain. Fixed: open blank tab synchronously
+  (<code>window.open('', '_blank')</code>) in the click handler, then navigate it to the blob URL after
+  the fetch resolves (<code>win.location.href = blobUrl</code>). On error, <code>win.close()</code>.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">MailerSend not firing — server not restarted after .env update</div>
+  <p><code>mailer.js</code> reads <code>MAILERSEND_API_KEY</code> at module load time. Updating
+  <code>.env</code> while the server is running has no effect — Node.js already evaluated the module.
+  A full server restart is required for new environment variables to take effect. The mailer guard
+  (<code>if (!API_KEY || API_KEY === 'FILL_IN')</code>) produces a <code>console.warn</code> on every
+  skipped send, making this detectable in the terminal.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">GCS file not deleted when manager removed signed document</div>
+  <p><code>clearSignedDocument</code> originally only set <code>signed_document_url = NULL</code> in the
+  DB, leaving the GCS file as an orphan. Fixed by adding <code>bucket.file(gcsPath).delete()</code>
+  (non-fatal try/catch) before clearing the DB reference. GCS path derived by stripping the
+  <code>gs://{bucket}/</code> prefix from the stored URL.</p>
+</div>
+
+<h3>Design Decisions</h3>
+<table>
+  <tr><th>Decision</th><th>Rationale</th></tr>
+  <tr>
+    <td>Cloud Pub/Sub replaced by direct controller calls</td>
+    <td>Pub/Sub was specified as the async event bus decoupling the app server from notification dispatch.
+    Direct non-fatal <code>.catch(() =&gt; {})</code> calls to <code>notifier.js</code> and
+    <code>mailer.js</code> achieve the same functional outcome (notifications reach Firebase and MailerSend)
+    without the operational overhead of a separate subscriber service. Appropriate for a single-operator
+    thesis system on Cloud Run. Pub/Sub removed from <code>.env</code> entirely.</td>
+  </tr>
+  <tr>
+    <td>Email dispatch is explicit per controller, not inside notifier.js</td>
+    <td><code>notifier.js</code> is a generic utility — it doesn't know which email template to use.
+    Each controller explicitly calls the appropriate <code>mailer.*</code> function alongside
+    <code>sendNotification()</code>, keeping template selection at the call site where full context
+    (invoice details, tenant name, reason, etc.) is available.</td>
+  </tr>
+  <tr>
+    <td>60-day expiry check deduplicates per 7-day window</td>
+    <td>Cloud Scheduler would trigger <code>POST /leases/check-expiry</code> daily. Without deduplication,
+    a tenant with 45 days remaining would receive a notification every day. The controller checks if a
+    <code>lease_expiry</code> notification was sent in the last 7 days for the same lease before sending.</td>
+  </tr>
+  <tr>
+    <td>Tenant upload for signed lease is reference-only</td>
+    <td>When a tenant uploads their signed copy via email (Documenso physical copy), it saves to
+    <code>signed_document_url</code> and notifies the manager — but the manager still clicks Activate.
+    This prevents auto-activation on an unreviewed document.</td>
+  </tr>
+</table>
 
 <!-- ─── PHASE 7 COMPLETE ───────────────────────────────────────────────── -->
 <h2>✅ Phase 7 — Maintenance Requests (Complete)</h2>
@@ -1026,23 +1271,15 @@ application review, and status visibility are all wired to real API endpoints.</
 <h2>📋 Recommended Next Steps</h2>
 
 <div class="next-box">
-  <div class="next-title">1. Phase 8 — Notifications (Next Priority)</div>
-  <p>Firebase Realtime DB writes for in-app notifications (payment status, maintenance updates, lease alerts).
-  Cloud Pub/Sub subscriber service listens for events and dispatches via Firebase and/or MailerSend.
-  Includes manager notification when tenant signs lease (currently missing — Documenso webhook saves the
-  signed PDF but does not send a manager alert). 60-day lease expiry warning via Cloud Scheduler.<br><br>
-  Files to build: <code>backend/routes/notification.routes.js</code>,
-  <code>backend/controllers/notification.controller.js</code>. Uncomment Phase 8 route in
-  <code>backend/server.js</code>. Wire up notification bell in manager sidebar and tenant navbar.</p>
-</div>
-
-<div class="next-box">
-  <div class="next-title">2. Phase 9 — Manager Dashboard Aggregations</div>
-  <p>Aggregation endpoints for Manager Dashboard (Fig 10): occupancy rate, rent collected this month,
-  overdue count, average composite score, open maintenance tickets, score distribution chart.
-  Also fills the "Phase 9 pending" stat cards in <code>analytics-dashboard.html</code>
-  (Occupancy, Collected, Overdue), and removes the temporary <code>statTickets</code> write from
-  <code>loadMaintenance()</code> in favour of Phase 9's authoritative value.</p>
+  <div class="next-title">1. Phase 9 — Manager Dashboard Aggregations (Final Phase)</div>
+  <p>The only remaining phase. Build <code>GET /api/v1/dashboard/summary</code> to power the Manager
+  Dashboard (Fig 10): occupancy rate, rent collected this month, overdue count, average composite score,
+  open maintenance tickets, and score distribution. Also fills the "Phase 9 pending" stat cards in
+  <code>analytics-dashboard.html</code> (Occupancy, Collected, Overdue), and removes the temporary
+  <code>statTickets</code> write from <code>loadMaintenance()</code> so Phase 9 owns it exclusively.<br><br>
+  Files to build: <code>backend/routes/dashboard.routes.js</code>,
+  <code>backend/controllers/dashboard.controller.js</code>. Wire stat cards in
+  <code>frontend/manager/dashboard.html</code> and <code>frontend/manager/analytics-dashboard.html</code>.</p>
 </div>
 
 <!-- ─── REMAINING BACKEND PHASES ──────────────────────────────────────── -->
@@ -1088,13 +1325,13 @@ application review, and status visibility are all wired to real API endpoints.</
   </tr>
   <tr>
     <td>8</td><td>Notifications</td>
-    <td>Firebase Realtime writes, MailerSend emails (including manager notification when tenant signs), Cloud Pub/Sub dispatcher</td>
-    <td><span class="badge badge-next">Up Next</span></td>
+    <td>Firebase Realtime writes, MailerSend emails (account verified, app approved/rejected, lease terminated/signed, payment verified/rejected, overdue). Cloud Pub/Sub replaced by direct calls.</td>
+    <td><span class="badge badge-done">Complete</span></td>
   </tr>
   <tr>
     <td>9</td><td>Dashboard</td>
     <td>Aggregation endpoints for Manager Dashboard charts (reads all prior phases)</td>
-    <td><span class="badge badge-todo">Pending</span></td>
+    <td><span class="badge badge-next">Up Next</span></td>
   </tr>
 </table>
 
@@ -1136,13 +1373,13 @@ application review, and status visibility are all wired to real API endpoints.</
   </tr>
   <tr>
     <td>Cloud Pub/Sub</td>
-    <td>Async notification dispatch between modules</td>
-    <td><span class="badge badge-todo">Not set up</span></td>
+    <td>Async notification dispatch — replaced by direct non-fatal controller calls to notifier.js + mailer.js. Same functional outcome, simpler infrastructure. Removed from .env.</td>
+    <td><span class="badge badge-partial">Not used</span></td>
   </tr>
   <tr>
     <td>MailerSend</td>
-    <td>Payment reminders, overdue alerts, escalation emails. Configured in Phase 5 (<code>utils/mailer.js</code>). Manager notification when tenant signs lease pending (Phase 8).</td>
-    <td><span class="badge badge-done">Done (Phase 5)</span></td>
+    <td>9 email templates: account verified, application approved/rejected, lease terminated, lease signed (manager), payment verified/rejected, overdue alert, escalation alert. Trial plan, test domain configured.</td>
+    <td><span class="badge badge-done">Done (Phase 8)</span></td>
   </tr>
 </table>
 

@@ -25,7 +25,7 @@ app.use('/api/v1/analytics',    require('./routes/analytics.routes'));
 // Phase 7:
 app.use('/api/v1/maintenance',  require('./routes/maintenance.routes'));
 // Phase 8:
-// app.use('/api/v1/notifications',require('./routes/notification.routes'));
+app.use('/api/v1/notifications', require('./routes/notification.routes'));
 // Phase 9:
 // app.use('/api/v1/dashboard',    require('./routes/dashboard.routes'));
 

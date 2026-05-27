@@ -6,6 +6,7 @@ const { bucket }      = require('../config/gcs');
 const db              = require('../config/db');
 const mailer          = require('../utils/mailer');
 const { recalculateTenantScore } = require('../utils/analyticsEngine');
+const { sendNotification } = require('../utils/notifier');
 
 
 const uploadProof = multer({
@@ -97,12 +98,20 @@ async function markOverdue(req, res) {
     for (const inv of overdueInvoices) {
       await Payment.updateInvoiceStatus(inv.invoice_id, 'overdue');
       marked++;
-      // Send overdue alert emails (non-fatal)
+      // Send overdue alert email (non-fatal)
       mailer.sendOverdueAlert({
         tenant:  { email: inv.tenant_email, full_name: inv.tenant_name },
         manager: { email: inv.manager_email, full_name: inv.manager_name },
         invoice: inv,
       }).catch(e => console.error('Overdue alert email failed:', e.message));
+      // In-app notification to tenant (non-fatal)
+      sendNotification({
+        user_id:      inv.tenant_user_id,
+        type:         'payment_reminder',
+        message:      `Your invoice for ${inv.unit_name} (${inv.billing_month}) is now overdue. Please submit your payment as soon as possible.`,
+        reference_id: inv.invoice_id,
+        sent_via:     'both',
+      }).catch(() => {});
     }
 
     res.json({ success: true, data: { marked },
@@ -242,6 +251,14 @@ async function submitPayment(req, res) {
     await logAudit(req.user.user_id, 'SUBMIT_PAYMENT', 'PAYMENTS', payment_id, null,
       { invoice_id, amount_paid, payment_method, is_within_grace, late_fee_applied }, req);
 
+    // Notify manager (non-fatal)
+    sendNotification({
+      user_id:      invoice.manager_id,
+      type:         'payment_reminder',
+      message:      `${invoice.tenant_name} submitted a payment for ${invoice.unit_name} (${invoice.billing_month}). Pending your verification.`,
+      reference_id: payment_id,
+    }).catch(() => {});
+
     res.status(201).json({
       success: true,
       data:    { payment_id, is_within_grace, late_fee_applied },
@@ -340,11 +357,19 @@ async function verifyPayment(req, res) {
     recalculateTenantScore(payment.tenant_id, payment.lease_id)
       .catch(e => console.error('Score recalculation failed:', e.message));
 
-    // Send confirmation email (non-fatal)
+    // Send confirmation email + in-app notification (non-fatal)
     mailer.sendPaymentVerified({
       tenant:  { email: payment.tenant_email, full_name: payment.tenant_name },
       invoice: payment,
     }).catch(e => console.error('Verify email failed:', e.message));
+
+    sendNotification({
+      user_id:      payment.tenant_id,
+      type:         'payment_reminder',
+      message:      `Your payment for ${payment.unit_name} (${payment.billing_month}) has been verified. Invoice marked as paid.`,
+      reference_id: req.params.id,
+      sent_via:     'both',
+    }).catch(() => {});
 
     // Escalation check (non-fatal)
     try {
@@ -381,12 +406,20 @@ async function rejectPayment(req, res) {
 
     await Payment.reject(req.params.id, req.user.user_id);
 
-    // Send rejection email (non-fatal)
+    // Send rejection email + in-app notification (non-fatal)
     mailer.sendPaymentRejected({
       tenant:  { email: payment.tenant_email, full_name: payment.tenant_name },
       invoice: payment,
       reason,
     }).catch(e => console.error('Reject email failed:', e.message));
+
+    sendNotification({
+      user_id:      payment.tenant_id,
+      type:         'payment_reminder',
+      message:      `Your payment for ${payment.unit_name} (${payment.billing_month}) was rejected.${reason ? ' Reason: ' + reason : ''} Please resubmit with the correct proof.`,
+      reference_id: req.params.id,
+      sent_via:     'both',
+    }).catch(() => {});
 
     await logAudit(req.user.user_id, 'REJECT_PAYMENT', 'PAYMENTS', req.params.id,
       { status: 'pending_verification' }, { status: 'rejected', reason }, req);

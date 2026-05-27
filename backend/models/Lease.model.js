@@ -88,6 +88,13 @@ module.exports = {
     await db.execute(`UPDATE LEASES SET status = ? WHERE lease_id = ?`, [status, lease_id]);
   },
 
+  async terminate(lease_id, notes) {
+    await db.execute(
+      `UPDATE LEASES SET status = 'terminated', termination_notes = ? WHERE lease_id = ?`,
+      [notes || null, lease_id]
+    );
+  },
+
   async updateDocumensoId(lease_id, documenso_doc_id) {
     await db.execute(`UPDATE LEASES SET documenso_doc_id = ? WHERE lease_id = ?`, [documenso_doc_id, lease_id]);
   },

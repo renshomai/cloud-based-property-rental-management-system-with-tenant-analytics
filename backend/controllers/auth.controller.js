@@ -3,6 +3,7 @@ const jwt    = require('jsonwebtoken');
 const { v4: uuidv4 } = require('uuid');
 const User   = require('../models/User.model');
 const db     = require('../config/db');
+const { sendNotification } = require('../utils/notifier');
 
 async function register(req, res) {
   const { full_name, email, mobile_number, password } = req.body;
@@ -28,6 +29,20 @@ async function register(req, res) {
        VALUES (?, ?, 'REGISTER', 'USERS', ?, ?)`,
       [uuidv4(), user_id, user_id, req.ip]
     );
+
+    // Notify all property managers and system admins (non-fatal)
+    db.execute(
+      `SELECT user_id FROM USERS WHERE role IN ('property_manager','system_admin') AND is_active = 1`
+    ).then(([managers]) => {
+      for (const mgr of managers) {
+        sendNotification({
+          user_id:      mgr.user_id,
+          type:         'system_alert',
+          message:      `New tenant ${full_name} (${email}) has registered and is awaiting verification.`,
+          reference_id: user_id,
+        }).catch(() => {});
+      }
+    }).catch(() => {});
 
     return res.status(201).json({
       success: true,

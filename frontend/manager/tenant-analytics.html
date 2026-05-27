@@ -141,7 +141,7 @@
       // Initialize Chart.js gauge after DOM update
       setTimeout(() => {
         const color = classColor(latest.score_classification);
-        const score = latest.composite_score;
+        const score = Number(latest.composite_score ?? 0);
         new Chart(document.getElementById('scoreGauge'), {
           type: 'doughnut',
           data: {
@@ -190,17 +190,17 @@
   }
 
   function renderProfile(tenant, latest, allRecords) {
-    const pr     = latest.payment_rate;
-    const dur    = latest.tenancy_duration_months;
-    const score  = latest.composite_score;
-    const cls    = latest.score_classification;
+    const pr       = Number(latest.payment_rate       ?? 0);
+    const dur      = Number(latest.tenancy_duration_months ?? 0);
+    const score    = Number(latest.composite_score    ?? 0);
+    const cls      = latest.score_classification || 'low';
     const durScore = Math.min(dur / 24, 1) * 100;
 
     const histRows = allRecords.length > 1 ? allRecords.map(r => `
       <tr>
         <td class="small">${r.unit_name} — ${r.property_name}</td>
         <td class="small">${fmt(r.start_date)} – ${fmt(r.end_date)}</td>
-        <td class="small fw-semibold" style="color:${classColor(r.score_classification)}">${r.composite_score.toFixed(1)}</td>
+        <td class="small fw-semibold" style="color:${classColor(r.score_classification)}">${Number(r.composite_score ?? 0).toFixed(1)}</td>
         <td>${classBadge(r.score_classification)}</td>
         <td class="small text-muted">${fmt(r.last_computed_at)}</td>
       </tr>`).join('') : '';

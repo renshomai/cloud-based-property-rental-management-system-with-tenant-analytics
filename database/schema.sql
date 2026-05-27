@@ -101,6 +101,7 @@ CREATE TABLE IF NOT EXISTS LEASES (
   status              ENUM('pending_signature','active','expired','terminated') NOT NULL DEFAULT 'pending_signature',
   documenso_doc_id    VARCHAR(100),
   signed_document_url VARCHAR(500),
+  termination_notes   TEXT,
   tenant_signed_at    TIMESTAMP,
   manager_signed_at   TIMESTAMP,
   created_at          TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,

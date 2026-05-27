@@ -3,9 +3,9 @@ const authenticate = require('../middleware/auth.middleware');
 const allowRoles   = require('../middleware/rbac.middleware');
 const {
   uploadPdf, createLease, documensoWebhook,
-  manualActivate, uploadSignedPdf,
+  manualActivate, uploadSignedPdf, clearSignedDocument, uploadTenantCopy,
   listLeases, myLeases, getLease, downloadSignedLease,
-  terminateLease, deleteLease,
+  terminateLease, deleteLease, checkLeaseExpiry,
 } = require('../controllers/lease.controller');
 
 const router         = express.Router();
@@ -17,15 +17,18 @@ const anyAuth        = [authenticate];
 router.post('/webhook', documensoWebhook);
 
 // Manager routes
-router.get('/',               ...managerOrAdmin, listLeases);
-router.post('/',              ...managerOrAdmin, uploadPdf.single('template'), createLease);
+router.get('/',                ...managerOrAdmin, listLeases);
+router.post('/',               ...managerOrAdmin, uploadPdf.single('template'), createLease);
+router.post('/check-expiry',   ...managerOrAdmin, checkLeaseExpiry); // named before /:id
 router.post('/:id/activate',   ...managerOrAdmin, manualActivate);
 router.patch('/:id/terminate', ...managerOrAdmin, terminateLease);
 router.delete('/:id',          ...managerOrAdmin, deleteLease);
-router.post('/:id/upload-signed', ...managerOrAdmin, uploadPdf.single('file'), uploadSignedPdf);
+router.post('/:id/upload-signed',      ...managerOrAdmin, uploadPdf.single('file'), uploadSignedPdf);
+router.delete('/:id/signed-document',  ...managerOrAdmin, clearSignedDocument);
 
-// Tenant route
-router.get('/my', ...tenantOnly, myLeases);
+// Tenant routes
+router.get('/my',                          ...tenantOnly, myLeases);
+router.post('/:id/upload-tenant-copy',     ...tenantOnly, uploadPdf.single('file'), uploadTenantCopy);
 
 // Shared (manager or owning tenant)
 router.get('/:id/download-signed', ...anyAuth, downloadSignedLease);

@@ -182,6 +182,103 @@
     },
   };
 
+  function terminatedLeaseCard(lease) {
+    return `
+      <div class="card border-0 shadow-sm" style="border-left:4px solid #dc3545!important">
+        <div class="card-body d-flex gap-3 align-items-start">
+          <i class="bi bi-x-circle-fill text-danger fs-2 mt-1 flex-shrink-0"></i>
+          <div class="flex-grow-1">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="fw-semibold">Lease Terminated</span>
+              <span class="badge bg-danger">Terminated</span>
+            </div>
+            <div class="small text-muted mb-1">${lease.unit_name} — ${lease.property_name}</div>
+            <div class="small">Your lease has been terminated. Please contact your property manager for more information.</div>
+            ${lease.termination_notes ? `<div class="small text-muted mt-1"><strong>Reason:</strong> ${lease.termination_notes}</div>` : ''}
+            <a href="browse.html" class="btn btn-primary btn-sm mt-2">
+              <i class="bi bi-search me-1"></i>Browse Available Units
+            </a>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function approvedStatusCard(app) {
+    const date = new Date(app.submitted_at).toLocaleDateString('en-PH', { year:'numeric', month:'short', day:'numeric' });
+    const step = n => `
+      <div style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;flex-shrink:0"
+           class="${n === 1 ? 'bg-success text-white' : n === 2 ? 'bg-primary text-white' : 'bg-light border text-muted'}">${n === 1 ? '<i class="bi bi-check-lg"></i>' : n}</div>`;
+    return `
+      <div class="card border-0 shadow overflow-hidden">
+        <!-- Green hero header -->
+        <div style="background:linear-gradient(135deg,#1a6b3a 0%,#27ae60 100%);padding:2.25rem 2rem 2rem;text-align:center;color:#fff">
+          <div style="width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem">
+            <i class="bi bi-check-lg" style="font-size:2rem"></i>
+          </div>
+          <h5 class="fw-bold mb-1">Application Approved!</h5>
+          <p class="mb-1 small" style="opacity:0.85">${app.unit_name} &mdash; ${app.property_name}</p>
+          <p class="mb-0" style="opacity:0.65;font-size:0.75rem">Applied ${date}</p>
+        </div>
+
+        <div class="card-body p-4">
+          <!-- Step tracker -->
+          <p class="text-uppercase fw-semibold text-muted mb-3" style="font-size:0.7rem;letter-spacing:.06em">What happens next?</p>
+          <div class="d-flex flex-column gap-3 mb-4">
+
+            <div class="d-flex gap-3 align-items-start">
+              ${step(1)}
+              <div>
+                <div class="fw-semibold small">Application Approved</div>
+                <div class="text-muted" style="font-size:0.78rem">Your application was reviewed and accepted by the property manager</div>
+              </div>
+            </div>
+
+            <div class="d-flex gap-3 align-items-start">
+              ${step(2)}
+              <div>
+                <div class="fw-semibold small">Lease Preparation
+                  <span class="badge bg-primary ms-1" style="font-size:0.58rem;vertical-align:middle">Current Step</span>
+                </div>
+                <div class="text-muted" style="font-size:0.78rem">The property manager is preparing your lease agreement document</div>
+              </div>
+            </div>
+
+            <div class="d-flex gap-3 align-items-start" style="opacity:0.45">
+              ${step(3)}
+              <div>
+                <div class="fw-semibold small">Sign Your Lease</div>
+                <div class="text-muted" style="font-size:0.78rem">You'll receive a notification and email with a digital signing link via Documenso</div>
+              </div>
+            </div>
+
+            <div class="d-flex gap-3 align-items-start" style="opacity:0.45">
+              ${step(4)}
+              <div>
+                <div class="fw-semibold small">Move In!</div>
+                <div class="text-muted" style="font-size:0.78rem">Once both parties sign, your lease activates and the unit is yours</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Waiting notice -->
+          <div class="alert alert-info small d-flex gap-2 align-items-start mb-3">
+            <i class="bi bi-bell-fill text-info flex-shrink-0 mt-1"></i>
+            <div>
+              <strong>Please wait for a notification.</strong>
+              The property manager will notify you once your lease agreement is ready to sign.
+              Keep an eye on this dashboard's notification bell and your email inbox.
+            </div>
+          </div>
+
+          ${app.notes ? `<div class="alert alert-warning small mb-3"><strong>Note from manager:</strong> ${app.notes}</div>` : ''}
+
+          <a href="lease.html" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-file-text me-1"></i>Check My Lease
+          </a>
+        </div>
+      </div>`;
+  }
+
   function appStatusCard(app) {
     const s    = APP_STATES[app.status] || APP_STATES.pending;
     const date = new Date(app.submitted_at).toLocaleDateString('en-PH', { year:'numeric', month:'short', day:'numeric' });
@@ -202,6 +299,10 @@
           ${canBrowse ? `<a href="browse.html" class="btn btn-primary btn-sm flex-shrink-0">Browse Units</a>` : ''}
         </div>
       </div>`;
+  }
+
+  function renderAppCard(app) {
+    return app.status === 'approved' ? approvedStatusCard(app) : appStatusCard(app);
   }
 
   function fmtDate(d) {
@@ -298,20 +399,28 @@
       const activeLease = leases.find(l => l.status === 'active');
 
       if (activeLease) {
-        // Full dashboard: show lease card + hide application status banner
+        // Full dashboard
         populateActiveLease(activeLease, tickets);
       } else {
-        // No active lease: show application status banner
-        const active = apps.find(a => ['pending','under_review','approved'].includes(a.status));
-        const recent = active || apps[0];
+        // Prioritise: active new application → terminated lease → other app states → empty
+        const pendingApp     = apps.find(a => ['pending','under_review'].includes(a.status));
+        const terminatedLease = leases.find(l => l.status === 'terminated');
 
-        if (recent) {
-          document.getElementById('appStatusSection').innerHTML = appStatusCard(recent);
+        if (pendingApp) {
+          document.getElementById('appStatusSection').innerHTML = renderAppCard(pendingApp);
           document.getElementById('appStatusSection').classList.remove('d-none');
-        }
-
-        if (!apps.length && !leases.length) {
+        } else if (terminatedLease) {
+          // Terminated — just show the Browse Units state; details are on My Lease page
           document.getElementById('noLeaseState').classList.remove('d-none');
+        } else {
+          const recent = apps.find(a => ['approved','rejected','expired'].includes(a.status)) || apps[0];
+          if (recent) {
+            document.getElementById('appStatusSection').innerHTML = renderAppCard(recent);
+            document.getElementById('appStatusSection').classList.remove('d-none');
+          }
+          if (!apps.length && !leases.length) {
+            document.getElementById('noLeaseState').classList.remove('d-none');
+          }
         }
       }
     } catch {

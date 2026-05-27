@@ -89,6 +89,25 @@ const Application = {
     return rows;
   },
 
+  async findApprovedForLease() {
+    const [rows] = await db.execute(`
+      SELECT a.*,
+             u.full_name, u.email, u.mobile_number,
+             un.unit_name, un.monthly_rent,
+             p.property_name,
+             (SELECT COUNT(*) FROM APPLICATION_DOCUMENTS d WHERE d.application_id = a.application_id) AS doc_count
+      FROM APPLICATIONS a
+      JOIN USERS u   ON u.user_id   = a.tenant_id
+      JOIN UNITS un  ON un.unit_id  = a.unit_id
+      JOIN PROPERTIES p ON p.property_id = un.property_id
+      LEFT JOIN LEASES l ON l.application_id = a.application_id
+      WHERE a.status = 'approved'
+        AND l.lease_id IS NULL
+      ORDER BY a.submitted_at DESC`
+    );
+    return rows;
+  },
+
   async findExpired() {
     const [rows] = await db.execute(
       `SELECT * FROM APPLICATIONS
