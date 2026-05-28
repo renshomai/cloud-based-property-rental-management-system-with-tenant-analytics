@@ -3,8 +3,10 @@ const db = require('../config/db');
 // GET /api/v1/dashboard/summary
 async function getSummary(req, res) {
   try {
-    const currentMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
-    const currentYear  = new Date().getFullYear();
+    // Use Manila time (UTC+8) so billing_month never drifts at midnight
+    const manilaDate   = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }); // YYYY-MM-DD
+    const currentMonth = manilaDate.slice(0, 7); // YYYY-MM
+    const currentYear  = parseInt(manilaDate.slice(0, 4));
     const chartYear    = parseInt(req.query.year) || currentYear;
 
     // Run all aggregations in parallel

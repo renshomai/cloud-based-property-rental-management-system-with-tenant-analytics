@@ -485,15 +485,16 @@
     const payRate   = t.payment_rate != null ? Math.round(t.payment_rate) : null;
     const payRateEl = document.getElementById('profilePayRate');
     payRateEl.textContent  = payRate != null ? payRate + '%' : '—';
-    payRateEl.style.color  = payRate >= 80 ? '#27AE60' : payRate >= 60 ? '#D97706' : '#E74C3C';
+    payRateEl.style.color  = payRate == null ? '' : payRate >= 80 ? '#27AE60' : payRate >= 60 ? '#D97706' : '#E74C3C';
 
     const tenureEl = document.getElementById('profileTenure');
     tenureEl.textContent = t.tenancy_duration_months != null ? t.tenancy_duration_months + 'mo' : '—';
-    tenureEl.style.color = level === 'High' ? '#27AE60' : level === 'Medium' ? '#D97706' : '#E74C3C';
+    tenureEl.style.color = !level ? '' : level === 'High' ? '#27AE60' : level === 'Medium' ? '#D97706' : '#E74C3C';
 
     const rec = document.getElementById('profileRecommend');
-    if (level === 'High')        { rec.className = 'recommend-banner';        rec.textContent = '☑️ Recommend for Lease Renewal'; }
-    else if (level === 'Medium') { rec.className = 'recommend-banner caution'; rec.textContent = '⚠️ Review Before Renewal'; }
+    if (!level)                   { rec.className = 'recommend-banner';        rec.textContent = '⏳ Awaiting first verified payment to compute score'; }
+    else if (level === 'High')    { rec.className = 'recommend-banner';        rec.textContent = '☑️ Recommend for Lease Renewal'; }
+    else if (level === 'Medium')  { rec.className = 'recommend-banner caution'; rec.textContent = '⚠️ Review Before Renewal'; }
     else                          { rec.className = 'recommend-banner risk';    rec.textContent = '❌ High Risk — Not Recommended for Renewal'; }
 
     document.getElementById('profileViewFull').href = `/manager/tenant-analytics.html?id=${t.user_id}`;

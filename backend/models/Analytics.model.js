@@ -21,25 +21,32 @@ module.exports = {
     return rows;
   },
 
-  // All scored tenants with active leases — for the score grid
+  // All tenants with active leases — scored or not — for the Active Tenants tab
   async findAll() {
     const [rows] = await db.execute(
-      `SELECT ta.*,
+      `SELECT ta.analytics_id,
+              ta.composite_score,
+              ta.score_classification,
+              ta.payment_rate,
+              ta.tenancy_duration_months,
+              ta.on_time_payments,
+              ta.total_payments,
+              ta.last_computed_at,
               u.full_name, u.email, u.user_id, u.mobile_number,
-              l.start_date, l.end_date, l.status AS lease_status,
+              l.lease_id, l.start_date, l.end_date, l.status AS lease_status,
               DATEDIFF(l.end_date, CURDATE()) AS days_remaining,
               un.unit_name, pr.property_name,
               (SELECT p.payment_method FROM PAYMENTS p
                JOIN INVOICES i ON i.invoice_id = p.invoice_id
                WHERE i.lease_id = l.lease_id AND p.status = 'verified'
                ORDER BY p.verified_at DESC LIMIT 1) AS last_payment_method
-       FROM   TENANT_ANALYTICS ta
-       JOIN   USERS       u  ON u.user_id      = ta.tenant_id
-       JOIN   LEASES      l  ON l.lease_id     = ta.lease_id
+       FROM   LEASES      l
+       JOIN   USERS       u  ON u.user_id      = l.tenant_id
        JOIN   UNITS       un ON un.unit_id     = l.unit_id
        JOIN   PROPERTIES  pr ON pr.property_id = un.property_id
+       LEFT JOIN TENANT_ANALYTICS ta ON ta.lease_id = l.lease_id
        WHERE  l.status = 'active'
-       ORDER  BY ta.composite_score DESC`
+       ORDER  BY COALESCE(ta.composite_score, -1) DESC`
     );
     return rows;
   },
