@@ -8,121 +8,77 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="../assets/css/main.css" rel="stylesheet">
   <style>
-    /* Property Cards */
-    .property-card {
-      background: #fff;
-      border-radius: 10px;
-      border: 1px solid #e8ede9;
-      padding: 1.2rem;
-      position: relative;
-      height: 100%;
-      cursor: pointer;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    .property-card:hover {
-      border-color: var(--prms-primary);
-      box-shadow: 0 2px 8px rgba(27,140,94,0.12);
-    }
-    .property-card.selected {
-      border-color: var(--prms-primary);
-      box-shadow: 0 0 0 2px rgba(27,140,94,0.2);
-    }
-    .property-card .occ-badge {
-      position: absolute;
-      top: 1rem;
-      right: 1rem;
-      background: #d1fae5;
-      color: #059669;
-      font-size: 0.7rem;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 12px;
-    }
-    .property-card .prop-icon {
-      font-size: 1.8rem;
-      margin-bottom: 0.5rem;
-    }
-    .property-card .prop-name {
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #2C3E50;
-      margin-bottom: 0.25rem;
-    }
-    .property-card .prop-location {
-      font-size: 0.75rem;
-      color: #6c757d;
-      margin-bottom: 0.4rem;
-    }
-    .property-card .prop-location i { color: #E74C3C; font-size: 0.65rem; }
-    .property-card .prop-details {
-      font-size: 0.72rem;
-      color: #9CA3AF;
-    }
-    .property-card .prop-bar {
-      height: 4px;
-      border-radius: 2px;
-      background: var(--prms-primary);
-      margin-top: 0.75rem;
-    }
+    /* All action columns hidden until Select is clicked */
+    .col-checkbox, .col-action, .col-action-edit, .col-action-delete { display: none; }
+    #unitsSection.select-mode .col-checkbox,
+    #unitsSection.select-mode .col-action,
+    #unitsSection.select-mode .col-action-edit,
+    #unitsSection.select-mode .col-action-delete { display: table-cell; }
 
-    /* Units Table */
-    .units-card {
-      background: #fff;
-      border-radius: 10px;
-      border: 1px solid #e8ede9;
-      padding: 1.25rem;
+    .property-card {
+      background: #fff; border-radius: 10px; border: 1px solid #e8ede9;
+      padding: 1.2rem; position: relative; height: 100%;
+      cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .units-card h6 {
-      font-weight: 700;
-      text-align: center;
-      margin-bottom: 1rem;
-      color: #2C3E50;
+    .property-card:hover  { border-color: var(--prms-primary); box-shadow: 0 2px 8px rgba(27,140,94,0.12); }
+    .property-card.selected { border-color: var(--prms-primary); box-shadow: 0 0 0 2px rgba(27,140,94,0.2); }
+    .property-card .occ-badge {
+      position: absolute; top: 1rem; right: 1rem;
+      background: #d1fae5; color: #059669;
+      font-size: 0.7rem; font-weight: 600; padding: 3px 8px; border-radius: 12px;
     }
-    .units-table {
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-    }
+    .property-card .prop-icon  { font-size: 1.8rem; margin-bottom: 0.5rem; }
+    .property-card .prop-name  { font-size: 0.9rem; font-weight: 700; color: #2C3E50; margin-bottom: 0.25rem; }
+    .property-card .prop-location { font-size: 0.75rem; color: #6c757d; margin-bottom: 0.4rem; }
+    .property-card .prop-location i { color: #E74C3C; font-size: 0.65rem; }
+    .property-card .prop-details { font-size: 0.72rem; color: #9CA3AF; }
+    .property-card .prop-bar { height: 4px; border-radius: 2px; background: var(--prms-primary); margin-top: 0.75rem; }
+
+    .units-card { background: #fff; border-radius: 10px; border: 1px solid #e8ede9; padding: 1.25rem; }
+    .units-table { width: 100%; border-collapse: separate; border-spacing: 0; }
     .units-table thead th {
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: #9CA3AF;
-      font-weight: 600;
-      padding: 0.6rem 0.75rem;
-      border-bottom: 1px solid #f0f0f0;
+      font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px;
+      color: #9CA3AF; font-weight: 600; padding: 0.6rem 0.75rem; border-bottom: 1px solid #f0f0f0;
     }
-    .units-table tbody tr {
-      border-bottom: 1px solid #f8f8f8;
+    .units-table tbody tr { border-bottom: 1px solid #f8f8f8; }
+    .units-table tbody td { padding: 0.75rem; font-size: 0.82rem; color: #4A5568; vertical-align: middle; }
+    .units-table tbody tr:hover { background: #f9fafb; }
+
+    .status-pill { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 0.72rem; font-weight: 500; }
+    .status-pill.occupied  { background: #d1fae5; color: #059669; }
+    .status-pill.available { background: #ede9fe; color: #7C3AED; }
+    .status-pill.reserved  { background: #fde8e8; color: #E74C3C; }
+    .status-pill.inactive  { background: #f3f4f6; color: #9CA3AF; }
+
+    .btn-icon { background: none; border: none; padding: 2px 5px; cursor: pointer; color: #6c757d; font-size: 0.95rem; }
+    .btn-icon:hover { color: var(--prms-primary); }
+
+    .prop-footer {
+      margin-top: 0.75rem; padding-top: 0.6rem;
+      border-top: 1px solid #f0f0f0;
+      display: flex; justify-content: flex-end;
     }
-    .units-table tbody td {
-      padding: 0.75rem;
-      font-size: 0.82rem;
-      color: #4A5568;
-      vertical-align: middle;
+    .prop-kebab {
+      background: none; border: none; padding: 4px 8px;
+      border-radius: 6px; cursor: pointer; font-size: 1rem;
+      color: #9CA3AF; transition: background 0.15s, color 0.15s; line-height: 1;
     }
-    .units-table tbody tr:hover {
-      background: #f9fafb;
+    .prop-kebab:hover { background: #f3f4f6; color: #4A5568; }
+
+    .prop-dropdown-menu {
+      min-width: 160px; font-size: 0.8rem; padding: 0.25rem 0;
     }
-    .status-pill {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 12px;
-      font-size: 0.72rem;
-      font-weight: 500;
+    .prop-dropdown-menu .dropdown-header {
+      font-size: 0.7rem; padding: 0.3rem 0.75rem 0.2rem; color: #9CA3AF;
     }
-    .status-pill.occupied {
-      background: #d1fae5;
-      color: #059669;
+    .prop-dropdown-menu .dropdown-item {
+      padding: 0.35rem 0.75rem; font-size: 0.8rem;
     }
-    .status-pill.available {
-      background: #ede9fe;
-      color: #7C3AED;
-    }
-    .status-pill.reserved {
-      background: #fde8e8;
-      color: #E74C3C;
-    }
+    .prop-dropdown-menu .dropdown-divider { margin: 0.2rem 0; }
+
+    /* Ensure dropdown menus appear above property cards */
+    .property-card .dropdown { position: relative; z-index: 10; }
+    .prop-dropdown-menu { z-index: 1050; }
   </style>
 </head>
 <body>
@@ -131,277 +87,78 @@
     <div id="topbar"></div>
     <main class="page-content">
 
-      <!-- Header -->
+      <!-- Page Header -->
       <div class="d-flex justify-content-between align-items-start mb-3">
         <div>
           <h5 class="fw-bold mb-0">Properties</h5>
-          <small class="text-muted">104 units · 6 properties</small>
+          <small class="text-muted" id="propSummary">Loading…</small>
         </div>
-        <button class="btn btn-sm text-white" style="background:var(--prms-primary);border-radius:8px;" data-bs-toggle="modal" data-bs-target="#addPropertyModal">
-          + Add Property
-        </button>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm text-white" style="background:var(--prms-primary);border-radius:8px;"
+            data-bs-toggle="modal" data-bs-target="#addPropertyModal">
+            + Add Property
+          </button>
+        </div>
       </div>
 
-      <!-- Property Cards Grid -->
+      <!-- Hint (always visible at top) -->
+      <div class="units-card mb-3" id="noUnitsHint">
+        <p class="text-center text-muted mb-0 py-2">Click a property card to view its units.</p>
+      </div>
+
+      <!-- Property Cards -->
       <div class="row g-3 mb-4" id="propertyCards">
-        <div class="col-lg-4 col-md-6">
-          <div class="property-card" data-building="Villa Esperanza Apartments" onclick="filterByProperty(this)">
-            <span class="occ-badge">88% occ</span>
-            <div class="prop-icon">🏢</div>
-            <div class="prop-name">Villa Esperanza Apartments</div>
-            <div class="prop-location"><i class="bi bi-geo-alt-fill"></i> Brgy. Poblacion, Makati City</div>
-            <div class="prop-details">Apartment Building · 24 units · ₱8,000–₱14,000</div>
-            <div class="prop-bar"></div>
-          </div>
-        </div>
-        <div class="col-lg-4 col-md-6">
-          <div class="property-card" data-building="Greenpark Residences" onclick="filterByProperty(this)">
-            <span class="occ-badge">89% occ</span>
-            <div class="prop-icon">🏠</div>
-            <div class="prop-name">Greenpark Residences</div>
-            <div class="prop-location"><i class="bi bi-geo-alt-fill"></i> Brgy. Olympia, Makati City</div>
-            <div class="prop-details">Apartment Building · 18 units · ₱10,000–₱18,000</div>
-            <div class="prop-bar"></div>
-          </div>
-        </div>
-        <div class="col-lg-4 col-md-6">
-          <div class="property-card" data-building="Sunrise Tower" onclick="filterByProperty(this)">
-            <span class="occ-badge">88% occ</span>
-            <div class="prop-icon">🏙️</div>
-            <div class="prop-name">Sunrise Tower</div>
-            <div class="prop-location"><i class="bi bi-geo-alt-fill"></i> Brgy. San Antonio, Makati City</div>
-            <div class="prop-details">Condominium · 32 units · ₱15,000–₱35,000</div>
-            <div class="prop-bar"></div>
-          </div>
-        </div>
-        <div class="col-lg-4 col-md-6">
-          <div class="property-card" data-building="Maharlika Boarding House" onclick="filterByProperty(this)">
-            <span class="occ-badge">83% occ</span>
-            <div class="prop-icon">🏡</div>
-            <div class="prop-name">Maharlika Boarding House</div>
-            <div class="prop-location"><i class="bi bi-geo-alt-fill"></i> J.P. Rizal St., Makati City</div>
-            <div class="prop-details">Boarding House · 12 units · ₱3,500–₱6,000</div>
-            <div class="prop-bar"></div>
-          </div>
-        </div>
-        <div class="col-lg-4 col-md-6">
-          <div class="property-card" data-building="Citadel Place" onclick="filterByProperty(this)">
-            <span class="occ-badge">88% occ</span>
-            <div class="prop-icon">💎</div>
-            <div class="prop-name">Citadel Place</div>
-            <div class="prop-location"><i class="bi bi-geo-alt-fill"></i> BGC, Taguig City</div>
-            <div class="prop-details">Condominium · 8 units · ₱25,000–₱45,000</div>
-            <div class="prop-bar"></div>
-          </div>
-        </div>
-        <div class="col-lg-4 col-md-6">
-          <div class="property-card" data-building="Sampaguita Homes" onclick="filterByProperty(this)">
-            <span class="occ-badge">80% occ</span>
-            <div class="prop-icon">🌸</div>
-            <div class="prop-name">Sampaguita Homes</div>
-            <div class="prop-location"><i class="bi bi-geo-alt-fill"></i> Brgy. Palanan, Makati City</div>
-            <div class="prop-details">Apartment Building · 10 units · ₱7,000–₱12,000</div>
-            <div class="prop-bar"></div>
-          </div>
-        </div>
+        <div class="col-12 text-center text-muted py-4" id="propLoading">Loading properties…</div>
       </div>
 
-      <!-- All Units Table -->
-      <div class="units-card">
-        <h6 id="unitsTitle">All Units — 20 units</h6>
+      <!-- Units Section -->
+      <div class="units-card" id="unitsSection" style="display:none;">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="mb-0" id="unitsTitle">Units</h6>
+          <div class="d-flex gap-2">
+            <!-- Normal mode -->
+            <button class="btn btn-sm" id="selectUnitsBtn"
+              style="border-radius:8px;color:var(--prms-primary);border:1px solid var(--prms-primary);"
+              onclick="enterSelectMode()">
+              <i class="bi bi-check2-square"></i> Select
+            </button>
+            <!-- Select mode only (hidden by default) -->
+            <button class="btn btn-sm" id="deleteUnitsBtn" disabled
+              style="display:none;border-radius:8px;color:#E74C3C;border:1px solid #E74C3C;opacity:0.4;"
+              onclick="confirmDeleteSelected()">
+              <i class="bi bi-trash"></i> Delete (<span id="selectedUnitCount">0</span>)
+            </button>
+            <button class="btn btn-sm" id="cancelSelectBtn"
+              style="display:none;border-radius:8px;"
+              onclick="exitSelectMode()">
+              Cancel
+            </button>
+            <!-- Always visible -->
+            <button class="btn btn-sm text-white" id="addUnitBtn" style="background:var(--prms-primary);border-radius:8px;"
+              data-bs-toggle="modal" data-bs-target="#addUnitModal">
+              + Add Unit
+            </button>
+          </div>
+        </div>
         <table class="units-table">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Building</th>
+              <th class="col-checkbox" style="width:36px;">
+                <input type="checkbox" id="selectAllUnits" onclick="toggleSelectAll(this)">
+              </th>
               <th>Unit</th>
               <th>Type</th>
+              <th>Floor</th>
               <th>SQM</th>
               <th>Rent</th>
               <th>Status</th>
+              <th class="col-action">Toggle</th>
+              <th class="col-action-edit">Edit</th>
+              <th class="col-action-delete">Delete</th>
             </tr>
           </thead>
           <tbody id="unitsBody">
-            <tr data-building="Villa Esperanza Apartments">
-              <td>U001</td>
-              <td>Villa Esperanza Apartments</td>
-              <td>Unit 1A</td>
-              <td>Studio</td>
-              <td>22</td>
-              <td>₱8,000</td>
-              <td><span class="status-pill occupied">Occupied</span></td>
-            </tr>
-            <tr data-building="Villa Esperanza Apartments">
-              <td>U002</td>
-              <td>Villa Esperanza Apartments</td>
-              <td>Unit 1B</td>
-              <td>1-Bedroom</td>
-              <td>32</td>
-              <td>₱12,000</td>
-              <td><span class="status-pill occupied">Occupied</span></td>
-            </tr>
-            <tr data-building="Villa Esperanza Apartments">
-              <td>U003</td>
-              <td>Villa Esperanza Apartments</td>
-              <td>Unit 2A</td>
-              <td>Studio</td>
-              <td>22</td>
-              <td>₱8,500</td>
-              <td><span class="status-pill available">Available</span></td>
-            </tr>
-            <tr data-building="Villa Esperanza Apartments">
-              <td>U004</td>
-              <td>Villa Esperanza Apartments</td>
-              <td>Unit 2B</td>
-              <td>1-Bedroom</td>
-              <td>32</td>
-              <td>₱12,000</td>
-              <td><span class="status-pill occupied">Occupied</span></td>
-            </tr>
-            <tr data-building="Villa Esperanza Apartments">
-              <td>U005</td>
-              <td>Villa Esperanza Apartments</td>
-              <td>Unit 3A</td>
-              <td>Studio</td>
-              <td>22</td>
-              <td>₱8,500</td>
-              <td><span class="status-pill reserved">Reserved</span></td>
-            </tr>
-            <tr data-building="Greenpark Residences">
-              <td>U006</td>
-              <td>Greenpark Residences</td>
-              <td>Unit 101</td>
-              <td>1-Bedroom</td>
-              <td>36</td>
-              <td>₱14,000</td>
-              <td><span class="status-pill occupied">Occupied</span></td>
-            </tr>
-            <tr data-building="Greenpark Residences">
-              <td>U007</td>
-              <td>Greenpark Residences</td>
-              <td>Unit 102</td>
-              <td>Studio</td>
-              <td>24</td>
-              <td>₱10,000</td>
-              <td><span class="status-pill available">Available</span></td>
-            </tr>
-            <tr data-building="Greenpark Residences">
-              <td>U008</td>
-              <td>Greenpark Residences</td>
-              <td>Unit 201</td>
-              <td>2-Bedroom</td>
-              <td>48</td>
-              <td>₱18,000</td>
-              <td><span class="status-pill occupied">Occupied</span></td>
-            </tr>
-            <tr data-building="Sunrise Tower">
-              <td>U009</td>
-              <td>Sunrise Tower</td>
-              <td>Unit 8F</td>
-              <td>1-Bedroom</td>
-              <td>38</td>
-              <td>₱22,000</td>
-              <td><span class="status-pill occupied">Occupied</span></td>
-            </tr>
-            <tr data-building="Sunrise Tower">
-              <td>U010</td>
-              <td>Sunrise Tower</td>
-              <td>Unit 12A</td>
-              <td>2-Bedroom</td>
-              <td>56</td>
-              <td>₱32,000</td>
-              <td><span class="status-pill occupied">Occupied</span></td>
-            </tr>
-            <tr data-building="Sunrise Tower">
-              <td>U011</td>
-              <td>Sunrise Tower</td>
-              <td>Unit 15C</td>
-              <td>Studio</td>
-              <td>28</td>
-              <td>₱18,000</td>
-              <td><span class="status-pill available">Available</span></td>
-            </tr>
-            <tr data-building="Sunrise Tower">
-              <td>U012</td>
-              <td>Sunrise Tower</td>
-              <td>Unit 20B</td>
-              <td>2-Bedroom</td>
-              <td>60</td>
-              <td>₱35,000</td>
-              <td><span class="status-pill occupied">Occupied</span></td>
-            </tr>
-            <tr data-building="Maharlika Boarding House">
-              <td>U013</td>
-              <td>Maharlika Boarding House</td>
-              <td>Room 1</td>
-              <td>Single Room</td>
-              <td>12</td>
-              <td>₱3,500</td>
-              <td><span class="status-pill occupied">Occupied</span></td>
-            </tr>
-            <tr data-building="Maharlika Boarding House">
-              <td>U014</td>
-              <td>Maharlika Boarding House</td>
-              <td>Room 2</td>
-              <td>Single Room</td>
-              <td>12</td>
-              <td>₱3,500</td>
-              <td><span class="status-pill occupied">Occupied</span></td>
-            </tr>
-            <tr data-building="Maharlika Boarding House">
-              <td>U015</td>
-              <td>Maharlika Boarding House</td>
-              <td>Room 5</td>
-              <td>Double Room</td>
-              <td>18</td>
-              <td>₱5,500</td>
-              <td><span class="status-pill available">Available</span></td>
-            </tr>
-            <tr data-building="Citadel Place">
-              <td>U016</td>
-              <td>Citadel Place</td>
-              <td>Unit 1801</td>
-              <td>2-Bedroom</td>
-              <td>68</td>
-              <td>₱40,000</td>
-              <td><span class="status-pill occupied">Occupied</span></td>
-            </tr>
-            <tr data-building="Citadel Place">
-              <td>U017</td>
-              <td>Citadel Place</td>
-              <td>Unit 2205</td>
-              <td>1-Bedroom</td>
-              <td>42</td>
-              <td>₱28,000</td>
-              <td><span class="status-pill occupied">Occupied</span></td>
-            </tr>
-            <tr data-building="Citadel Place">
-              <td>U018</td>
-              <td>Citadel Place</td>
-              <td>Unit 2503</td>
-              <td>Studio</td>
-              <td>30</td>
-              <td>₱25,000</td>
-              <td><span class="status-pill available">Available</span></td>
-            </tr>
-            <tr data-building="Sampaguita Homes">
-              <td>U019</td>
-              <td>Sampaguita Homes</td>
-              <td>Unit A</td>
-              <td>1-Bedroom</td>
-              <td>30</td>
-              <td>₱9,000</td>
-              <td><span class="status-pill occupied">Occupied</span></td>
-            </tr>
-            <tr data-building="Sampaguita Homes">
-              <td>U020</td>
-              <td>Sampaguita Homes</td>
-              <td>Unit B</td>
-              <td>Studio</td>
-              <td>20</td>
-              <td>₱7,000</td>
-              <td><span class="status-pill available">Available</span></td>
-            </tr>
+            <tr><td colspan="10" class="text-center text-muted py-3">Select a property to view units</td></tr>
           </tbody>
         </table>
       </div>
@@ -434,7 +191,6 @@
               <option value="">Select type…</option>
               <option value="apartment">Apartment Building</option>
               <option value="condo">Condominium</option>
-              <option value="boarding">Boarding House</option>
               <option value="house">House</option>
               <option value="commercial">Commercial</option>
             </select>
@@ -449,6 +205,146 @@
   </div>
 </div>
 
+<!-- Edit Property Modal -->
+<div class="modal fade" id="editPropertyModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold">Edit Property</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="editPropertyForm">
+          <div class="mb-3">
+            <label class="form-label">Property Name</label>
+            <input type="text" class="form-control" id="editPropName" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Address</label>
+            <textarea class="form-control" id="editPropAddress" rows="2" required></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Property Type</label>
+            <select class="form-select" id="editPropType" required>
+              <option value="">Select type…</option>
+              <option value="apartment">Apartment Building</option>
+              <option value="condo">Condominium</option>
+              <option value="house">House</option>
+              <option value="commercial">Commercial</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-sm text-white" style="background:var(--prms-primary);" id="saveEditPropertyBtn">Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Unit Modal -->
+<div class="modal fade" id="addUnitModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold">Add Unit</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="addUnitForm">
+          <div class="mb-3">
+            <label class="form-label">Unit Name / Number</label>
+            <input type="text" class="form-control" id="unitName" placeholder="e.g. Unit 1A" required>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col">
+              <label class="form-label">Unit Type</label>
+              <select class="form-select" id="unitType" required>
+                <option value="">Select…</option>
+                <option value="studio">Studio</option>
+                <option value="1br">1-Bedroom</option>
+                <option value="2br">2-Bedroom</option>
+                <option value="3br">3-Bedroom</option>
+                <option value="commercial">Commercial</option>
+              </select>
+            </div>
+            <div class="col">
+              <label class="form-label">Floor Number</label>
+              <input type="number" class="form-control" id="unitFloor" min="1" placeholder="e.g. 2">
+            </div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col">
+              <label class="form-label">Floor Area (sqm)</label>
+              <input type="number" class="form-control" id="unitSqm" min="1" step="0.01" placeholder="e.g. 32">
+            </div>
+            <div class="col">
+              <label class="form-label">Monthly Rent (₱)</label>
+              <input type="number" class="form-control" id="unitRent" min="1" placeholder="e.g. 12000" required>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-sm text-white" style="background:var(--prms-primary);" id="saveUnitBtn">Save Unit</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Unit Modal -->
+<div class="modal fade" id="editUnitModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold">Edit Unit</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="editUnitForm">
+          <div class="mb-3">
+            <label class="form-label">Unit Name / Number</label>
+            <input type="text" class="form-control" id="editUnitName" required>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col">
+              <label class="form-label">Unit Type</label>
+              <select class="form-select" id="editUnitType" required>
+                <option value="">Select…</option>
+                <option value="studio">Studio</option>
+                <option value="1br">1-Bedroom</option>
+                <option value="2br">2-Bedroom</option>
+                <option value="3br">3-Bedroom</option>
+                <option value="commercial">Commercial</option>
+              </select>
+            </div>
+            <div class="col">
+              <label class="form-label">Floor Number</label>
+              <input type="number" class="form-control" id="editUnitFloor" min="1">
+            </div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col">
+              <label class="form-label">Floor Area (sqm)</label>
+              <input type="number" class="form-control" id="editUnitSqm" min="1" step="0.01">
+            </div>
+            <div class="col">
+              <label class="form-label">Monthly Rent (₱)</label>
+              <input type="number" class="form-control" id="editUnitRent" min="1" required>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-sm text-white" style="background:var(--prms-primary);" id="saveEditUnitBtn">Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/auth.js"></script>
 <script src="../assets/js/api.js"></script>
@@ -456,44 +352,385 @@
 <script>
   initManagerLayout('Properties');
 
-  let activeFilter = null;
+  const TYPE_LABELS      = { apartment: 'Apartment', condo: 'Condominium', house: 'House', commercial: 'Commercial' };
+  const UNIT_TYPE_LABELS = { studio: 'Studio', '1br': '1-Bedroom', '2br': '2-Bedroom', '3br': '3-Bedroom', commercial: 'Commercial' };
+  const STATUS_CLASS     = { available: 'available', occupied: 'occupied', reserved: 'reserved', inactive: 'inactive' };
 
-  function filterByProperty(card) {
-    const building = card.dataset.building;
+  let properties         = [];
+  let currentUnits       = [];
+  let selectedPropertyId = null;
+  let editingPropertyId  = null;
+  let editingUnitId      = null;
 
-    // Toggle: if already selected, deselect and show all
-    if (activeFilter === building) {
-      activeFilter = null;
-      card.classList.remove('selected');
-      showAllUnits();
+  // ── Properties ───────────────────────────────────────────
+
+  async function loadProperties() {
+    try {
+      const res = await api.get('/properties');
+      properties = res.data || [];
+      renderPropertyCards();
+    } catch (e) {
+      document.getElementById('propLoading').textContent = 'Failed to load properties.';
+    }
+  }
+
+  function renderPropertyCards() {
+    const totalUnits = properties.reduce((s, p) => s + (p.total_units || 0), 0);
+    document.getElementById('propSummary').textContent = `${totalUnits} units · ${properties.length} properties`;
+
+    const grid = document.getElementById('propertyCards');
+    if (properties.length === 0) {
+      grid.innerHTML = '<div class="col-12 text-center text-muted py-4">No properties yet. Click <strong>+ Add Property</strong> to get started.</div>';
       return;
     }
+    const icons = { apartment: '🏢', condo: '🏙️', house: '🏠', commercial: '🏪' };
+    grid.innerHTML = properties.map(p => {
+      const total = p.total_units || 0;
+      const occ   = p.occupied_units || 0;
+      const pct   = total > 0 ? Math.round((occ / total) * 100) : 0;
+      return `
+        <div class="col-lg-4 col-md-6">
+          <div class="property-card${selectedPropertyId === p.property_id ? ' selected' : ''}"
+               data-id="${p.property_id}" onclick="selectProperty(this)">
+            <span class="occ-badge">${pct}% occ</span>
+            <div class="prop-icon">${icons[p.property_type] || '🏠'}</div>
+            <div class="prop-name">${p.property_name}</div>
+            <div class="prop-location"><i class="bi bi-geo-alt-fill"></i> ${p.address}</div>
+            <div class="prop-details">${TYPE_LABELS[p.property_type] || p.property_type} · ${total} units</div>
+            <div class="prop-bar"></div>
+            <div class="prop-footer">
+              <div class="dropdown">
+                <button class="prop-kebab" data-bs-toggle="dropdown" aria-expanded="false">
+                  <i class="bi bi-three-dots-vertical"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end prop-dropdown-menu">
+                  <li>
+                    <button class="dropdown-item" onclick="openEditProperty('${p.property_id}')">
+                      <i class="bi bi-pencil me-2 text-muted"></i>Edit Property
+                    </button>
+                  </li>
+                  <li><hr class="dropdown-divider"></li>
+                  <li>
+                    <button class="dropdown-item text-danger" onclick="deleteProperty('${p.property_id}')">
+                      <i class="bi bi-trash me-2"></i>Delete Property
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
 
-    // Deselect previous
+  async function selectProperty(card) {
+    if (event && event.target.closest('.dropdown')) return;
+    const id = card.dataset.id;
+    if (selectedPropertyId === id) {
+      selectedPropertyId = null;
+      document.querySelectorAll('.property-card').forEach(c => c.classList.remove('selected'));
+      document.getElementById('unitsSection').style.display = 'none';
+      return;
+    }
     document.querySelectorAll('.property-card').forEach(c => c.classList.remove('selected'));
     card.classList.add('selected');
-    activeFilter = building;
+    selectedPropertyId = id;
+    exitSelectMode();
+    await loadUnits(id);
+  }
 
-    // Filter table rows
-    const rows = document.querySelectorAll('#unitsBody tr');
-    let visibleCount = 0;
-    rows.forEach(row => {
-      if (row.dataset.building === building) {
-        row.style.display = '';
-        visibleCount++;
-      } else {
-        row.style.display = 'none';
+  function openEditProperty(propertyId) {
+    const prop = properties.find(p => p.property_id === propertyId);
+    if (!prop) return;
+    editingPropertyId = propertyId;
+    document.getElementById('editPropName').value    = prop.property_name;
+    document.getElementById('editPropAddress').value = prop.address;
+    document.getElementById('editPropType').value    = prop.property_type;
+    new bootstrap.Modal(document.getElementById('editPropertyModal')).show();
+  }
+
+  document.getElementById('saveEditPropertyBtn').addEventListener('click', async () => {
+    const name    = document.getElementById('editPropName').value.trim();
+    const address = document.getElementById('editPropAddress').value.trim();
+    const type    = document.getElementById('editPropType').value;
+    if (!name || !address || !type) return alert('Please fill in all fields.');
+    try {
+      document.getElementById('saveEditPropertyBtn').disabled = true;
+      await api.patch(`/properties/${editingPropertyId}`, { property_name: name, address, property_type: type });
+      bootstrap.Modal.getInstance(document.getElementById('editPropertyModal')).hide();
+      await loadProperties();
+    } catch (e) {
+      alert(e.message || 'Failed to update property.');
+    } finally {
+      document.getElementById('saveEditPropertyBtn').disabled = false;
+    }
+  });
+
+  async function deleteProperty(propertyId) {
+    const prop = properties.find(p => p.property_id === propertyId);
+    const name = prop ? prop.property_name : 'this property';
+    if (!confirm(`Delete "${name}"?\n\nThis cannot be undone. Delete all units first before removing a property.`)) return;
+    try {
+      await api.delete(`/properties/${propertyId}`);
+      if (selectedPropertyId === propertyId) {
+        selectedPropertyId = null;
+        document.getElementById('unitsSection').style.display = 'none';
       }
+      await loadProperties();
+    } catch (e) {
+      alert(e.message || 'Failed to delete property.');
+    }
+  }
+
+  document.getElementById('savePropertyBtn').addEventListener('click', async () => {
+    const name    = document.getElementById('propName').value.trim();
+    const address = document.getElementById('propAddress').value.trim();
+    const type    = document.getElementById('propType').value;
+    if (!name || !address || !type) return alert('Please fill in all fields.');
+    try {
+      document.getElementById('savePropertyBtn').disabled = true;
+      await api.post('/properties', { property_name: name, address, property_type: type });
+      bootstrap.Modal.getInstance(document.getElementById('addPropertyModal')).hide();
+      document.getElementById('addPropertyForm').reset();
+      await loadProperties();
+    } catch (e) {
+      alert(e.message || 'Failed to save property.');
+    } finally {
+      document.getElementById('savePropertyBtn').disabled = false;
+    }
+  });
+
+  // ── Units ────────────────────────────────────────────────
+
+  async function loadUnits(propertyId) {
+    const prop = properties.find(p => p.property_id === propertyId);
+    document.getElementById('unitsTitle').textContent  = (prop?.property_name ?? '') + ' — loading…';
+    document.getElementById('unitsSection').style.display = '';
+
+    try {
+      const res   = await api.get(`/properties/${propertyId}/units`);
+      currentUnits = res.data || [];
+      renderUnitsTable(currentUnits, prop);
+    } catch (e) {
+      document.getElementById('unitsBody').innerHTML =
+        '<tr><td colspan="10" class="text-center text-danger py-3">Failed to load units.</td></tr>';
+    }
+  }
+
+  function renderUnitsTable(units, prop) {
+    const tbody = document.getElementById('unitsBody');
+    resetUnitSelection();
+
+    if (units.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-3">No units yet. Click <strong>+ Add Unit</strong>.</td></tr>';
+    } else {
+      tbody.innerHTML = units.map(u => {
+        const canDelete = u.status === 'available' || u.status === 'inactive';
+        const checkbox  = canDelete
+          ? `<input type="checkbox" class="unit-checkbox" value="${u.unit_id}" onchange="onUnitCheckChange()">`
+          : `<input type="checkbox" disabled title="Cannot select a ${u.status} unit">`;
+
+        let statusToggleBtn = '';
+        if (u.status === 'available') {
+          statusToggleBtn = `<button class="btn-icon" title="Deactivate unit" style="color:#F39C12;"
+            onclick="toggleUnitStatus('${u.unit_id}','inactive','${u.unit_name}')">
+            <i class="bi bi-pause-circle-fill"></i></button>`;
+        } else if (u.status === 'inactive') {
+          statusToggleBtn = `<button class="btn-icon" title="Activate unit" style="color:#27AE60;"
+            onclick="toggleUnitStatus('${u.unit_id}','available','${u.unit_name}')">
+            <i class="bi bi-play-circle-fill"></i></button>`;
+        }
+
+        const editIconBtn = `<button class="btn-icon ms-1" title="Edit unit" onclick="openEditUnit('${u.unit_id}')">
+          <i class="bi bi-pencil-square"></i></button>`;
+
+        const deleteIconBtn = canDelete
+          ? `<button class="btn-icon ms-1" title="Delete unit" style="color:#E74C3C;" onclick="deleteSingleUnit('${u.unit_id}')">
+              <i class="bi bi-trash"></i></button>`
+          : '';
+
+        return `
+        <tr>
+          <td class="col-checkbox">${checkbox}</td>
+          <td><strong>${u.unit_name}</strong></td>
+          <td>${UNIT_TYPE_LABELS[u.unit_type] || u.unit_type}</td>
+          <td>${u.floor_number ?? '—'}</td>
+          <td>${u.floor_area_sqm ?? '—'}</td>
+          <td>₱${Number(u.monthly_rent).toLocaleString()}</td>
+          <td><span class="status-pill ${STATUS_CLASS[u.status] || ''}">${u.status.charAt(0).toUpperCase() + u.status.slice(1)}</span></td>
+          <td class="col-action">${statusToggleBtn}</td>
+          <td class="col-action-edit">${editIconBtn}</td>
+          <td class="col-action-delete">${deleteIconBtn}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    const name = prop?.property_name ?? '';
+    document.getElementById('unitsTitle').textContent = `${name} — ${units.length} unit${units.length !== 1 ? 's' : ''}`;
+  }
+
+  // ── Select mode ──────────────────────────────────────────
+
+  function enterSelectMode() {
+    document.getElementById('unitsSection').classList.add('select-mode');
+    document.getElementById('selectUnitsBtn').style.display  = 'none';
+    document.getElementById('deleteUnitsBtn').style.display  = '';
+    document.getElementById('cancelSelectBtn').style.display = '';
+    const addUnitBtn = document.getElementById('addUnitBtn');
+    addUnitBtn.disabled = true;
+    addUnitBtn.style.opacity = '0.4';
+  }
+
+  function exitSelectMode() {
+    document.getElementById('unitsSection').classList.remove('select-mode');
+    document.getElementById('selectUnitsBtn').style.display  = '';
+    document.getElementById('deleteUnitsBtn').style.display  = 'none';
+    document.getElementById('cancelSelectBtn').style.display = 'none';
+    const addUnitBtn = document.getElementById('addUnitBtn');
+    addUnitBtn.disabled = false;
+    addUnitBtn.style.opacity = '1';
+    resetUnitSelection();
+  }
+
+  function resetUnitSelection() {
+    const sa = document.getElementById('selectAllUnits');
+    if (sa) sa.checked = false;
+    document.querySelectorAll('.unit-checkbox').forEach(cb => cb.checked = false);
+    document.getElementById('selectedUnitCount').textContent = '0';
+    const btn = document.getElementById('deleteUnitsBtn');
+    if (btn) { btn.disabled = true; btn.style.opacity = '0.4'; }
+  }
+
+  function onUnitCheckChange() {
+    const checked = document.querySelectorAll('.unit-checkbox:checked');
+    const total   = document.querySelectorAll('.unit-checkbox:not(:disabled)');
+    const count   = checked.length;
+    document.getElementById('selectedUnitCount').textContent = count;
+    const btn = document.getElementById('deleteUnitsBtn');
+    btn.disabled      = count === 0;
+    btn.style.opacity = count > 0 ? '1' : '0.4';
+    const sa = document.getElementById('selectAllUnits');
+    if (sa) sa.checked = total.length > 0 && count === total.length;
+  }
+
+  function toggleSelectAll(master) {
+    document.querySelectorAll('.unit-checkbox:not(:disabled)').forEach(cb => cb.checked = master.checked);
+    onUnitCheckChange();
+  }
+
+  // ── Edit / Activate / Deactivate ────────────────────────
+
+  function openEditUnit(unitId) {
+    const unit = currentUnits.find(u => u.unit_id === unitId);
+    if (!unit) return;
+    editingUnitId = unitId;
+    document.getElementById('editUnitName').value  = unit.unit_name;
+    document.getElementById('editUnitType').value  = unit.unit_type;
+    document.getElementById('editUnitFloor').value = unit.floor_number ?? '';
+    document.getElementById('editUnitSqm').value   = unit.floor_area_sqm ?? '';
+    document.getElementById('editUnitRent').value  = unit.monthly_rent;
+    new bootstrap.Modal(document.getElementById('editUnitModal')).show();
+  }
+
+  document.getElementById('saveEditUnitBtn').addEventListener('click', async () => {
+    const unit_name      = document.getElementById('editUnitName').value.trim();
+    const unit_type      = document.getElementById('editUnitType').value;
+    const floor_number   = document.getElementById('editUnitFloor').value || null;
+    const floor_area_sqm = document.getElementById('editUnitSqm').value   || null;
+    const monthly_rent   = document.getElementById('editUnitRent').value;
+    if (!unit_name || !unit_type || !monthly_rent) return alert('Please fill in required fields.');
+    try {
+      document.getElementById('saveEditUnitBtn').disabled = true;
+      await api.patch(`/units/${editingUnitId}`, { unit_name, unit_type, floor_number, floor_area_sqm, monthly_rent });
+      bootstrap.Modal.getInstance(document.getElementById('editUnitModal')).hide();
+      await loadUnits(selectedPropertyId);
+    } catch (e) {
+      alert(e.message || 'Failed to update unit.');
+    } finally {
+      document.getElementById('saveEditUnitBtn').disabled = false;
+    }
+  });
+
+  document.getElementById('saveUnitBtn').addEventListener('click', async () => {
+    if (!selectedPropertyId) return alert('Select a property first.');
+    const unit_name      = document.getElementById('unitName').value.trim();
+    const unit_type      = document.getElementById('unitType').value;
+    const floor_number   = document.getElementById('unitFloor').value || null;
+    const floor_area_sqm = document.getElementById('unitSqm').value   || null;
+    const monthly_rent   = document.getElementById('unitRent').value;
+    if (!unit_name || !unit_type || !monthly_rent) return alert('Please fill in required fields.');
+    try {
+      document.getElementById('saveUnitBtn').disabled = true;
+      await api.post(`/properties/${selectedPropertyId}/units`, { unit_name, unit_type, floor_number, floor_area_sqm, monthly_rent });
+      bootstrap.Modal.getInstance(document.getElementById('addUnitModal')).hide();
+      document.getElementById('addUnitForm').reset();
+      await loadUnits(selectedPropertyId);
+      await loadProperties();
+    } catch (e) {
+      alert(e.message || 'Failed to save unit.');
+    } finally {
+      document.getElementById('saveUnitBtn').disabled = false;
+    }
+  });
+
+  async function toggleUnitStatus(id, newStatus, name) {
+    const msg = newStatus === 'inactive'
+      ? `Deactivate "${name}"?\n\nIt will be marked inactive and hidden from tenants. You can activate it again at any time.`
+      : `Activate "${name}"?\n\nIt will be listed as available and visible to tenants.`;
+    if (!confirm(msg)) return;
+    try {
+      await api.patch(`/units/${id}/status`, { status: newStatus });
+      await loadUnits(selectedPropertyId);
+      await loadProperties();
+    } catch (e) {
+      alert(e.message || 'Failed to update unit status.');
+    }
+  }
+
+  async function deleteSingleUnit(unitId) {
+    const unit = currentUnits.find(u => u.unit_id === unitId);
+    const name = unit ? unit.unit_name : unitId;
+    if (!confirm(`Permanently delete unit "${name}"?\n\nThis cannot be undone.`)) return;
+    try {
+      await api.delete(`/units/${unitId}`);
+      await loadUnits(selectedPropertyId);
+      await loadProperties();
+    } catch (e) {
+      alert(e.message || 'Failed to delete unit.');
+    }
+  }
+
+  async function confirmDeleteSelected() {
+    const checked = [...document.querySelectorAll('.unit-checkbox:checked')];
+    if (checked.length === 0) return;
+
+    const names = checked.map(cb => {
+      const unit = currentUnits.find(u => u.unit_id === cb.value);
+      return unit ? unit.unit_name : cb.value;
     });
 
-    document.getElementById('unitsTitle').textContent = building + ' — ' + visibleCount + ' units';
+    const warning = checked.length === 1
+      ? `Permanently delete unit "${names[0]}"?`
+      : `Permanently delete ${checked.length} units?\n\n${names.join('\n')}`;
+    if (!confirm(`${warning}\n\nThis cannot be undone.`)) return;
+
+    document.getElementById('deleteUnitsBtn').disabled = true;
+    const errors = [];
+    for (const cb of checked) {
+      try {
+        await api.delete(`/units/${cb.value}`);
+      } catch (e) {
+        const unit = currentUnits.find(u => u.unit_id === cb.value);
+        errors.push(`${unit?.unit_name ?? cb.value}: ${e.message}`);
+      }
+    }
+    if (errors.length > 0) alert(`Some units could not be deleted:\n\n${errors.join('\n')}`);
+    exitSelectMode();
+    await loadUnits(selectedPropertyId);
+    await loadProperties();
   }
 
-  function showAllUnits() {
-    document.querySelectorAll('#unitsBody tr').forEach(row => row.style.display = '');
-    document.querySelectorAll('.property-card').forEach(c => c.classList.remove('selected'));
-    document.getElementById('unitsTitle').textContent = 'All Units — 20 units';
-  }
+  loadProperties();
 </script>
 </body>
 </html>
