@@ -1,17 +1,9 @@
 const mysql = require('mysql2/promise');
-
-const dbUrl = new URL(process.env.DATABASE_URL);
+require('dotenv').config();
 
 const pool = mysql.createPool({
-  host:               dbUrl.hostname,
-  port:               parseInt(dbUrl.port) || 4000,
-  user:               decodeURIComponent(dbUrl.username),
-  password:           decodeURIComponent(dbUrl.password),
-  database:           dbUrl.pathname.slice(1),
-  ssl:                { rejectUnauthorized: true },
-  waitForConnections: true,
-  connectionLimit:    5,
-  timezone:           'Z',
+  connectionLimit: 10,
+  uri: process.env.DATABASE_URL,
 });
 
 module.exports = pool;

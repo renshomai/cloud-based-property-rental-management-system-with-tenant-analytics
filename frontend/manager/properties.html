@@ -75,6 +75,10 @@
       padding: 0.35rem 0.75rem; font-size: 0.8rem;
     }
     .prop-dropdown-menu .dropdown-divider { margin: 0.2rem 0; }
+
+    /* Ensure dropdown menus appear above property cards */
+    .property-card .dropdown { position: relative; z-index: 10; }
+    .prop-dropdown-menu { z-index: 1050; }
   </style>
 </head>
 <body>
@@ -95,6 +99,11 @@
             + Add Property
           </button>
         </div>
+      </div>
+
+      <!-- Hint (always visible at top) -->
+      <div class="units-card mb-3" id="noUnitsHint">
+        <p class="text-center text-muted mb-0 py-2">Click a property card to view its units.</p>
       </div>
 
       <!-- Property Cards -->
@@ -152,9 +161,6 @@
             <tr><td colspan="10" class="text-center text-muted py-3">Select a property to view units</td></tr>
           </tbody>
         </table>
-      </div>
-      <div class="units-card" id="noUnitsHint">
-        <p class="text-center text-muted mb-0 py-2">Click a property card to view its units.</p>
       </div>
 
     </main>
@@ -418,13 +424,12 @@
   }
 
   async function selectProperty(card) {
-    if (event.target.closest('.dropdown')) return;
+    if (event && event.target.closest('.dropdown')) return;
     const id = card.dataset.id;
     if (selectedPropertyId === id) {
       selectedPropertyId = null;
       document.querySelectorAll('.property-card').forEach(c => c.classList.remove('selected'));
       document.getElementById('unitsSection').style.display = 'none';
-      document.getElementById('noUnitsHint').style.display  = '';
       return;
     }
     document.querySelectorAll('.property-card').forEach(c => c.classList.remove('selected'));
@@ -470,7 +475,6 @@
       if (selectedPropertyId === propertyId) {
         selectedPropertyId = null;
         document.getElementById('unitsSection').style.display = 'none';
-        document.getElementById('noUnitsHint').style.display  = '';
       }
       await loadProperties();
     } catch (e) {
@@ -502,7 +506,6 @@
     const prop = properties.find(p => p.property_id === propertyId);
     document.getElementById('unitsTitle').textContent  = (prop?.property_name ?? '') + ' — loading…';
     document.getElementById('unitsSection').style.display = '';
-    document.getElementById('noUnitsHint').style.display  = 'none';
 
     try {
       const res   = await api.get(`/properties/${propertyId}/units`);

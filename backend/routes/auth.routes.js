@@ -1,9 +1,18 @@
-const express            = require('express');
-const { register, login } = require('../controllers/auth.controller');
+const express = require('express');
+const authController = require('../controllers/auth.controller');
+const { verifyJWT } = require('../middleware/auth.middleware');
 
 const router = express.Router();
 
-router.post('/register', register);
-router.post('/login',    login);
+/**
+ * Public routes (no JWT required)
+ */
+router.post('/register', authController.register);
+router.post('/login', authController.login);
+
+/**
+ * Protected routes (JWT required)
+ */
+router.get('/verify', verifyJWT, authController.verify);
 
 module.exports = router;
