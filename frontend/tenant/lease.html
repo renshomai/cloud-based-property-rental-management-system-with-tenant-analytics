@@ -9,18 +9,18 @@
   <link href="../assets/css/main.css" rel="stylesheet">
   <style>
     .lease-page h5 { font-weight:700; text-align:center; margin-bottom:0.25rem; }
-    .lease-page .subtitle { text-align:center; font-size:0.82rem; color:#6c757d; margin-bottom:1.5rem; }
+    .lease-page .subtitle { text-align:center; font-size:0.82rem; color:var(--prms-muted); margin-bottom:1.5rem; }
     .lease-box {
-      background:#fff; border-radius:10px; border:1px solid #e8ede9; padding:1.5rem;
+      background:var(--prms-light); border-radius:10px; border:1px solid rgba(39,174,96,0.06); padding:1.5rem;
       display:flex; gap:2rem; flex-wrap:wrap;
     }
     .lease-details { flex:1; min-width:250px; }
     .lease-details h6 { font-weight:700; margin-bottom:1rem; }
     .lease-details .detail-row { margin-bottom:0.6rem; font-size:0.85rem; }
-    .lease-details .detail-row strong { display:inline-block; width:100px; color:#2C3E50; }
+    .lease-details .detail-row strong { display:inline-block; width:100px; color:var(--prms-dark); }
     .lease-details .detail-row span { color:#4A5568; }
-    .lease-details .remaining { color:#E74C3C; font-weight:600; font-style:italic; }
-    .status-active { display:inline-block; background:#d1fae5; color:#059669; padding:2px 8px; border-radius:10px; font-size:0.72rem; font-weight:500; }
+    .lease-details .remaining { color:var(--prms-red); font-weight:600; font-style:italic; }
+    .status-active { display:inline-block; background:var(--prms-soft); color:var(--prms-dark); padding:2px 8px; border-radius:10px; font-size:0.72rem; font-weight:500; }
     .doc-box {
       flex:1; min-width:250px; border:1px dashed #d1d5db; border-radius:10px;
       padding:1.5rem; text-align:center; display:flex; flex-direction:column;
@@ -28,9 +28,9 @@
     }
     .doc-box .doc-icon { font-size:2.5rem; margin-bottom:0.5rem; }
     .doc-box .doc-name { font-weight:600; font-size:0.9rem; margin-bottom:0.25rem; }
-    .doc-box .doc-signed { font-size:0.72rem; color:#9CA3AF; margin-bottom:0.75rem; }
+    .doc-box .doc-signed { font-size:0.72rem; color:var(--prms-muted); margin-bottom:0.75rem; }
     .btn-download {
-      background:#fff; border:1px solid #e0e0e0; border-radius:6px;
+      background:var(--prms-light); border:1px solid #e0e0e0; border-radius:6px;
       padding:6px 20px; font-size:0.82rem; font-weight:500; cursor:pointer;
       color:#4A5568;
     }

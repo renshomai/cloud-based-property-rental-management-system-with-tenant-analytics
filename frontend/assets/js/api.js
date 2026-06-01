@@ -17,7 +17,9 @@ async function apiFetch(endpoint, options = {}) {
 
   if (res.status === 401) {
     localStorage.removeItem('prms_token');
-    window.location.href = '/login.html';
+    localStorage.removeItem('prms_role');
+    localStorage.removeItem('prms_user');
+    window.location.href = '/login';
     return;
   }
 

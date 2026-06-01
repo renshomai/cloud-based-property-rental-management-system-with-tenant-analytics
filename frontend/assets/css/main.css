@@ -4,12 +4,14 @@
    ===================================================== */
 
 :root {
-  --prms-dark:    #2C3E50;
+  --prms-dark:    #14532d; /* dark green */
   --prms-blue:    #3498DB;
-  --prms-green:   #27AE60;
+  --prms-green:   #27AE60; /* primary green */
+  --prms-soft:    #d1fae5; /* light green background for pills */
   --prms-yellow:  #F39C12;
   --prms-red:     #E74C3C;
-  --prms-light:   #F4F6F9;
+  --prms-light:   #ffffff; /* page background (white) */
+  --prms-muted:   #6c757d;
   --sidebar-w:    260px;
 }
 
@@ -141,3 +143,10 @@ body { background-color: var(--prms-light); }
 /* ── Lease row warnings ──────────────────────────── */
 tr.lease-warning-60 td { background-color: #fff8e1 !important; }
 tr.lease-expired    td { background-color: #fdecea !important; }
+
+/* Global overrides to keep pages on the green & white theme even when inline styles exist */
+[style*="#e8f6f0"] { background-color: var(--prms-light) !important; }
+[style*="#2C3E50"] { color: var(--prms-dark) !important; }
+[style*="#fef3c7"] { background-color: #d1fae5 !important; }
+[style*="#dbeafe"] { background-color: #d1fae5 !important; }
+[style*="#d1fae5"] { background-color: #d1fae5 !important; }

@@ -9,14 +9,19 @@
   <link href="../assets/css/main.css" rel="stylesheet">
   <link href="../assets/css/dashboard.css" rel="stylesheet">
   <style>
-    /* Analytics Dashboard — light mint theme */
-    :root { --prms-primary: #27AE60; }
-    body { background: #f0faf5; }
+    /* Analytics Dashboard — green & white theme */
+    :root {
+      --prms-primary: #27AE60;
+      --prms-dark: #14532d;
+      --prms-light: #ffffff;
+      --prms-muted: #6c757d;
+    }
+    body { background: var(--prms-light); color: var(--prms-dark); }
 
     .stat-card-mini {
       background: #fff;
       border-radius: 12px;
-      border: 1px solid #d4ede3;
+      border: 1px solid rgba(39,174,96,0.08);
       padding: 1rem 1.2rem;
       display: flex;
       align-items: center;
@@ -43,11 +48,11 @@
       font-weight: 700;
       line-height: 1;
       margin-bottom: 2px;
-      color: #2C3E50;
+      color: var(--prms-dark);
     }
     .stat-card-mini .stat-label {
       font-size: 0.7rem;
-      color: #6c757d;
+      color: var(--prms-muted);
       text-transform: uppercase;
       letter-spacing: 0.3px;
     }
@@ -60,43 +65,21 @@
     .stat-card-mini .stat-sub.text-danger { color: var(--prms-red) !important; }
     .stat-card-mini .stat-sub.text-warning { color: var(--prms-yellow) !important; }
 
-    /* Collection rate chart card */
-    .collection-card {
+    .collection-card, .score-dist-card, .activity-card {
       background: #fff;
       border-radius: 12px;
-      border: 1px solid #d4ede3;
+      border: 1px solid rgba(39,174,96,0.08);
       padding: 1.25rem;
       box-shadow: 0 2px 8px rgba(39,174,96,0.06);
     }
-    .collection-card h6 {
+    .collection-card h6, .score-dist-card h6, .activity-card h6 {
       font-size: 0.9rem;
       font-weight: 700;
       margin-bottom: 1rem;
-      color: #2C3E50;
+      color: var(--prms-dark);
       text-align: center;
-    }
-    .collection-chart-container {
-      position: relative;
-      height: 220px;
     }
 
-    /* Score distribution card */
-    .score-dist-card {
-      background: #fff;
-      border-radius: 12px;
-      border: 1px solid #d4ede3;
-      padding: 1.5rem 1.5rem;
-      height: 295px;
-      box-shadow: 0 2px 8px rgba(39,174,96,0.06);
-    }
-    .score-dist-card h6 {
-      font-size: 1rem;
-      font-weight: 700;
-      margin-bottom: 1.5rem;
-      margin-top: 0;
-      color: #2C3E50;
-      text-align: center;
-    }
     .score-counts {
       display: flex;
       justify-content: space-around;
@@ -110,10 +93,10 @@
     }
     .score-counts .score-item .score-label {
       font-size: 0.8rem;
-      color: #6c757d;
+      color: var(--prms-muted);
       margin-top: 0.25rem;
     }
-    .score-counts .score-item.high .score-num { color: #27AE60; }
+    .score-counts .score-item.high .score-num { color: var(--prms-primary); }
     .score-counts .score-item.medium .score-num { color: #D4A017; }
     .score-counts .score-item.low .score-num { color: #E74C3C; }
 
@@ -128,21 +111,6 @@
     }
     .high-risk-alert i { margin-right: 0.3rem; color: #D4A017; }
 
-    /* Recent Activity */
-    .activity-card {
-      background: #fff;
-      border-radius: 12px;
-      border: 1px solid #d4ede3;
-      padding: 1.25rem;
-      box-shadow: 0 2px 8px rgba(39,174,96,0.06);
-    }
-    .activity-card h6 {
-      font-size: 0.9rem;
-      font-weight: 700;
-      margin-bottom: 1rem;
-      color: #2C3E50;
-      text-align: center;
-    }
     .activity-list {
       list-style: none;
       padding: 0;
@@ -168,34 +136,23 @@
       flex-shrink: 0;
       margin-top: 2px;
     }
-    .activity-list li .activity-icon.icon-payment { background: #dbeafe; color: #2563EB; }
-    .activity-list li .activity-icon.icon-application { background: #e0f2fe; color: #0284C7; }
-    .activity-list li .activity-icon.icon-maintenance { background: #fef3c7; color: #D97706; }
-    .activity-list li .activity-icon.icon-lease { background: #ede9fe; color: #7C3AED; }
-    .activity-list li .activity-body {
-      flex: 1;
-    }
-    .activity-list li .activity-text {
-      color: #2C3E50;
-      display: block;
-      font-weight: 500;
-    }
-    .activity-list li .activity-time {
-      font-size: 0.7rem;
-      color: #adb5bd;
-      display: block;
-      margin-top: 2px;
-    }
-    .activity-list li .activity-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #27AE60;
-      flex-shrink: 0;
-      margin-top: 6px;
-    }
+    .activity-list li .activity-icon.icon-payment { background: #d1fae5; color: var(--prms-dark); }
+    .activity-list li .activity-icon.icon-application { background: #d1fae5; color: var(--prms-dark); }
+    .activity-list li .activity-icon.icon-maintenance { background: #e6f8ee; color: var(--prms-dark); }
+    .activity-list li .activity-icon.icon-lease { background: #e6f8ee; color: var(--prms-dark); }
+    .activity-list li .activity-body { flex: 1; }
+    .activity-list li .activity-text { color: var(--prms-dark); display: block; font-weight: 500; }
+    .activity-list li .activity-time { font-size: 0.7rem; color: #adb5bd; display: block; margin-top: 2px; }
+    .activity-list li .activity-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--prms-primary); flex-shrink: 0; margin-top: 6px; }
     .activity-list li .activity-dot.dot-blue { background: #3498DB; }
-    .activity-list li .activity-dot.dot-green { background: #27AE60; }
+    .activity-list li .activity-dot.dot-green { background: var(--prms-primary); }
+
+    /* override inline background colors to keep theme consistent */
+    [style*="#fef3c7"] { background-color: #d1fae5 !important; }
+    [style*="#dbeafe"] { background-color: #d1fae5 !important; }
+    [style*="#d1fae5"] { background-color: #d1fae5 !important; }
+    [style*="#e8f6f0"] { background-color: #ffffff !important; }
+    [style*="#2C3E50"] { color: var(--prms-dark) !important; }
   </style>
 </head>
 <body>
