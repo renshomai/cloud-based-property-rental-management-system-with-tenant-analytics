@@ -20,7 +20,10 @@ body { background-color: var(--prms-light); }
 /* ── Sidebar ─────────────────────────────────────── */
 #sidebar {
   width: var(--sidebar-w);
-  min-height: 100vh;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow-y: auto;
   background-color: #e8f6f0;
   border-right: 1px solid #d4ede3;
   flex-shrink: 0;

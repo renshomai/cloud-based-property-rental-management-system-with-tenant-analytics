@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PropRMS — Project Progress Report (May 27, 2026) — All Phases Complete</title>
+<title>PropRMS — Project Progress Report (June 2, 2026) — All Phases Complete · Branches Merged</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; color: #1a1a1a; font-size: 0.93rem; line-height: 1.6; }
   h1 { font-size: 2rem; font-weight: 800; color: #1b5e3b; margin-bottom: 0.2rem; }
@@ -57,19 +57,235 @@
   <div><strong>Course</strong>ITS200-1 — Thesis 3 | Mapúa University – Makati</div>
   <div><strong>Team</strong>Del Rosario · Sampoleo · Mirchandani</div>
   <div><strong>UAT Client</strong>Sir Alvin Del Mundo</div>
-  <div><strong>Date</strong>May 27, 2026</div>
+  <div><strong>Date</strong>June 2, 2026</div>
 </div>
 
 <div class="status-box">
-  <div class="headline">Overall Status: All Phases 1–9 Complete (Backend + Frontend) · System Ready for UAT</div>
-  <p>All 9 development phases are fully implemented and tested end-to-end: auth, properties/units,
-  applications, leases, invoices/payments, DSS analytics engine, maintenance requests, notifications/email,
-  and the manager dashboard aggregations. The full lifecycle is wired — from guest browse → tenant
+  <div class="headline">Overall Status: All Phases 1–9 Complete · Branch Merges Done · System Ready for UAT</div>
+  <p>All 9 development phases are fully implemented and tested end-to-end. The <code>rence</code> branch now
+  incorporates all UI and feature changes from the <code>praveen</code> and <code>jc</code> branches, merged
+  and debugged on June 2, 2026. The full lifecycle is wired — from guest browse → tenant
   registration → application → lease signing → invoice generation → payment verification → score computation
   → maintenance tracking → real-time notifications → dashboard summary. Cloud Run and Cloud Scheduler are
   deferred to the deployment phase (post-UAT). No features are blocked for UAT — Scheduler endpoints can be
   triggered manually via Postman.</p>
 </div>
+
+<!-- ─── BRANCH MERGE — JUNE 2, 2026 ──────────────────────────────────── -->
+<h2>🔀 Branch Merge — <code>praveen</code> + <code>jc</code> → <code>rence</code> (June 2, 2026)</h2>
+<p>Both teammates' branches were merged into the <code>rence</code> branch. The <code>jc</code> branch
+contributed Docker infrastructure; the <code>praveen</code> branch contributed a full frontend UI redesign
+across all manager screens and a new guest landing experience. Fourteen conflicts were resolved in the
+<code>praveen</code> merge and four in the <code>jc</code> merge. Several post-merge bugs were found and
+fixed before the branch was confirmed working.</p>
+
+<h3>JC's Changes (<code>jc</code> branch)</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>Dockerfile</code></td>
+    <td>
+      Multi-stage Docker image for the Node.js/Express backend. Sets <code>NODE_ENV=production</code>,
+      copies <code>package*.json</code>, runs <code>npm ci --only=production</code>, copies the rest of the
+      project, exposes port 3000, and starts with <code>node backend/server.js</code>.
+    </td>
+    <td><span class="badge badge-done">Added</span></td>
+  </tr>
+  <tr>
+    <td><code>compose.yaml</code></td>
+    <td>
+      Docker Compose file for local containerised development. Defines the <code>app</code> service using
+      the Dockerfile, maps port 3000, and mounts the <code>.env</code> file as an environment source.
+    </td>
+    <td><span class="badge badge-done">Added</span></td>
+  </tr>
+  <tr>
+    <td><code>.dockerignore</code></td>
+    <td>
+      Excludes <code>node_modules/</code>, <code>.env</code>, <code>*.log</code>, and other non-essential
+      files from the Docker build context to keep the image lean and prevent secret leakage.
+    </td>
+    <td><span class="badge badge-done">Added</span></td>
+  </tr>
+  <tr>
+    <td><code>docs/CHANGELOG.md</code></td>
+    <td>Changelog file tracking version history and release notes.</td>
+    <td><span class="badge badge-done">Added</span></td>
+  </tr>
+</table>
+
+<h3>Praveen's Changes (<code>praveen</code> branch)</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/index.html</code></td>
+    <td>
+      Replaced the old inline unit grid with a marketing-style landing page featuring a CTA hero section.
+      The "Browse Available Units" CTA links to <code>properties-guest.html</code> instead of showing
+      units inline. Script prefetches available units and caches them in <code>sessionStorage</code>
+      so <code>properties-guest.html</code> loads instantly.
+    </td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/properties-guest.html</code></td>
+    <td>
+      New dedicated guest browse page (403 lines). Shows available units in a card grid with property
+      filtering. Guests can view unit details; Reserve button is shown only for authenticated tenants
+      (redirects to login otherwise). Reads from <code>sessionStorage</code> cache set by index.html
+      prefetch; falls back to live API call if cache is absent.
+    </td>
+    <td><span class="badge badge-done">New File</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/assets/css/main.css</code></td>
+    <td>
+      Sidebar theme updated to light green: <code>#sidebar { background-color: #e8f6f0; border-right: 1px solid #d4ede3 }</code>.
+      Active nav link: <code>background: rgba(39,174,96,0.15); color: #1a6b42</code>.
+      Hover: <code>rgba(39,174,96,0.08)</code>. Sign-out button: unstyled (<code>background:none; border:none</code>).
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/dashboard.html</code></td>
+    <td>Redesigned UI — stat cards, monthly chart, and score distribution doughnut with improved layout and styling. Same API calls as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/properties.html</code></td>
+    <td>Redesigned — property cards with unit count badges, status-colour unit table, inline Add/Edit property and unit modals. Same API wiring as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/tenants.html</code></td>
+    <td>Redesigned — active tenant table with colour-coded score badges (HIGH/MEDIUM/LOW), search filter, link to analytics profile. Same API calls as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/applications.html</code></td>
+    <td>Redesigned — application list with status pills, document count badges, approve/reject actions and notes modal. Same API wiring as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/leases.html</code></td>
+    <td>Redesigned — lease table sorted by expiry ASC, amber ≤60-day warning rows, red expired rows, colour-coded renewal buttons by score classification. Same API calls as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/payments.html</code></td>
+    <td>Redesigned — monthly summary cards, payment table with method labels, status filter tabs, Remind button for overdue invoices. Same API calls as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/maintenance.html</code></td>
+    <td>Redesigned — ticket table with urgency pills, status filter, Assign/Update modal with resolution notes and assigned-to field. Same API calls as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/analytics-dashboard.html</code></td>
+    <td>Redesigned — payment behaviour chart, tenant continuity chart, composite score grid, maintenance resolution table. Same API calls as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/tenant-analytics.html</code></td>
+    <td>Redesigned — circular score gauge, payment rate (60%) and tenancy duration (40%) breakdown, formula display, score trigger log. Same API calls as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/audit-logs.html</code></td>
+    <td>Praveen's version taken (add/add conflict — both had equivalent API wiring; Praveen's UI is cleaner).</td>
+    <td><span class="badge badge-done">Replaced</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/user-management.html</code></td>
+    <td>Praveen's version taken (add/add conflict — Praveen's version had 5 API calls vs. rence's 2; more complete).</td>
+    <td><span class="badge badge-done">Replaced</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/assets/js/layout.js</code></td>
+    <td>
+      Merged conflict blocks manually. Praveen's shared functions (profile modal, crop modal, notifications
+      dropdown, <code>_buildSidebar</code>, <code>_buildTopbar</code>, <code>initManagerLayout</code>,
+      <code>initTenantLayout</code>) were kept as the authoritative version. Emoji nav icons
+      (<code>📋 🏢 👥 📝 📄 💳 🔧 📊</code>) from rence merged in. Applications nav link that was
+      accidentally dropped in Praveen's version was restored. Six conflict blocks resolved; orphaned
+      <code>=======</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; praveen</code> markers removed.
+    </td>
+    <td><span class="badge badge-done">Merged</span></td>
+  </tr>
+</table>
+
+<h3>Bugs Found and Fixed During Merge</h3>
+<div class="bug-box">
+  <div class="bug-title">SyntaxError: Identifier '_profileModal' has already been declared (layout.js line 763)</div>
+  <p>During conflict resolution in <code>layout.js</code>, rence's entire function block (lines 113–560)
+  was accidentally left in the file alongside Praveen's equivalent block, creating duplicate
+  <code>let _profileModal</code>, <code>function _initNotifications()</code>,
+  <code>function openProfileModal()</code>, and several others in the same scope. JavaScript
+  <code>let</code> cannot be declared twice — this threw a <code>SyntaxError</code> on page load,
+  crashing the entire script. Fixed by deleting lines 113–560 (the duplicate rence block) using a
+  targeted line-range Python script, keeping only Praveen's canonical shared version (lines 561+).
+  Result: clean 608-line file with no duplicate declarations.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Orphaned conflict markers left in layout.js</div>
+  <p>After resolving conflicts, two stray lines remained in layout.js: a bare <code>=======</code>
+  separator and a <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; praveen</code> branch label. These are not valid
+  JavaScript and would cause a syntax error. Removed by targeted Edit — changed
+  <code>&lt;/div&gt;\n=======\n&gt;&gt;&gt;&gt;&gt;&gt;&gt; praveen\n&lt;/div&gt;</code>
+  to the correct single <code>&lt;/div&gt;&lt;/div&gt;</code> closing pair.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">White screen on /tenant/dashboard.html (and all tenant pages) after login</div>
+  <p>All five tenant pages (<code>dashboard.html</code>, <code>lease.html</code>, <code>payments.html</code>,
+  <code>maintenance.html</code>, <code>browse.html</code>) used the old navbar structure
+  (<code>&lt;nav id="tenantNav"&gt;</code> + <code>&lt;main class="container"&gt;</code>).
+  After the merge, <code>initTenantLayout()</code> in layout.js calls
+  <code>document.getElementById('wrapper').insertAdjacentHTML(...)</code> — which crashes with a null
+  reference when <code>id="wrapper"</code> doesn't exist, causing a complete white screen.
+  Fixed by migrating all five tenant pages to the new wrapper structure:
+  <code>&lt;div class="d-flex" id="wrapper"&gt;</code> →
+  <code>&lt;div id="content" class="d-flex flex-column flex-grow-1"&gt;</code> →
+  <code>&lt;div id="topbar"&gt;&lt;/div&gt;</code> →
+  <code>&lt;main class="page-content"&gt;</code>, with the corresponding closing divs before the
+  script block. <code>browse.html</code> preserved its <code>browse-page</code> class on
+  <code>&lt;main&gt;</code>. Modals in <code>maintenance.html</code> and <code>browse.html</code>
+  were left outside the wrapper (after <code>&lt;/main&gt;&lt;/div&gt;&lt;/div&gt;</code>)
+  as Bootstrap modals must be direct children of <code>&lt;body&gt;</code>.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Sign-out button disappears on content-heavy manager pages (properties, tenants, analytics)</div>
+  <p>The sidebar used <code>min-height: 100vh</code> with no sticky positioning. On pages where the main
+  content area is taller than the viewport, the <code>#wrapper</code> flex container grows beyond the
+  viewport height. Because Bootstrap flex stretches children by default, the sidebar also grew to match
+  — pushing the sign-out button far below the visible fold. Fixed in <code>main.css</code> by adding
+  <code>position: sticky; top: 0; height: 100vh; overflow-y: auto</code> to <code>#sidebar</code>.
+  The sidebar now stays locked to the viewport on scroll, and <code>overflow-y: auto</code> allows
+  internal scrolling if nav items ever overflow.</p>
+</div>
+
+<h3>Merge Conflict Resolution Summary</h3>
+<table>
+  <tr><th>Branch</th><th>Conflicts</th><th>Resolution Strategy</th></tr>
+  <tr>
+    <td><code>jc</code></td>
+    <td>4 conflicts (all in backend/frontend files already more complete in rence)</td>
+    <td>Kept rence's versions for all 4 conflicts. JC's Docker files merged cleanly with no conflicts.</td>
+  </tr>
+  <tr>
+    <td><code>praveen</code></td>
+    <td>14 conflicts across layout.js (6 blocks), main.css, index.html, and several manager HTML files</td>
+    <td>
+      Manager HTML pages → took Praveen's (equal or more API calls, better UI).<br>
+      <code>layout.js</code> → resolved 6 conflict blocks manually; kept Praveen's shared function structure
+      + rence's emoji nav icons + restored dropped Applications link.<br>
+      <code>main.css</code> → took Praveen's light green sidebar theme.<br>
+      <code>index.html</code> → took Praveen's CTA landing page approach.<br>
+      <code>audit-logs.html</code>, <code>user-management.html</code> → add/add conflicts; took Praveen's
+      versions (more complete).
+    </td>
+  </tr>
+</table>
 
 <!-- ─── PHASE 9 COMPLETE ───────────────────────────────────────────────── -->
 <h2>✅ Phase 9 — Manager Dashboard Aggregations (Complete)</h2>
