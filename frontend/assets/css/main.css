@@ -20,33 +20,57 @@ body { background-color: var(--prms-light); }
 /* ── Sidebar ─────────────────────────────────────── */
 #sidebar {
   width: var(--sidebar-w);
-  height: 100vh;
-  position: sticky;
-  top: 0;
-  overflow-y: auto;
-  background-color: var(--prms-dark);
+  min-height: 100vh;
+  background-color: #e8f6f0;
+  border-right: 1px solid #d4ede3;
   flex-shrink: 0;
 }
 
 .sidebar-brand {
   padding: 1.4rem 1.25rem 1rem;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
+  border-bottom: 1px solid #d4ede3;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 .sidebar-brand span {
-  color: #fff;
+  color: #2C3E50;
   font-size: 1.15rem;
   font-weight: 700;
 }
 .sidebar-brand small {
   display: block;
-  color: rgba(255,255,255,0.45);
+  color: #6c757d;
   font-size: 0.68rem;
   margin-top: 2px;
   letter-spacing: 0.3px;
 }
 
+.sidebar-logo {
+  width: 68px;
+  height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.sidebar-section-label {
+  color: #6c757d;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 1rem 1.25rem 0.4rem;
+}
+
+.nav-emoji {
+  font-size: 1rem;
+  width: 20px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
 #sidebar .nav-link {
-  color: rgba(255,255,255,0.72);
+  color: #2C3E50;
   padding: 0.6rem 1rem;
   border-radius: 7px;
   margin: 1px 0.6rem;
@@ -56,9 +80,15 @@ body { background-color: var(--prms-light); }
   gap: 0.55rem;
   transition: background 0.15s, color 0.15s;
 }
-#sidebar .nav-link i { font-size: 1rem; width: 18px; text-align: center; }
-#sidebar .nav-link:hover { background: rgba(255,255,255,0.09); color: #fff; }
-#sidebar .nav-link.active { background: var(--prms-primary); color: #fff; }
+#sidebar .nav-link:hover { background: rgba(39,174,96,0.08); color: #1a6b42; }
+#sidebar .nav-link.active { background: rgba(39,174,96,0.15); color: #1a6b42; font-weight: 600; }
+
+.sidebar-signout {
+  color: #2C3E50;
+  font-size: 0.85rem;
+  background: none;
+  border: none;
+}
 
 /* ── Topbar ──────────────────────────────────────── */
 #content { min-width: 0; }

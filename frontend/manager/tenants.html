@@ -167,6 +167,7 @@
       display: flex;
       gap: 1rem;
       margin-bottom: 1.25rem;
+      align-items: center;
     }
     .score-metrics .metric-box {
       flex: 1;
@@ -175,6 +176,10 @@
       border: 1px solid #e8ede9;
       padding: 1rem;
       text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
     }
     .metric-box .metric-value {
       font-size: 1.8rem;
@@ -317,7 +322,7 @@
 </div>
 <!-- Verify Tenant Modal -->
 <div class="modal fade" id="verifyModal" tabindex="-1">
-  <div class="modal-dialog modal-sm">
+  <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">
         <h6 class="modal-title fw-semibold">Verify Tenant Account</h6>

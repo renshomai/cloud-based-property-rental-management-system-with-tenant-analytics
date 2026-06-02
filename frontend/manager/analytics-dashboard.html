@@ -9,45 +9,193 @@
   <link href="../assets/css/main.css" rel="stylesheet">
   <link href="../assets/css/dashboard.css" rel="stylesheet">
   <style>
+    /* Analytics Dashboard — light mint theme */
+    :root { --prms-primary: #27AE60; }
+    body { background: #f0faf5; }
+
     .stat-card-mini {
-      background: #fff; border-radius: 10px; border: 1px solid #e8ede9;
-      padding: 1rem 1.2rem; display: flex; align-items: center; gap: 0.8rem;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #d4ede3;
+      padding: 1rem 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      box-shadow: 0 2px 8px rgba(39,174,96,0.06);
+      transition: box-shadow 0.2s, transform 0.2s;
+    }
+    .stat-card-mini:hover {
+      box-shadow: 0 4px 14px rgba(39,174,96,0.12);
+      transform: translateY(-1px);
     }
     .stat-card-mini .stat-icon-sm {
-      width: 40px; height: 40px; border-radius: 8px;
-      display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
     }
-    .stat-card-mini .stat-value { font-size: 1.5rem; font-weight: 700; line-height: 1; margin-bottom: 2px; color: #2C3E50; }
-    .stat-card-mini .stat-label { font-size: 0.7rem; color: #6c757d; text-transform: uppercase; letter-spacing: 0.3px; }
-    .stat-card-mini .stat-sub   { font-size: 0.72rem; color: var(--prms-primary); margin-top: 1px; font-weight: 500; }
-    .stat-card-mini .stat-sub.text-danger  { color: var(--prms-red) !important; }
+    .stat-card-mini .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 2px;
+      color: #2C3E50;
+    }
+    .stat-card-mini .stat-label {
+      font-size: 0.7rem;
+      color: #6c757d;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .stat-card-mini .stat-sub {
+      font-size: 0.72rem;
+      color: var(--prms-primary);
+      margin-top: 1px;
+      font-weight: 500;
+    }
+    .stat-card-mini .stat-sub.text-danger { color: var(--prms-red) !important; }
     .stat-card-mini .stat-sub.text-warning { color: var(--prms-yellow) !important; }
 
-    .chart-card { background: #fff; border-radius: 10px; border: 1px solid #e8ede9; padding: 1.25rem; }
-    .chart-card h6 { font-size: 0.9rem; font-weight: 700; color: #2C3E50; }
-    .chart-container { position: relative; height: 220px; }
+    /* Collection rate chart card */
+    .collection-card {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #d4ede3;
+      padding: 1.25rem;
+      box-shadow: 0 2px 8px rgba(39,174,96,0.06);
+    }
+    .collection-card h6 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      color: #2C3E50;
+      text-align: center;
+    }
+    .collection-chart-container {
+      position: relative;
+      height: 220px;
+    }
 
+    /* Score distribution card */
     .score-dist-card {
-      background: #fff; border-radius: 10px; border: 1px solid #e8ede9; padding: 1.5rem;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #d4ede3;
+      padding: 1.5rem 1.5rem;
+      height: 295px;
+      box-shadow: 0 2px 8px rgba(39,174,96,0.06);
     }
-    .score-dist-card h6 { font-size: 1rem; font-weight: 700; color: #2C3E50; text-align: center; }
-    .score-counts { display: flex; justify-content: space-around; text-align: center; margin-bottom: 1.25rem; }
-    .score-counts .score-item .score-num { font-size: 2.5rem; font-weight: 700; line-height: 1.2; }
-    .score-counts .score-item .score-lbl { font-size: 0.78rem; color: #6c757d; margin-top: 0.25rem; }
-    .score-counts .score-item.high   .score-num { color: #27AE60; }
+    .score-dist-card h6 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      margin-top: 0;
+      color: #2C3E50;
+      text-align: center;
+    }
+    .score-counts {
+      display: flex;
+      justify-content: space-around;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    .score-counts .score-item .score-num {
+      font-size: 2.5rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .score-counts .score-item .score-label {
+      font-size: 0.8rem;
+      color: #6c757d;
+      margin-top: 0.25rem;
+    }
+    .score-counts .score-item.high .score-num { color: #27AE60; }
     .score-counts .score-item.medium .score-num { color: #D4A017; }
-    .score-counts .score-item.low    .score-num { color: #E74C3C; }
-    .risk-alert {
-      background: #fde8e8; border-radius: 8px; padding: 0.75rem 1rem;
-      font-size: 0.85rem; color: #9B2C2C; text-align: center; font-weight: 500;
-    }
+    .score-counts .score-item.low .score-num { color: #E74C3C; }
 
-    .score-badge-high   { background: #dcfce7; color: #166534; }
-    .score-badge-medium { background: #fef3c7; color: #92400e; }
-    .score-badge-low    { background: #fee2e2; color: #991b1b; }
-    .rec-high   { color: #15803d; font-weight: 600; }
-    .rec-medium { color: #92400e; font-weight: 600; }
-    .rec-low    { color: #991b1b; font-weight: 600; }
+    .high-risk-alert {
+      background: #fde8e8;
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      font-size: 0.9rem;
+      color: #9B2C2C;
+      text-align: center;
+      font-weight: 500;
+    }
+    .high-risk-alert i { margin-right: 0.3rem; color: #D4A017; }
+
+    /* Recent Activity */
+    .activity-card {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #d4ede3;
+      padding: 1.25rem;
+      box-shadow: 0 2px 8px rgba(39,174,96,0.06);
+    }
+    .activity-card h6 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      color: #2C3E50;
+      text-align: center;
+    }
+    .activity-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .activity-list li {
+      padding: 0.85rem 0;
+      border-bottom: 1px solid #f5f5f5;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+    .activity-list li:last-child { border-bottom: none; }
+    .activity-list li .activity-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .activity-list li .activity-icon.icon-payment { background: #dbeafe; color: #2563EB; }
+    .activity-list li .activity-icon.icon-application { background: #e0f2fe; color: #0284C7; }
+    .activity-list li .activity-icon.icon-maintenance { background: #fef3c7; color: #D97706; }
+    .activity-list li .activity-icon.icon-lease { background: #ede9fe; color: #7C3AED; }
+    .activity-list li .activity-body {
+      flex: 1;
+    }
+    .activity-list li .activity-text {
+      color: #2C3E50;
+      display: block;
+      font-weight: 500;
+    }
+    .activity-list li .activity-time {
+      font-size: 0.7rem;
+      color: #adb5bd;
+      display: block;
+      margin-top: 2px;
+    }
+    .activity-list li .activity-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #27AE60;
+      flex-shrink: 0;
+      margin-top: 6px;
+    }
+    .activity-list li .activity-dot.dot-blue { background: #3498DB; }
+    .activity-list li .activity-dot.dot-green { background: #27AE60; }
   </style>
 </head>
 <body>
@@ -62,7 +210,7 @@
           <h6 class="fw-semibold mb-0">Analytics Dashboard</h6>
           <small class="text-muted">Payment behavior · Tenant continuity · Decision support</small>
         </div>
-        <button class="btn btn-outline-primary btn-sm" id="recalcAllBtn">
+        <button class="btn btn-outline-success btn-sm" id="recalcAllBtn">
           <i class="bi bi-arrow-clockwise me-1"></i>Recalculate All Scores
         </button>
       </div>
@@ -126,8 +274,8 @@
         <!-- Payment Behavior Chart -->
         <div class="col-lg-7">
           <div class="chart-card h-100">
-            <h6 class="mb-1">Payment Behavior Analysis</h6>
-            <div class="text-muted small mb-3">On-time vs late verified payments · 60% weight in DSS formula</div>
+            <h6 class="mb-1 ps-1">Payment Behavior Analysis</h6>
+            <div class="text-muted small mb-3 ps-1">On-time vs late verified payments · 60% weight in DSS formula</div>
             <div class="chart-container">
               <canvas id="payBehaviorChart"></canvas>
             </div>
@@ -142,25 +290,25 @@
             <div class="score-counts">
               <div class="score-item high">
                 <div class="score-num" id="countHigh">—</div>
-                <div class="score-lbl">High (80+)</div>
+                <div class="score-label">High (80+)</div>
               </div>
               <div class="score-item medium">
                 <div class="score-num" id="countMed">—</div>
-                <div class="score-lbl">Medium</div>
+                <div class="score-label">Medium</div>
               </div>
               <div class="score-item low">
                 <div class="score-num" id="countLow">—</div>
-                <div class="score-lbl">Low (&lt;60)</div>
+                <div class="score-label">Low (&lt;60)</div>
               </div>
             </div>
-            <div class="risk-alert">
+            <div class="high-risk-alert">
               <i class="bi bi-exclamation-triangle-fill me-1" style="color:#D4A017"></i>
               <span id="highRiskCount">—</span> high-risk tenant(s) require attention
             </div>
             <div class="text-muted small text-center mt-3">Active-lease tenants only · Score never set manually</div>
           </div>
         </div>
-      </div>
+
 
       <!-- Tenant Continuity Chart -->
       <div class="chart-card mb-3">
@@ -185,7 +333,7 @@
           <div class="table-responsive">
             <table class="table table-sm table-hover small mb-0">
               <thead class="table-light">
-                <tr>
+                <tr style="background:#e8f6f0">
                   <th>Tenant</th>
                   <th>Unit</th>
                   <th>Score</th>
@@ -244,6 +392,7 @@
   // ── Helpers ─────────────────────────────────────────────────────────────────
 
   function classBadge(c) {
+    if (!c) return `<span class="badge bg-secondary px-2">N/A</span>`;
     const cls = { high: 'score-badge-high', medium: 'score-badge-medium', low: 'score-badge-low' };
     const lbl = { high: 'HIGH', medium: 'MEDIUM', low: 'LOW' };
     return `<span class="badge ${cls[c] || 'bg-secondary'} px-2">${lbl[c] || c.toUpperCase()}</span>`;
@@ -413,7 +562,7 @@
 
     tbody.innerHTML = tenants.map(t => `
       <tr>
-        <td class="fw-semibold small">${t.full_name}</td>
+        <td class="fw-bold small">${t.full_name}</td>
         <td class="small text-muted">${t.unit_name}<br><span style="font-size:0.7rem">${t.property_name}</span></td>
         <td class="fw-bold small" style="color:${t.score_classification==='high'?'#27AE60':t.score_classification==='medium'?'#D97706':'#E74C3C'}">
           ${Number(t.composite_score).toFixed(1)}
@@ -480,18 +629,18 @@
           <table class="table table-sm small mb-0">
             <thead class="table-light">
               <tr>
-                <th style="font-size:0.68rem;color:#9ca3af">Tenant</th>
-                <th style="font-size:0.68rem;color:#9ca3af">Unit</th>
-                <th style="font-size:0.68rem;color:#9ca3af">Issue</th>
-                <th style="font-size:0.68rem;color:#9ca3af">Urgency</th>
-                <th style="font-size:0.68rem;color:#9ca3af">Status</th>
-                <th style="font-size:0.68rem;color:#9ca3af">Filed</th>
-                <th style="font-size:0.68rem;color:#9ca3af">Days</th>
+                <th style="font-size:0.68rem;color:#9ca3af;background:#e8f6f0">Tenant</th>
+                <th style="font-size:0.68rem;color:#9ca3af;background:#e8f6f0">Unit</th>
+                <th style="font-size:0.68rem;color:#9ca3af;background:#e8f6f0">Issue</th>
+                <th style="font-size:0.68rem;color:#9ca3af;background:#e8f6f0">Urgency</th>
+                <th style="font-size:0.68rem;color:#9ca3af;background:#e8f6f0">Status</th>
+                <th style="font-size:0.68rem;color:#9ca3af;background:#e8f6f0">Filed</th>
+                <th style="font-size:0.68rem;color:#9ca3af;background:#e8f6f0">Days</th>
               </tr>
             </thead>
             <tbody>
               ${recent.map(r => `<tr>
-                <td>${r.tenant_name}</td>
+                <td class="fw-bold">${r.tenant_name}</td>
                 <td>${r.unit_name}</td>
                 <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.description}</td>
                 <td>${urgencyPill(r.urgency_level)}</td>
