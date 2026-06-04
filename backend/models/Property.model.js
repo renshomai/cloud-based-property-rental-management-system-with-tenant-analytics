@@ -2,7 +2,9 @@ const db       = require('../config/db');
 const { v4: uuidv4 } = require('uuid');
 
 const Property = {
-  async findAll(managerId) {
+  async findAll(managerId = null) {
+    const where  = managerId ? 'WHERE p.manager_id = ?' : '';
+    const params = managerId ? [managerId] : [];
     const [rows] = await db.execute(
       `SELECT p.*,
               COUNT(u.unit_id) AS total_units,
@@ -10,10 +12,10 @@ const Property = {
               SUM(u.status = 'occupied')  AS occupied_units
          FROM PROPERTIES p
          LEFT JOIN UNITS u ON u.property_id = p.property_id
-        WHERE p.manager_id = ?
+        ${where}
         GROUP BY p.property_id
         ORDER BY p.created_at DESC`,
-      [managerId]
+      params
     );
     return rows;
   },

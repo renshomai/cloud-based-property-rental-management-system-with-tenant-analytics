@@ -18,7 +18,8 @@ async function logAudit(userId, action, entityType, entityId, oldValues, newValu
 // GET /api/v1/properties
 async function listProperties(req, res) {
   try {
-    const properties = await Property.findAll(req.user.user_id);
+    const managerId = req.user.role === 'system_admin' ? null : req.user.user_id;
+    const properties = await Property.findAll(managerId);
     res.json({ success: true, data: properties });
   } catch (err) {
     console.error('listProperties:', err);
@@ -40,8 +41,17 @@ async function createProperty(req, res) {
       return res.status(400).json({ success: false, message: `property_type must be one of: ${validTypes.join(', ')}` });
     }
 
+    // When admin creates a property, assign it to the property manager
+    let managerId = req.user.user_id;
+    if (req.user.role === 'system_admin') {
+      const [[pm]] = await db.execute(
+        `SELECT user_id FROM USERS WHERE role = 'property_manager' AND is_active = 1 LIMIT 1`
+      );
+      if (pm) managerId = pm.user_id;
+    }
+
     const property_id = await Property.create({
-      manager_id: req.user.user_id,
+      manager_id: managerId,
       property_name,
       address,
       property_type,

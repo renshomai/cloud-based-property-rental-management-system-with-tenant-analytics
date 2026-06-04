@@ -96,9 +96,23 @@ async function createLease(req, res) {
     const unit = await Unit.findById(app.unit_id);
     if (!unit) return res.status(404).json({ success: false, message: 'Unit not found' });
 
+    // When admin creates a lease, assign it to the property manager so
+    // notifications and future queries route to the correct user
+    let leaseManagerId   = req.user.user_id;
+    let leaseManagerName = req.user.full_name || req.user.email;
+    if (req.user.role === 'system_admin') {
+      const [[pm]] = await db.execute(
+        `SELECT user_id, full_name, email FROM USERS WHERE role = 'property_manager' AND is_active = 1 LIMIT 1`
+      );
+      if (pm) {
+        leaseManagerId   = pm.user_id;
+        leaseManagerName = pm.full_name || pm.email;
+      }
+    }
+
     // Build a full lease data object for PDF generation
     const leaseData = {
-      manager_name:   req.user.full_name || req.user.email,
+      manager_name:   leaseManagerName,
       tenant_name:    app.full_name,
       tenant_email:   app.email,
       tenant_mobile:  app.mobile_number,
@@ -147,7 +161,7 @@ async function createLease(req, res) {
       application_id,
       unit_id:          app.unit_id,
       tenant_id:        app.tenant_id,
-      manager_id:       req.user.user_id,
+      manager_id:       leaseManagerId,
       start_date,
       end_date,
       monthly_rent:     unit.monthly_rent,
