@@ -4,14 +4,13 @@
    ===================================================== */
 
 :root {
-  --prms-dark:    #14532d; /* dark green */
+  --prms-primary: #1b8c5e;
+  --prms-dark:    #2C3E50;
   --prms-blue:    #3498DB;
-  --prms-green:   #27AE60; /* primary green */
-  --prms-soft:    #d1fae5; /* light green background for pills */
+  --prms-green:   #27AE60;
   --prms-yellow:  #F39C12;
   --prms-red:     #E74C3C;
-  --prms-light:   #ffffff; /* page background (white) */
-  --prms-muted:   #6c757d;
+  --prms-light:   #F4F6F9;
   --sidebar-w:    260px;
 }
 
@@ -21,14 +20,10 @@ body { background-color: var(--prms-light); }
 /* ── Sidebar ─────────────────────────────────────── */
 #sidebar {
   width: var(--sidebar-w);
-<<<<<<< HEAD
-  min-height: 100vh;
-=======
   height: 100vh;
   position: sticky;
   top: 0;
   overflow-y: auto;
->>>>>>> rence
   background-color: #e8f6f0;
   border-right: 1px solid #d4ede3;
   flex-shrink: 0;
@@ -150,10 +145,3 @@ body { background-color: var(--prms-light); }
 /* ── Lease row warnings ──────────────────────────── */
 tr.lease-warning-60 td { background-color: #fff8e1 !important; }
 tr.lease-expired    td { background-color: #fdecea !important; }
-
-/* Global overrides to keep pages on the green & white theme even when inline styles exist */
-[style*="#e8f6f0"] { background-color: var(--prms-light) !important; }
-[style*="#2C3E50"] { color: var(--prms-dark) !important; }
-[style*="#fef3c7"] { background-color: #d1fae5 !important; }
-[style*="#dbeafe"] { background-color: #d1fae5 !important; }
-[style*="#d1fae5"] { background-color: #d1fae5 !important; }

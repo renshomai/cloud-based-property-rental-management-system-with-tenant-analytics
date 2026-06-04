@@ -1,56 +1,18 @@
 const jwt = require('jsonwebtoken');
-require('dotenv').config();
 
-/**
- * Verify JWT token from Authorization header
- * Sets req.user with decoded token data
- */
-const verifyJWT = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({
-      success: false,
-      message: 'No token provided. Use: Authorization: Bearer <token>',
-    });
+function authenticate(req, res, next) {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
   }
 
-  const token = authHeader.slice(7); // Remove "Bearer " prefix
-
+  const token = header.slice(7);
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded; // { user_id, email, role, iat, exp }
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
     next();
-  } catch (err) {
-    return res.status(401).json({
-      success: false,
-      message: 'Invalid or expired token',
-      error: err.message,
-    });
+  } catch {
+    return res.status(401).json({ success: false, message: 'Invalid or expired token' });
   }
-};
+}
 
-/**
- * Optional JWT verification — does not fail if token missing
- * Used for endpoints that serve both authenticated and guest users
- */
-const optionalJWT = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.slice(7);
-    try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      req.user = decoded;
-    } catch (err) {
-      // Token invalid — continue as guest
-    }
-  }
-
-  next();
-};
-
-module.exports = {
-  verifyJWT,
-  optionalJWT,
-};
+module.exports = authenticate;
