@@ -6,6 +6,7 @@ const MANAGER_NAV = [
   { href: '/manager/dashboard.html',           emoji: '📋', label: 'Dashboard' },
   { href: '/manager/properties.html',          emoji: '🏢', label: 'Properties' },
   { href: '/manager/tenants.html',             emoji: '👥', label: 'Tenants' },
+  { href: '/manager/applications.html',        emoji: '📝', label: 'Applications' },
   { href: '/manager/leases.html',              emoji: '📄', label: 'Leases' },
   { href: '/manager/payments.html',            emoji: '💳', label: 'Payments' },
   { href: '/manager/maintenance.html',         emoji: '🔧', label: 'Maintenance' },

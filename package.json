@@ -17,7 +17,13 @@
     "express": "^5.2.1",
     "firebase-admin": "^13.10.0",
     "jsonwebtoken": "^9.0.3",
+<<<<<<< HEAD
     "mysql2": "^3.22.4",
+=======
+    "multer": "^2.1.1",
+    "mysql2": "^3.22.3",
+    "pdfkit": "^0.18.0",
+>>>>>>> rence
     "uuid": "^14.0.0"
   }
 }

@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS USERS (
   role          ENUM('tenant','property_manager','system_admin') NOT NULL DEFAULT 'tenant',
   is_verified   TINYINT(1)   NOT NULL DEFAULT 0,
   is_active     TINYINT(1)   NOT NULL DEFAULT 1,
+  avatar_url    VARCHAR(500)          DEFAULT NULL,
   created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id),
@@ -101,6 +102,7 @@ CREATE TABLE IF NOT EXISTS LEASES (
   status              ENUM('pending_signature','active','expired','terminated') NOT NULL DEFAULT 'pending_signature',
   documenso_doc_id    VARCHAR(100),
   signed_document_url VARCHAR(500),
+  termination_notes   TEXT,
   tenant_signed_at    TIMESTAMP,
   manager_signed_at   TIMESTAMP,
   created_at          TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -163,7 +165,7 @@ CREATE TABLE IF NOT EXISTS MAINTENANCE_REQUESTS (
   unit_id              VARCHAR(36) NOT NULL,
   tenant_id            VARCHAR(36) NOT NULL,
   reported_by          VARCHAR(36) NOT NULL,
-  assigned_to          VARCHAR(36),
+  assigned_to_name     VARCHAR(100),
   description          TEXT        NOT NULL,
   urgency_level        ENUM('low','medium','high') NOT NULL DEFAULT 'medium',
   status               ENUM('pending','in_progress','resolved') NOT NULL DEFAULT 'pending',
@@ -177,8 +179,7 @@ CREATE TABLE IF NOT EXISTS MAINTENANCE_REQUESTS (
   KEY idx_maintenance_status (status),
   CONSTRAINT fk_maintenance_unit        FOREIGN KEY (unit_id)      REFERENCES UNITS (unit_id),
   CONSTRAINT fk_maintenance_tenant      FOREIGN KEY (tenant_id)    REFERENCES USERS (user_id),
-  CONSTRAINT fk_maintenance_reported_by FOREIGN KEY (reported_by)  REFERENCES USERS (user_id),
-  CONSTRAINT fk_maintenance_assigned_to FOREIGN KEY (assigned_to)  REFERENCES USERS (user_id)
+  CONSTRAINT fk_maintenance_reported_by FOREIGN KEY (reported_by)  REFERENCES USERS (user_id)
 );
 
 -- 10. TENANT_ANALYTICS

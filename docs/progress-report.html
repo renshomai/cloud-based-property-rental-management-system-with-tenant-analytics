@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PropRMS — Project Progress Report (May 23, 2026)</title>
+<title>PropRMS — Project Progress Report (June 2, 2026) — All Phases Complete · Branches Merged</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; color: #1a1a1a; font-size: 0.93rem; line-height: 1.6; }
   h1 { font-size: 2rem; font-weight: 800; color: #1b5e3b; margin-bottom: 0.2rem; }
@@ -57,17 +57,1534 @@
   <div><strong>Course</strong>ITS200-1 — Thesis 3 | Mapúa University – Makati</div>
   <div><strong>Team</strong>Del Rosario · Sampoleo · Mirchandani</div>
   <div><strong>UAT Client</strong>Sir Alvin Del Mundo</div>
-  <div><strong>Date</strong>May 23, 2026</div>
+  <div><strong>Date</strong>June 2, 2026</div>
 </div>
 
 <div class="status-box">
-  <div class="headline">Overall Status: Phases 1, 2 &amp; 3 Complete (Backend + Frontend) · Phase 4 Up Next</div>
-  <p>The full application lifecycle from tenant registration through application approval is working end-to-end.
-  A tenant can register, get verified by the manager, browse available units, submit an application, and see
-  their approval status on their dashboard. The manager can review applications, approve or reject them, and
-  withdraw an approval before a lease is issued. Google Cloud Storage is configured via Application Default
-  Credentials. Phase 4 (Leases &amp; E-Signature) is the next priority.</p>
+  <div class="headline">Overall Status: All Phases 1–9 Complete · Branch Merges Done · System Ready for UAT</div>
+  <p>All 9 development phases are fully implemented and tested end-to-end. The <code>rence</code> branch now
+  incorporates all UI and feature changes from the <code>praveen</code> and <code>jc</code> branches, merged
+  and debugged on June 2, 2026. The full lifecycle is wired — from guest browse → tenant
+  registration → application → lease signing → invoice generation → payment verification → score computation
+  → maintenance tracking → real-time notifications → dashboard summary. Cloud Run and Cloud Scheduler are
+  deferred to the deployment phase (post-UAT). No features are blocked for UAT — Scheduler endpoints can be
+  triggered manually via Postman.</p>
 </div>
+
+<!-- ─── BRANCH MERGE — JUNE 2, 2026 ──────────────────────────────────── -->
+<h2>🔀 Branch Merge — <code>praveen</code> + <code>jc</code> → <code>rence</code> (June 2, 2026)</h2>
+<p>Both teammates' branches were merged into the <code>rence</code> branch. The <code>jc</code> branch
+contributed Docker infrastructure; the <code>praveen</code> branch contributed a full frontend UI redesign
+across all manager screens and a new guest landing experience. Fourteen conflicts were resolved in the
+<code>praveen</code> merge and four in the <code>jc</code> merge. Several post-merge bugs were found and
+fixed before the branch was confirmed working.</p>
+
+<h3>JC's Changes (<code>jc</code> branch)</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>Dockerfile</code></td>
+    <td>
+      Multi-stage Docker image for the Node.js/Express backend. Sets <code>NODE_ENV=production</code>,
+      copies <code>package*.json</code>, runs <code>npm ci --only=production</code>, copies the rest of the
+      project, exposes port 3000, and starts with <code>node backend/server.js</code>.
+    </td>
+    <td><span class="badge badge-done">Added</span></td>
+  </tr>
+  <tr>
+    <td><code>compose.yaml</code></td>
+    <td>
+      Docker Compose file for local containerised development. Defines the <code>app</code> service using
+      the Dockerfile, maps port 3000, and mounts the <code>.env</code> file as an environment source.
+    </td>
+    <td><span class="badge badge-done">Added</span></td>
+  </tr>
+  <tr>
+    <td><code>.dockerignore</code></td>
+    <td>
+      Excludes <code>node_modules/</code>, <code>.env</code>, <code>*.log</code>, and other non-essential
+      files from the Docker build context to keep the image lean and prevent secret leakage.
+    </td>
+    <td><span class="badge badge-done">Added</span></td>
+  </tr>
+  <tr>
+    <td><code>docs/CHANGELOG.md</code></td>
+    <td>Changelog file tracking version history and release notes.</td>
+    <td><span class="badge badge-done">Added</span></td>
+  </tr>
+</table>
+
+<h3>Praveen's Changes (<code>praveen</code> branch)</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/index.html</code></td>
+    <td>
+      Replaced the old inline unit grid with a marketing-style landing page featuring a CTA hero section.
+      The "Browse Available Units" CTA links to <code>properties-guest.html</code> instead of showing
+      units inline. Script prefetches available units and caches them in <code>sessionStorage</code>
+      so <code>properties-guest.html</code> loads instantly.
+    </td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/properties-guest.html</code></td>
+    <td>
+      New dedicated guest browse page (403 lines). Shows available units in a card grid with property
+      filtering. Guests can view unit details; Reserve button is shown only for authenticated tenants
+      (redirects to login otherwise). Reads from <code>sessionStorage</code> cache set by index.html
+      prefetch; falls back to live API call if cache is absent.
+    </td>
+    <td><span class="badge badge-done">New File</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/assets/css/main.css</code></td>
+    <td>
+      Sidebar theme updated to light green: <code>#sidebar { background-color: #e8f6f0; border-right: 1px solid #d4ede3 }</code>.
+      Active nav link: <code>background: rgba(39,174,96,0.15); color: #1a6b42</code>.
+      Hover: <code>rgba(39,174,96,0.08)</code>. Sign-out button: unstyled (<code>background:none; border:none</code>).
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/dashboard.html</code></td>
+    <td>Redesigned UI — stat cards, monthly chart, and score distribution doughnut with improved layout and styling. Same API calls as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/properties.html</code></td>
+    <td>Redesigned — property cards with unit count badges, status-colour unit table, inline Add/Edit property and unit modals. Same API wiring as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/tenants.html</code></td>
+    <td>Redesigned — active tenant table with colour-coded score badges (HIGH/MEDIUM/LOW), search filter, link to analytics profile. Same API calls as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/applications.html</code></td>
+    <td>Redesigned — application list with status pills, document count badges, approve/reject actions and notes modal. Same API wiring as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/leases.html</code></td>
+    <td>Redesigned — lease table sorted by expiry ASC, amber ≤60-day warning rows, red expired rows, colour-coded renewal buttons by score classification. Same API calls as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/payments.html</code></td>
+    <td>Redesigned — monthly summary cards, payment table with method labels, status filter tabs, Remind button for overdue invoices. Same API calls as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/maintenance.html</code></td>
+    <td>Redesigned — ticket table with urgency pills, status filter, Assign/Update modal with resolution notes and assigned-to field. Same API calls as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/analytics-dashboard.html</code></td>
+    <td>Redesigned — payment behaviour chart, tenant continuity chart, composite score grid, maintenance resolution table. Same API calls as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/tenant-analytics.html</code></td>
+    <td>Redesigned — circular score gauge, payment rate (60%) and tenancy duration (40%) breakdown, formula display, score trigger log. Same API calls as rence version.</td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/audit-logs.html</code></td>
+    <td>Praveen's version taken (add/add conflict — both had equivalent API wiring; Praveen's UI is cleaner).</td>
+    <td><span class="badge badge-done">Replaced</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/user-management.html</code></td>
+    <td>Praveen's version taken (add/add conflict — Praveen's version had 5 API calls vs. rence's 2; more complete).</td>
+    <td><span class="badge badge-done">Replaced</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/assets/js/layout.js</code></td>
+    <td>
+      Merged conflict blocks manually. Praveen's shared functions (profile modal, crop modal, notifications
+      dropdown, <code>_buildSidebar</code>, <code>_buildTopbar</code>, <code>initManagerLayout</code>,
+      <code>initTenantLayout</code>) were kept as the authoritative version. Emoji nav icons
+      (<code>📋 🏢 👥 📝 📄 💳 🔧 📊</code>) from rence merged in. Applications nav link that was
+      accidentally dropped in Praveen's version was restored. Six conflict blocks resolved; orphaned
+      <code>=======</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; praveen</code> markers removed.
+    </td>
+    <td><span class="badge badge-done">Merged</span></td>
+  </tr>
+</table>
+
+<h3>Bugs Found and Fixed During Merge</h3>
+<div class="bug-box">
+  <div class="bug-title">SyntaxError: Identifier '_profileModal' has already been declared (layout.js line 763)</div>
+  <p>During conflict resolution in <code>layout.js</code>, rence's entire function block (lines 113–560)
+  was accidentally left in the file alongside Praveen's equivalent block, creating duplicate
+  <code>let _profileModal</code>, <code>function _initNotifications()</code>,
+  <code>function openProfileModal()</code>, and several others in the same scope. JavaScript
+  <code>let</code> cannot be declared twice — this threw a <code>SyntaxError</code> on page load,
+  crashing the entire script. Fixed by deleting lines 113–560 (the duplicate rence block) using a
+  targeted line-range Python script, keeping only Praveen's canonical shared version (lines 561+).
+  Result: clean 608-line file with no duplicate declarations.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Orphaned conflict markers left in layout.js</div>
+  <p>After resolving conflicts, two stray lines remained in layout.js: a bare <code>=======</code>
+  separator and a <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; praveen</code> branch label. These are not valid
+  JavaScript and would cause a syntax error. Removed by targeted Edit — changed
+  <code>&lt;/div&gt;\n=======\n&gt;&gt;&gt;&gt;&gt;&gt;&gt; praveen\n&lt;/div&gt;</code>
+  to the correct single <code>&lt;/div&gt;&lt;/div&gt;</code> closing pair.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">White screen on /tenant/dashboard.html (and all tenant pages) after login</div>
+  <p>All five tenant pages (<code>dashboard.html</code>, <code>lease.html</code>, <code>payments.html</code>,
+  <code>maintenance.html</code>, <code>browse.html</code>) used the old navbar structure
+  (<code>&lt;nav id="tenantNav"&gt;</code> + <code>&lt;main class="container"&gt;</code>).
+  After the merge, <code>initTenantLayout()</code> in layout.js calls
+  <code>document.getElementById('wrapper').insertAdjacentHTML(...)</code> — which crashes with a null
+  reference when <code>id="wrapper"</code> doesn't exist, causing a complete white screen.
+  Fixed by migrating all five tenant pages to the new wrapper structure:
+  <code>&lt;div class="d-flex" id="wrapper"&gt;</code> →
+  <code>&lt;div id="content" class="d-flex flex-column flex-grow-1"&gt;</code> →
+  <code>&lt;div id="topbar"&gt;&lt;/div&gt;</code> →
+  <code>&lt;main class="page-content"&gt;</code>, with the corresponding closing divs before the
+  script block. <code>browse.html</code> preserved its <code>browse-page</code> class on
+  <code>&lt;main&gt;</code>. Modals in <code>maintenance.html</code> and <code>browse.html</code>
+  were left outside the wrapper (after <code>&lt;/main&gt;&lt;/div&gt;&lt;/div&gt;</code>)
+  as Bootstrap modals must be direct children of <code>&lt;body&gt;</code>.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Sign-out button disappears on content-heavy manager pages (properties, tenants, analytics)</div>
+  <p>The sidebar used <code>min-height: 100vh</code> with no sticky positioning. On pages where the main
+  content area is taller than the viewport, the <code>#wrapper</code> flex container grows beyond the
+  viewport height. Because Bootstrap flex stretches children by default, the sidebar also grew to match
+  — pushing the sign-out button far below the visible fold. Fixed in <code>main.css</code> by adding
+  <code>position: sticky; top: 0; height: 100vh; overflow-y: auto</code> to <code>#sidebar</code>.
+  The sidebar now stays locked to the viewport on scroll, and <code>overflow-y: auto</code> allows
+  internal scrolling if nav items ever overflow.</p>
+</div>
+
+<h3>Merge Conflict Resolution Summary</h3>
+<table>
+  <tr><th>Branch</th><th>Conflicts</th><th>Resolution Strategy</th></tr>
+  <tr>
+    <td><code>jc</code></td>
+    <td>4 conflicts (all in backend/frontend files already more complete in rence)</td>
+    <td>Kept rence's versions for all 4 conflicts. JC's Docker files merged cleanly with no conflicts.</td>
+  </tr>
+  <tr>
+    <td><code>praveen</code></td>
+    <td>14 conflicts across layout.js (6 blocks), main.css, index.html, and several manager HTML files</td>
+    <td>
+      Manager HTML pages → took Praveen's (equal or more API calls, better UI).<br>
+      <code>layout.js</code> → resolved 6 conflict blocks manually; kept Praveen's shared function structure
+      + rence's emoji nav icons + restored dropped Applications link.<br>
+      <code>main.css</code> → took Praveen's light green sidebar theme.<br>
+      <code>index.html</code> → took Praveen's CTA landing page approach.<br>
+      <code>audit-logs.html</code>, <code>user-management.html</code> → add/add conflicts; took Praveen's
+      versions (more complete).
+    </td>
+  </tr>
+</table>
+
+<!-- ─── PHASE 9 COMPLETE ───────────────────────────────────────────────── -->
+<h2>✅ Phase 9 — Manager Dashboard Aggregations (Complete)</h2>
+<p>The final phase. A single <code>GET /api/v1/dashboard/summary</code> endpoint aggregates data across all
+prior phases using 6 parallel SQL queries — occupancy, rent collected this billing month, overdue invoices,
+tenant score distribution, open maintenance tickets, and monthly rent chart data. Both the Manager Dashboard
+(Fig 10) and Analytics Dashboard (Fig 14) stat cards now show live data. The temporary
+<code>statTickets</code> write in <code>loadMaintenance()</code> was removed — Phase 9 owns it. The
+Manager Dashboard was fully redesigned to fit in one screen without scrolling.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/controllers/dashboard.controller.js</code></td>
+    <td>
+      <code>getSummary</code> — runs 6 queries in parallel via <code>Promise.all</code>:<br>
+      1. Occupancy — <code>COUNT / SUM(status='occupied') / SUM(status='available')</code> from UNITS (excluding inactive).<br>
+      2. Rent collected — <code>SUM(amount_paid)</code> from PAYMENTS JOIN INVOICES where <code>i.billing_month = currentMonth</code>; also returns <code>paid_count</code> and <code>total_tenants</code> (active leases).<br>
+      3. Overdue count — <code>COUNT(*)</code> from INVOICES where <code>status = 'overdue'</code>.<br>
+      4. Score aggregation — <code>ROUND(AVG, 1)</code> + <code>SUM</code> per classification from TENANT_ANALYTICS JOIN LEASES where <code>status = 'active'</code>.<br>
+      5. Open tickets — <code>COUNT(*)</code> from MAINTENANCE_REQUESTS where <code>status IN ('pending','in_progress')</code>.<br>
+      6. Monthly chart — <code>SUM(amount_paid) GROUP BY MONTH(due_date)</code> for <code>?year=</code> param (defaults to current year).<br><br>
+      Returns a 12-element <code>monthly_rent</code> array (index 0 = Jan). All TiDB DECIMAL/COUNT values cast to <code>Number()</code> before returning.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/dashboard.routes.js</code></td>
+    <td>
+      <code>GET /summary</code> — requires <code>authenticate</code> + <code>allowRoles('property_manager', 'system_admin')</code>.
+      Tenants cannot access dashboard aggregations (RBAC enforced).
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/server.js</code></td>
+    <td>Uncommented <code>app.use('/api/v1/dashboard', require('./routes/dashboard.routes'))</code>.</td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/manager/dashboard.html</code></td>
+    <td>
+      Fully redesigned from 6 × <code>col-xl-2</code> overflowing cards to a clean 2-row KPI grid:<br>
+      <strong>Row 1 (primary)</strong> — Occupancy Rate (progress bar, occupied/available breakdown) ·
+      Rent Collected (full peso value e.g. ₱8,000.00, billing month + paid count) · Overdue Payments.<br>
+      <strong>Row 2 (supporting)</strong> — Avg Tenant Score (score bar, portfolio classification) ·
+      Open Maintenance Tickets · Total Units (available count sub-label).<br>
+      <strong>Charts</strong> — Monthly Rent bar chart (Y-axis in K format) + Score Distribution doughnut.<br>
+      Year dropdown dynamically populated (current year − 3); chart re-renders on year change.<br>
+      Billing month formatted from raw <code>YYYY-MM</code> → readable <code>Month YYYY</code>.
+    </td>
+    <td><span class="badge badge-done">Redesigned</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/analytics-dashboard.html</code></td>
+    <td>
+      Stat cards (Occupancy, Collected, Overdue, Avg Score, Open Tickets) now populated by
+      <code>GET /dashboard/summary</code> via <code>loadDashboard()</code>.<br>
+      Removed the temporary <code>statTickets</code> write from <code>loadMaintenance()</code> —
+      Phase 9 API now owns all stat card writes exclusively.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Bugs Found and Fixed</h3>
+<div class="bug-box">
+  <div class="bug-title">dashboard.routes.js: allowRoles is not a function</div>
+  <p><code>rbac.middleware.js</code> exports <code>allowRoles</code> directly as
+  <code>module.exports = allowRoles</code>, not as a named property. Importing with
+  <code>const { allowRoles } = require('../middleware/rbac.middleware')</code> resolves to
+  <code>undefined</code>, causing a <code>TypeError</code> at startup. Fixed by changing to
+  <code>const allowRoles = require('../middleware/rbac.middleware')</code> — consistent with all
+  other route files.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">dashboard.html: stat card text truncated / overflowing at most viewport sizes</div>
+  <p>The original 6 × <code>col-xl-2</code> layout gave each card only ~176px of width after padding.
+  Long labels like "OCCUPANCY RATE" and values like "₱1,000" exceeded available space, producing
+  ellipsis truncation and label wrapping. Fixed by switching to a 2-row × 3-column layout
+  (<code>col-lg-4</code>) giving each card ≈383px — no overflow possible at any practical viewport.</p>
+</div>
+
+<h3>Design Decisions</h3>
+<table>
+  <tr><th>Decision</th><th>Rationale</th></tr>
+  <tr>
+    <td>6 parallel queries via <code>Promise.all</code></td>
+    <td>All aggregations are independent — no query depends on another's result. Running in parallel
+    reduces total response time from the sum of all query times to the slowest single query.</td>
+  </tr>
+  <tr>
+    <td>Billing month filter uses <code>i.billing_month = currentMonth</code>, not <code>submitted_at</code></td>
+    <td>"Rent collected this month" means payments for <em>this month's invoice</em>, not payments
+    physically submitted this calendar month. A tenant paying a January invoice in February counts as
+    January collection — consistent with standard property management accounting.</td>
+  </tr>
+  <tr>
+    <td><code>?year=</code> param only affects the monthly chart, not stat cards</td>
+    <td>The 6 KPI stat cards always reflect the current live state. Only the bar chart is historical
+    and needs year selection. Mixing historical chart data with current stats in one query would
+    produce misleading numbers (e.g. showing last year's rent as "this month's collected").</td>
+  </tr>
+  <tr>
+    <td>Cloud Run + Cloud Scheduler deferred to deployment phase</td>
+    <td>Both require a public URL (Cloud Run provides it). For UAT running locally, the two Scheduler
+    endpoints (<code>POST /payments/invoices/generate</code>, <code>POST /leases/check-expiry</code>)
+    can be triggered manually via Postman. No UAT feature is blocked — only the automation is deferred.</td>
+  </tr>
+</table>
+
+<!-- ─── POST-PHASE 9 ENHANCEMENTS ─────────────────────────────────────── -->
+<h2>✅ Post-Phase 9 — Auth Enhancements &amp; Admin User Management (Complete)</h2>
+<p>After all 9 phases were complete, three sets of features were added to address gaps identified during
+review: (1) System Administrator user management (edit any user, verify/unverify tenants directly,
+deactivate/reactivate accounts); (2) tenant self-service profile editing and avatar upload with crop
+modal; and (3) forgot/reset password via email OTP. These features do not introduce new database tables —
+they extend existing USERS table operations and reuse the Firebase RTDB OTP pattern already used for
+admin 2FA.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/controllers/admin.controller.js</code></td>
+    <td>
+      Added two new functions:<br><br>
+      <code>editUser(req, res)</code> — admin edits any user's <code>full_name</code>, <code>email</code>
+      (uniqueness check), <code>mobile_number</code> (auto-formats <code>09XX</code> → <code>+639XX</code>),
+      and <code>password</code> (bcrypt, ≥8 chars). Logs <code>ADMIN_UPDATE_USER</code> to AUDIT_LOGS.<br><br>
+      <code>toggleUserVerification(req, res)</code> — sets <code>is_verified</code> for tenant-only
+      accounts. Rejects if target role is not <code>tenant</code>. Logs <code>VERIFY_TENANT</code> or
+      <code>UNVERIFY_TENANT</code> to AUDIT_LOGS. Sends account verification notification to tenant.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/admin.routes.js</code></td>
+    <td>
+      Added two routes (all <code>system_admin</code>-only via <code>adminOnly</code> middleware):<br>
+      <code>PATCH /users/:id/verify</code> — verify or unverify a tenant account<br>
+      <code>PATCH /users/:id</code> — edit any user's profile details<br>
+      Route order: <code>/users/:id/verify</code> declared before <code>/users/:id</code> to avoid
+      Express literal-vs-param collision.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/auth.controller.js</code></td>
+    <td>
+      Added four new functions:<br><br>
+      <code>forgotPassword</code> — generates 6-digit OTP, stores in Firebase RTDB at
+      <code>password_reset/{hex-email}</code> with 10-minute expiry, calls
+      <code>mailer.sendPasswordResetOtp</code>. Always returns the same generic message (prevents email
+      enumeration). Dev mode logs OTP to console.<br><br>
+      <code>resetPassword</code> — verifies OTP from RTDB (checks existence, expiry, exact match),
+      removes it immediately (single-use), bcrypt-hashes new password, logs <code>PASSWORD_RESET</code>
+      to AUDIT_LOGS.<br><br>
+      <code>uploadAvatar</code> — multer <code>memoryStorage</code> → saves buffer to GCS path
+      <code>avatars/{userId}/avatar_{ts}</code>, stores GCS path (not signed URL) in
+      <code>avatar_url</code> column, returns proxy URL <code>/api/v1/auth/avatar/{userId}?t={ts}</code>.<br><br>
+      <code>getAvatar</code> — unauthenticated proxy endpoint; reads <code>avatar_url</code> (GCS path)
+      from DB, streams via <code>bucket.file(path).createReadStream().pipe(res)</code> with
+      <code>Cache-Control: public, max-age=86400</code>. Avoids <code>getSignedUrl</code> which requires
+      <code>iam.serviceAccounts.signBlob</code> permission unavailable with ADC in local dev.<br><br>
+      Updated <code>login</code> and <code>verifyOtp</code> to return computed proxy URL:
+      <code>avatar_url: user.avatar_url ? /api/v1/auth/avatar/{id} : null</code>
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/auth.routes.js</code></td>
+    <td>
+      Added routes:<br>
+      <code>POST /forgot-password</code> — no auth<br>
+      <code>POST /reset-password</code> — no auth<br>
+      <code>POST /avatar</code> — requires auth + multer (<code>avatar</code> field, 5 MB limit)<br>
+      <code>GET /avatar/:userId</code> — no auth (proxy endpoint, publicly cacheable)
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/utils/mailer.js</code></td>
+    <td>
+      Added <code>sendPasswordResetOtp({ user, otp })</code> — branded HTML email with 42px monospace
+      OTP display, 10-minute expiry notice, reset instructions. Same MailerSend HTTP wrapper pattern
+      as existing email functions.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>database/schema.sql</code></td>
+    <td>
+      Added <code>avatar_url VARCHAR(500) DEFAULT NULL</code> column to USERS table definition
+      (between <code>is_active</code> and <code>created_at</code>). Live TiDB Cloud table updated via:
+      <code>ALTER TABLE USERS ADD COLUMN avatar_url VARCHAR(500) DEFAULT NULL;</code>
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/assets/js/layout.js</code></td>
+    <td>
+      Major additions for profile editing and avatar management (shared by both manager and tenant layouts):<br><br>
+      <strong>Profile modal</strong> — injected lazily on first <code>openProfileModal()</code> call.
+      Fields: email (placeholder = current), mobile, current password, new password, confirm password.
+      Avatar section: 80×80px circular preview (<code>border-radius:50%</code>), "Change Photo" file
+      input, status line.<br><br>
+      <strong>Crop modal</strong> — dark-themed Bootstrap modal with static backdrop. Hosts Cropper.js
+      image. Controls: Zoom In/Out, Rotate Left/Right, Reset. Apply and Cancel buttons.<br><br>
+      <strong>Cropper.js integration</strong> — lazy-loaded from cdnjs CDN (v1.6.2, CSS + JS).
+      <code>handleAvatarUpload(input)</code>: hides profile modal → waits for <code>hidden.bs.modal</code>
+      (once) → shows crop modal → on <code>shown.bs.modal</code> (once) initializes
+      <code>new Cropper(img, { aspectRatio:1, viewMode:1, dragMode:'move', cropBoxResizable:false,
+      autoCropArea:0.85 })</code> with circular CSS mask (<code>.cropper-view-box, .cropper-face {
+      border-radius:50%}</code>).<br><br>
+      <strong>Deferred upload</strong> — <code>applyCrop()</code> calls
+      <code>getCroppedCanvas({width:400,height:400}).toBlob(...,'image/jpeg',0.9)</code>; blob stored in
+      <code>_pendingAvatarBlob</code>. Actual GCS upload only happens in <code>saveProfile()</code>
+      when "Save Changes" is clicked — avatar-only saves supported.<br><br>
+      <strong>Navbar avatar</strong> — both manager topbar and tenant navbar show circular avatar img
+      (<code>id="navAvatar"</code>) if <code>user.avatar_url</code> is set in localStorage, otherwise
+      falls back to Bootstrap icon. After successful upload, DOM element is replaced live.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/login.html</code></td>
+    <td>
+      Added full forgot/reset password flow below the main login card:<br><br>
+      <strong>Part A</strong> — Email input + "Send Reset Code" button. Pre-fills from login email field
+      if already typed. Calls <code>POST /auth/forgot-password</code> (always advances regardless of
+      result to prevent email enumeration).<br><br>
+      <strong>Part B</strong> — OTP input (same <code>.otp-input</code> style), new password, confirm
+      password. 10-minute countdown timer (same <code>.otp-timer</code>/<code>.expiring</code> pattern
+      as admin OTP). Calls <code>POST /auth/reset-password</code>; on success calls
+      <code>backToLogin()</code> and shows green success alert.<br><br>
+      "Forgot password?" link below the sign-in button: <code>onclick="showForgotStep();return false;"</code>
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/user-management.html</code></td>
+    <td>
+      Added two new admin capabilities:<br><br>
+      <strong>Edit User modal</strong> (<code>id="editModal"</code>) — fields for full name, email,
+      mobile, new password (optional). Calls <code>PATCH /admin/users/:id</code>. Reloads table on
+      success.<br><br>
+      <strong>Verify / Unverify buttons</strong> — shown only for tenant-role rows. Shield icon
+      (<code>bi-shield-check</code> = verify, <code>bi-shield-x</code> = unverify). Uses the same
+      confirm modal pattern as deactivate/reactivate. Calls
+      <code>PATCH /admin/users/:id/verify</code> with <code>{ is_verified: true/false }</code>.<br><br>
+      Fixed <code>onclick</code> binding on the confirm modal's action button — now set dynamically
+      via <code>btn.onclick = execToggle</code> / <code>btn.onclick = execVerify</code> instead of
+      hardcoded HTML attribute (which caused the wrong handler to fire after the first action).
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Bugs Found and Fixed</h3>
+<div class="bug-box">
+  <div class="bug-title">Avatar upload 500 error — GCS signed URL requires iam.serviceAccounts.signBlob</div>
+  <p>The original implementation called <code>getSignedUrl()</code> on the GCS file object after upload.
+  This requires the service account to have <code>iam.serviceAccounts.signBlob</code> permission —
+  unavailable with Application Default Credentials in local development. Fixed by switching to a
+  backend proxy: <code>avatar_url</code> column stores the raw GCS path (not a signed URL), and a new
+  unauthenticated <code>GET /api/v1/auth/avatar/:userId</code> endpoint streams the file via
+  <code>createReadStream().pipe(res)</code>. No signing required.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Confirm modal calling wrong handler (toggle vs. verify)</div>
+  <p>The confirm modal's "Confirm" button had a hardcoded <code>onclick="execToggle()"</code> attribute
+  in HTML. After the first action (e.g. deactivate), clicking Verify would still call
+  <code>execToggle</code>. Fixed by removing the hardcoded attribute and dynamically assigning
+  <code>btn.onclick = execToggle</code> or <code>btn.onclick = execVerify</code> in the respective
+  prompt functions.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">TypeError: argument handler must be a function — server would not start</div>
+  <p><code>toggleUserVerification</code> was added to <code>admin.routes.js</code> destructuring import
+  and to <code>router.patch('/users/:id/verify', ...)</code>, but was not added to
+  <code>module.exports</code> in <code>admin.controller.js</code>. Express saw <code>undefined</code>
+  as the route handler and threw on server start. Fixed by adding <code>toggleUserVerification</code>
+  to the exports object.</p>
+</div>
+
+<h3>Design Decisions</h3>
+<table>
+  <tr><th>Decision</th><th>Rationale</th></tr>
+  <tr>
+    <td>Avatar upload deferred — crop first, save on "Save Changes"</td>
+    <td>Auto-uploading on file select created a poor UX: the old photo was replaced before the user
+    could adjust the crop. The deferred pattern (blob stored in <code>_pendingAvatarBlob</code>) lets
+    the user iterate on the crop before committing. The save button handles both avatar + profile
+    field updates in sequence.</td>
+  </tr>
+  <tr>
+    <td>Forgot password always returns the same generic message</td>
+    <td>Returning different messages for "email found" vs. "email not found" is an email enumeration
+    vulnerability. The generic response ("If an account with that email exists, a reset code has been
+    sent") prevents an attacker from probing which emails are registered.</td>
+  </tr>
+  <tr>
+    <td>OTP stored in Firebase RTDB, not TiDB</td>
+    <td>Consistent with the existing admin 2FA pattern. RTDB entries are transient (auto-expire logic
+    enforced in code; keys deleted on use or expiry check). Avoids adding OTP lifecycle management
+    to the relational schema.</td>
+  </tr>
+  <tr>
+    <td>Cropper.js lazy-loaded from CDN</td>
+    <td>Cropper.js (~45 KB min+gzip) is only needed when the user opens the crop modal. Lazy-loading
+    (inject link + script tags on first call, resolve after <code>onload</code>) avoids blocking the
+    initial page load for all users.</td>
+  </tr>
+</table>
+
+<!-- ─── PHASE 8 COMPLETE ───────────────────────────────────────────────── -->
+<h2>✅ Phase 8 — Notifications &amp; Email (Complete)</h2>
+<p>Full notification system implemented across in-app (Firebase Realtime DB) and email (MailerSend) channels.
+All key events in the tenant and manager lifecycle now trigger notifications. Cloud Pub/Sub was replaced by
+direct non-fatal controller calls to <code>notifier.js</code> and <code>mailer.js</code>, achieving the same
+outcome without additional infrastructure. MailerSend is live on the trial plan with a test domain. The Active
+Tenants tab was upgraded from hardcoded mock data to a real API-driven table with live scores and profile modal.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/utils/notifier.js</code></td>
+    <td>
+      Writes to NOTIFICATIONS table in TiDB and mirrors to Firebase Realtime DB
+      (<code>notifications/{user_id}/{notification_id}</code>) for live bell badge updates.
+      Always non-fatal — callers use <code>.catch(() =&gt; {})</code>. Accepts
+      <code>sent_via: 'in_app' | 'email' | 'both'</code> (stored in DB as metadata; email dispatch is
+      handled separately by explicit <code>mailer.*</code> calls in each controller).
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/utils/mailer.js</code></td>
+    <td>
+      MailerSend HTTP wrapper using raw Node.js <code>https</code> module. Skips all sends gracefully when
+      <code>MAILERSEND_API_KEY</code> is unset or <code>'FILL_IN'</code>.<br><br>
+      Email templates (HTML): <code>sendPaymentReminder</code>, <code>sendPaymentVerified</code>,
+      <code>sendPaymentRejected</code>, <code>sendOverdueAlert</code> (tenant + manager),
+      <code>sendLeaseSignedAlert</code> (manager), <code>sendEscalationAlert</code>,
+      <code>sendAccountVerified</code>, <code>sendApplicationApproved</code>,
+      <code>sendApplicationRejected</code>.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/models/Notification.model.js</code></td>
+    <td>
+      <code>create({ user_id, type, message, reference_id, sent_via })</code> — inserts with UUID v4.<br>
+      <code>findByUser(user_id)</code> — newest 50 notifications for a user.<br>
+      <code>getUnreadCount(user_id)</code> — count of unread notifications.<br>
+      <code>markRead(notification_id, user_id)</code> — marks single notification read (user-scoped).<br>
+      <code>markAllRead(user_id)</code> — bulk mark all read.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/notification.controller.js</code></td>
+    <td>
+      <code>listNotifications</code> — <code>GET /notifications</code> — returns newest 50 for authenticated user.<br>
+      <code>getUnreadCount</code> — <code>GET /notifications/unread-count</code>.<br>
+      <code>markRead</code> — <code>PATCH /notifications/:id/read</code>.<br>
+      <code>markAllRead</code> — <code>PATCH /notifications/read-all</code>.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/notification.routes.js</code></td>
+    <td>
+      All routes require <code>authenticate</code> middleware (tenant + manager both access). Named route
+      <code>/read-all</code> declared before <code>/:id/read</code> to avoid Express param-collision.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/lease.controller.js</code></td>
+    <td>
+      Added <code>checkLeaseExpiry</code> — finds active leases expiring within 60 days; deduplicates
+      (skips tenant if notified within last 7 days); sends in-app notification to both tenant and manager.<br>
+      Added <code>clearSignedDocument</code> — deletes GCS file first (non-fatal), then clears
+      <code>signed_document_url</code> from DB.<br>
+      Added <code>uploadTenantCopy</code> — tenant uploads signed copy to GCS; notifies manager in-app.<br>
+      Updated <code>terminateLease</code> — saves <code>termination_notes</code> to DB; sends in-app + email
+      notification to tenant with reason.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/application.controller.js</code></td>
+    <td>
+      Added <code>mailer</code> import. Added email calls alongside existing <code>sendNotification</code>:<br>
+      <code>verifyTenant</code> — now sends in-app notification + <code>sendAccountVerified</code> email.<br>
+      <code>reviewApplication</code> — approved → <code>sendApplicationApproved</code>;
+      rejected → <code>sendApplicationRejected</code> (with manager notes).
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/models/Analytics.model.js</code></td>
+    <td>
+      Updated <code>findAll()</code> to include <code>u.mobile_number</code>,
+      <code>DATEDIFF(l.end_date, CURDATE()) AS days_remaining</code>, and
+      <code>last_payment_method</code> (subquery on most recent verified payment).
+      Powers the Active Tenants table in Tenant Management.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/models/Application.model.js</code></td>
+    <td>
+      Added <code>findApprovedForLease()</code> — returns approved applications with no lease at all
+      (LEFT JOIN + <code>l.lease_id IS NULL</code>, no status filter on the join). Prevents terminated-lease
+      applications from reappearing in the Create Lease dropdown.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/assets/js/layout.js</code></td>
+    <td>
+      Notification bell wired for both manager sidebar and tenant navbar.<br>
+      Dropdown renders newest 50 notifications with type icons; clicking marks as read via API.<br>
+      Unread badge count fetched on load and updated on Firebase <code>child_added</code> event
+      (<code>db.ref('notifications/{user_id}').on('child_added', ...)</code>) for real-time live updates.<br>
+      "Mark all read" clears badge and refreshes list.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/tenants.html</code></td>
+    <td>
+      Active Tenants tab fully replaced with real API data from <code>GET /analytics/dashboard</code>.<br>
+      Table: Tenant (initials avatar + phone), Unit · Property, Lease End (color-coded ≤60 days), Last
+      Payment Method, Score badge (High/Medium/Low).<br>
+      Profile modal populated from live data — score, payment rate, tenancy duration, recommendation banner.<br>
+      "View Full Analytics Profile" button links to <code>tenant-analytics.html?id=&lt;user_id&gt;</code>.<br>
+      Empty state shown gracefully when no active-lease tenants exist.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/leases.html</code></td>
+    <td>
+      Create Lease dropdown now uses <code>?status=approved&amp;for_lease=1</code> —
+      only shows applications with no lease history (prevents terminated-lease applications reappearing).<br>
+      View modal: "View PDF" button (popup-blocker-safe blob URL pattern), "Remove Document" (calls
+      <code>DELETE /:id/signed-document</code>, also deletes GCS file), danger zone for "Delete This Lease".<br>
+      Green alert shown when tenant has uploaded their signed copy (pending_signature + signed_document_url set).
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/tenant/lease.html</code></td>
+    <td>
+      Terminated banner shows red alert with termination reason from <code>termination_notes</code>.<br>
+      Pending signature section includes tenant upload UI — file input + Upload button; shows confirmation
+      after upload. Manager notified in-app when tenant uploads.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/tenant/dashboard.html</code></td>
+    <td>
+      Priority display logic: active lease → full dashboard; pending/under_review application → compact
+      status card; approved application → hero approval card (green gradient, 4-step progress tracker);
+      terminated lease (no pending app) → Browse Available Units state; rejected/expired → status card.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/tenant-analytics.html</code></td>
+    <td>
+      Fixed <code>score.toFixed()</code> crash — MySQL/TiDB returns DECIMAL columns as strings;
+      all numeric fields wrapped with <code>Number()</code> before <code>toFixed()</code> calls.
+      Also guards <code>score_classification</code> null with fallback to <code>'low'</code>.
+    </td>
+    <td><span class="badge badge-done">Fixed</span></td>
+  </tr>
+</table>
+
+<h3>Bugs Found and Fixed</h3>
+<div class="bug-box">
+  <div class="bug-title">tenant-analytics.html: score.toFixed() crash on load</div>
+  <p>MySQL/TiDB returns <code>DECIMAL</code> columns as JavaScript strings, not numbers. Calling
+  <code>.toFixed()</code> on a string throws <code>"score.toFixed is not a function"</code>.
+  Fixed by wrapping all numeric analytics fields with <code>Number(field ?? 0)</code> before
+  any arithmetic or <code>toFixed()</code> calls. Same fix applied to <code>score_classification</code>
+  (guarded with <code>|| 'low'</code> fallback).</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Create Lease dropdown: terminated-lease applications reappearing</div>
+  <p><code>findApprovedForLease()</code> originally used <code>LEFT JOIN LEASES l ON ... AND l.status NOT IN ('terminated','expired')</code>.
+  This caused terminated leases to not match the JOIN, making <code>l.lease_id</code> come back NULL
+  — incorrectly passing the <code>AND l.lease_id IS NULL</code> filter. Fixed by removing the status
+  filter from the JOIN entirely: any existing lease (regardless of status) blocks the application.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">View PDF popup blocker on lease modal</div>
+  <p><code>window.open()</code> called after <code>await fetch()</code> is blocked by browsers because
+  the async context breaks the user gesture chain. Fixed: open blank tab synchronously
+  (<code>window.open('', '_blank')</code>) in the click handler, then navigate it to the blob URL after
+  the fetch resolves (<code>win.location.href = blobUrl</code>). On error, <code>win.close()</code>.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">MailerSend not firing — server not restarted after .env update</div>
+  <p><code>mailer.js</code> reads <code>MAILERSEND_API_KEY</code> at module load time. Updating
+  <code>.env</code> while the server is running has no effect — Node.js already evaluated the module.
+  A full server restart is required for new environment variables to take effect. The mailer guard
+  (<code>if (!API_KEY || API_KEY === 'FILL_IN')</code>) produces a <code>console.warn</code> on every
+  skipped send, making this detectable in the terminal.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">GCS file not deleted when manager removed signed document</div>
+  <p><code>clearSignedDocument</code> originally only set <code>signed_document_url = NULL</code> in the
+  DB, leaving the GCS file as an orphan. Fixed by adding <code>bucket.file(gcsPath).delete()</code>
+  (non-fatal try/catch) before clearing the DB reference. GCS path derived by stripping the
+  <code>gs://{bucket}/</code> prefix from the stored URL.</p>
+</div>
+
+<h3>Design Decisions</h3>
+<table>
+  <tr><th>Decision</th><th>Rationale</th></tr>
+  <tr>
+    <td>Cloud Pub/Sub replaced by direct controller calls</td>
+    <td>Pub/Sub was specified as the async event bus decoupling the app server from notification dispatch.
+    Direct non-fatal <code>.catch(() =&gt; {})</code> calls to <code>notifier.js</code> and
+    <code>mailer.js</code> achieve the same functional outcome (notifications reach Firebase and MailerSend)
+    without the operational overhead of a separate subscriber service. Appropriate for a single-operator
+    thesis system on Cloud Run. Pub/Sub removed from <code>.env</code> entirely.</td>
+  </tr>
+  <tr>
+    <td>Email dispatch is explicit per controller, not inside notifier.js</td>
+    <td><code>notifier.js</code> is a generic utility — it doesn't know which email template to use.
+    Each controller explicitly calls the appropriate <code>mailer.*</code> function alongside
+    <code>sendNotification()</code>, keeping template selection at the call site where full context
+    (invoice details, tenant name, reason, etc.) is available.</td>
+  </tr>
+  <tr>
+    <td>60-day expiry check deduplicates per 7-day window</td>
+    <td>Cloud Scheduler would trigger <code>POST /leases/check-expiry</code> daily. Without deduplication,
+    a tenant with 45 days remaining would receive a notification every day. The controller checks if a
+    <code>lease_expiry</code> notification was sent in the last 7 days for the same lease before sending.</td>
+  </tr>
+  <tr>
+    <td>Tenant upload for signed lease is reference-only</td>
+    <td>When a tenant uploads their signed copy via email (Documenso physical copy), it saves to
+    <code>signed_document_url</code> and notifies the manager — but the manager still clicks Activate.
+    This prevents auto-activation on an unreviewed document.</td>
+  </tr>
+</table>
+
+<!-- ─── PHASE 7 COMPLETE ───────────────────────────────────────────────── -->
+<h2>✅ Phase 7 — Maintenance Requests (Complete)</h2>
+<p>Full maintenance request lifecycle implemented and tested. Tenants submit requests with description,
+urgency level, and optional photo upload to GCS. Managers view all tickets with urgency/status filters,
+assign personnel by name, update status, and resolve with notes. Resolution time is auto-computed from
+<code>filed_at</code> to <code>resolved_at</code> in days. Managers can also log requests on behalf of
+tenants (offline/verbal reports). Maintenance data feeds the Analytics Dashboard maintenance resolution
+section as contextual context only — it does <strong>not</strong> affect the composite score formula.
+The tenant dashboard was also refined during this phase.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/models/Maintenance.model.js</code></td>
+    <td>
+      Six query helpers:<br>
+      <code>create()</code> — inserts new request with <code>status='pending'</code> and <code>filed_at=NOW()</code>.<br>
+      <code>findAll({ status, urgency })</code> — manager list with JOINs to USERS×2, UNITS, PROPERTIES;
+      ordered by <code>FIELD(status,'pending','in_progress','resolved')</code> then urgency then date.<br>
+      <code>findByTenant(tenant_id)</code> — own tickets newest first.<br>
+      <code>findById(request_id)</code> — single record with all JOINs.<br>
+      <code>update(request_id, { assigned_to_name, status, resolution_notes })</code> — dynamic SET builder;
+      auto-appends <code>resolved_at = NOW()</code> and <code>resolution_time_days = DATEDIFF(NOW(), filed_at)</code> when status = 'resolved'.<br>
+      <code>getStats()</code> — aggregate counts (total, pending, in_progress, resolved, avg_resolution_days).<br>
+      <code>getRecent(limit)</code> — last N tickets; uses <code>LIMIT ${parseInt(limit, 10)}</code>
+      (not <code>LIMIT ?</code>) due to TiDB prepared statement incompatibility.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/maintenance.controller.js</code></td>
+    <td>
+      Eight handlers:<br>
+      <code>submitRequest</code> — tenant; fetches active lease to get <code>unit_id</code>;
+      <code>reported_by = tenant_id</code>; optional photo upload to GCS path
+      <code>maintenance/{request_id}/{timestamp}_{filename}</code>.<br>
+      <code>logRequest</code> — manager; validates tenant exists by role; <code>reported_by = manager_id</code>.<br>
+      <code>listRequests</code> — manager; passes <code>status</code> + <code>urgency</code> query params to model.<br>
+      <code>myRequests</code> — tenant; returns own tickets via <code>findByTenant</code>.<br>
+      <code>getStats</code> — manager; parallel-fetches <code>getStats()</code> + <code>getRecent(5)</code>.<br>
+      <code>updateRequest</code> — manager; blocks update if already resolved; validates status enum.<br>
+      <code>getRequest</code> — authenticated; tenant blocked (403) from viewing other tenants' records.<br>
+      <code>viewPhoto</code> — authenticated; strips <code>gs://bucket/</code> prefix, streams GCS file inline.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/maintenance.routes.js</code></td>
+    <td>
+      Named routes declared before <code>/:id</code> to avoid Express param-collision:<br>
+      <code>GET /my</code> tenant · <code>GET /stats</code> manager · <code>POST /log</code> manager (multer) ·
+      <code>POST /</code> tenant (multer) · <code>GET /</code> manager ·
+      <code>PATCH /:id</code> manager · <code>GET /:id/photo</code> auth · <code>GET /:id</code> auth
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/server.js</code></td>
+    <td>Uncommented <code>app.use('/api/v1/maintenance', require('./routes/maintenance.routes'))</code>.</td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/manager/maintenance.html</code></td>
+    <td>
+      <strong>Stats row</strong> — Total, Pending, In Progress, Resolved from <code>GET /maintenance/stats</code>.<br>
+      <strong>Filter tabs + urgency dropdown</strong> — client-side status filter + urgency query param passed to API.<br>
+      <strong>Ticket table</strong> — Ref (MR-YYYY-NNN from <code>filed_at</code> year + index), Tenant, Unit,
+      Issue (truncated), Urgency pill, Status pill, Filed date, Assigned To, Resolution days. Entire row clickable.<br>
+      <strong>View/Update modal</strong> — full ticket details, blob-URL photo viewer, update form
+      (assigned_to_name + status select + resolution notes). Resolve warning alert shown when status → resolved.
+      Form hidden and Save button hidden for resolved tickets.<br>
+      <strong>Log Request modal</strong> — loads active leases (<code>GET /leases?status=active</code>),
+      tenant+unit selected together, FormData POST to <code>/maintenance/log</code>.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/tenant/maintenance.html</code></td>
+    <td>
+      Correct tenant layout: <code>&lt;nav id="tenantNav"&gt;</code> + <code>&lt;main class="container py-4"&gt;</code>.<br>
+      Filter tabs (All / Pending / In Progress / Resolved) — client-side filter on <code>allTickets</code> array.<br>
+      Ticket cards with color-coded left border (yellow=pending, blue=in_progress, green=resolved).<br>
+      Shows "Logged by manager" badge when <code>reported_by_name ≠ current user</code>.<br>
+      Shows resolution notes + resolution time for resolved tickets. Shows assigned staff for in-progress.<br>
+      <strong>New Request modal</strong> — description, urgency select, optional photo file input;
+      FormData POST to <code>POST /maintenance</code>.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/analytics-dashboard.html</code></td>
+    <td>
+      Added <code>loadMaintenance()</code> function: fetches <code>GET /maintenance/stats</code>,
+      populates Open/Resolved/Avg Days header stats, renders recent tickets table in the Maintenance
+      Resolution card body. Called in parallel with <code>loadDashboard()</code> and
+      <code>loadAnalytics()</code>. The <code>statTickets</code> write was removed in Phase 9 —
+      <code>GET /dashboard/summary</code> now owns that stat exclusively.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/tenant/dashboard.html</code></td>
+    <td>
+      Multiple refinements during Phase 7:<br>
+      <strong>Top row reordered</strong> — Unit (left) · Maintenance (middle) · Payment (right) — 3× <code>col-md-4</code>.<br>
+      <strong>Maintenance card</strong> — open ticket count (<code>openTicketsBig</code>), last filed date,
+      "File Maintenance Request" button → <code>maintenance.html</code>.<br>
+      <strong>Open tickets wired</strong> — <code>GET /maintenance/my</code> added to <code>Promise.all</code>;
+      open count = tickets where status ≠ resolved.<br>
+      <strong>Activity feed</strong> — merges up to 3 invoices + 3 maintenance tickets, sorts by date desc,
+      shows top 5. Scrollable at <code>max-height: 260px</code>.<br>
+      <strong>Quick stats row</strong> — reduced from 4 to 3 cards: Payments Made · Months Rented ·
+      Unpaid Invoices (pending + overdue count, text-danger). "Open Tickets" removed (duplicate of maintenance card).
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Bugs Found and Fixed</h3>
+<div class="bug-box">
+  <div class="bug-title">getRecent(): LIMIT ? fails on TiDB with prepared statements</div>
+  <p><code>getRecent(limit)</code> originally used <code>LIMIT ?</code> with a parameterized value.
+  MySQL2 sends <code>?</code> parameters as strings; TiDB rejects strings for LIMIT with a syntax error.
+  Fixed by switching to <code>LIMIT ${parseInt(limit, 10)}</code> with an empty params array <code>[]</code>.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">tenant/maintenance.html: Wrong layout structure (manager layout used)</div>
+  <p>The page was initially built with the manager layout (<code>&lt;div id="wrapper"&gt;</code> +
+  <code>page-content</code> CSS class). This caused the page header card to disappear because
+  <code>page-content</code> has padding accounting for a sidebar that doesn't exist on tenant pages.
+  Fixed by rewriting the body to use the correct tenant layout:
+  <code>&lt;nav id="tenantNav"&gt;</code> + <code>&lt;main class="container py-4"&gt;</code>.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Tenant dashboard: Open Tickets stat not reading from maintenance API</div>
+  <p>The <code>openTickets</code> element showed <code>—</code> because <code>loadDashboard()</code>
+  only fetched applications and leases. Fixed by adding <code>api.get('/maintenance/my')</code>
+  to the <code>Promise.all</code> with a <code>.catch(() =&gt; ({ data: [] }))</code> fallback,
+  then computing open count as <code>tickets.filter(t =&gt; t.status !== 'resolved').length</code>.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Manager maintenance: Save button stuck in loading state after successful update</div>
+  <p>On the success path, the button was set to <code>disabled=true</code> with a spinner innerHTML,
+  then the modal was hidden — but the button was never restored. Only the <code>catch</code> block
+  restored it. Next time the modal opened, the same DOM element still showed the spinner.
+  Fixed by adding <code>this.disabled = false; this.innerHTML = orig;</code> before
+  <code>updateModal.hide()</code> on the success path.</p>
+</div>
+
+<h3>Design Decisions</h3>
+<table>
+  <tr><th>Decision</th><th>Rationale</th></tr>
+  <tr>
+    <td><code>assigned_to_name</code> stored as free-text VARCHAR(100), not FK to USERS</td>
+    <td>Maintenance staff (plumbers, electricians, handymen) are not system users — they have no
+    login accounts. The schema has an <code>assigned_to VARCHAR(36)</code> FK column but it was
+    designed for a user reference that was never implemented. A separate <code>assigned_to_name</code>
+    text column is the practical solution. TiDB does not enforce FK constraints strictly.</td>
+  </tr>
+  <tr>
+    <td>Maintenance is contextual data — not in composite score formula</td>
+    <td>Per thesis specification and CLAUDE.md: maintenance request frequency is a standalone contextual
+    indicator reviewed during lease assessment. It does not feed the DSS formula
+    (<code>Score = payment_rate × 0.60 + duration × 0.40</code>). This is enforced by design —
+    the analytics engine only reads PAYMENTS and LEASES tables.</td>
+  </tr>
+  <tr>
+    <td>Named routes before <code>/:id</code> in maintenance.routes.js</td>
+    <td>Express matches routes in declaration order. <code>GET /my</code> declared after
+    <code>GET /:id</code> would match with <code>id='my'</code> instead of the intended handler.
+    All literal paths (<code>/my</code>, <code>/stats</code>, <code>/log</code>) are registered first.</td>
+  </tr>
+  <tr>
+    <td><code>statTickets</code> temporarily written by <code>loadMaintenance()</code></td>
+    <td>During Phase 7, the "Open Tickets" stat card was populated by <code>loadMaintenance()</code>
+    as a placeholder since Phase 9 was not yet built. In Phase 9, this write was removed from
+    <code>loadMaintenance()</code> — <code>GET /dashboard/summary</code> now owns it exclusively.</td>
+  </tr>
+</table>
+
+<!-- ─── PHASE 6 COMPLETE ───────────────────────────────────────────────── -->
+<h2>✅ Phase 6 — Analytics Engine / DSS (Complete)</h2>
+<p>The DSS (Decision Support System) composite scoring engine is fully built and auto-triggered.
+Scores compute on every verified payment (and on manual recalculate), are stored in TENANT_ANALYTICS,
+and drive two manager-only frontend screens. Tenants cannot see their own score — strict RBAC enforced
+at both route and UI level. Scores are never set manually — only computed by the engine from verified
+payment data. Existing payments were backfilled via the Recalculate All endpoint.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/utils/analyticsEngine.js</code></td>
+    <td>
+      Pure DSS engine. Two exports:<br><br>
+      <code>computeScore(payments, leaseStartDate, leaseEndDate)</code> — pure function; takes verified
+      payments array + lease dates; returns <code>{ payment_rate, on_time_payments, total_payments,
+      tenancy_duration_months, composite_score, score_classification }</code>.<br>
+      Formula: <code>Score = (payment_rate × 0.60) + (min(months/24,1) × 100 × 0.40)</code>.<br>
+      Thresholds: HIGH ≥ 80, MEDIUM 60–79, LOW &lt; 60.<br><br>
+      <code>recalculateTenantScore(tenant_id, lease_id)</code> — orchestrator; reads PAYMENTS +
+      LEASES from DB, calls <code>computeScore</code>, upserts result to TENANT_ANALYTICS
+      (UPDATE if row exists, INSERT with UUID v4 otherwise). Returns score result.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/models/Analytics.model.js</code></td>
+    <td>
+      Query helpers for TENANT_ANALYTICS:<br>
+      <code>findByTenant(tenant_id)</code> — all analytics rows for a tenant (newest first), JOINs LEASES/UNITS/PROPERTIES for unit and property name.<br>
+      <code>findAll()</code> — active-lease tenants ordered by composite_score DESC; includes <code>u.user_id</code> for Profile links.<br>
+      <code>getPaymentBehavior()</code> — last 6 billing months, on-time vs. late counts using <code>SUM(p.is_within_grace)</code>.<br>
+      <code>getScoreDistribution()</code> — active-lease tenants grouped by score_classification (HIGH/MEDIUM/LOW count).
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/analytics.controller.js</code></td>
+    <td>
+      <code>getAnalyticsProfile</code> — verifies tenant exists with <code>role='tenant'</code>,
+      returns tenant info + full analytics history array.<br>
+      <code>getDashboard</code> — parallel-fetches tenants list, payment behavior, score distribution
+      for the analytics dashboard.<br>
+      <code>recalculate</code> — finds most recent active/expired lease for tenant, calls
+      <code>recalculateTenantScore</code>.<br>
+      <code>recalculateAll</code> — fetches all active/expired leases, deduplicates by tenant (keeps
+      most recent per tenant), loops calling <code>recalculateTenantScore</code> non-fatally, returns
+      computed count + per-tenant errors array.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/analytics.routes.js</code></td>
+    <td>
+      All routes manager/admin only. Route order matters — <code>/recalculate-all</code> declared
+      before <code>/tenants/:id</code> to avoid Express literal-vs-param conflict.<br>
+      <code>GET /dashboard</code> · <code>POST /recalculate-all</code> ·
+      <code>GET /tenants/:id</code> · <code>POST /tenants/:id/recalculate</code>
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/payment.controller.js</code></td>
+    <td>
+      Added non-fatal <code>recalculateTenantScore</code> hook to both <code>verifyPayment</code>
+      and <code>recordPayment</code> — fires after invoice is marked paid, errors logged but do not
+      fail the payment response.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/server.js</code></td>
+    <td>Uncommented <code>app.use('/api/v1/analytics', require('./routes/analytics.routes'))</code>.</td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/manager/tenant-analytics.html</code></td>
+    <td>
+      Per-tenant analytics profile (Fig 13). Takes <code>?id=&lt;user_id&gt;</code> from URL.<br>
+      <strong>Score Gauge</strong> — Chart.js half-doughnut (<code>rotation: -90, circumference: 180,
+      cutout: 78%</code>). Canvas initialized with <code>setTimeout(0)</code> after <code>innerHTML</code>
+      to wait for DOM update.<br>
+      <strong>Breakdown cards</strong> — Payment Rate (60% weight, progress bar) and Tenancy Duration
+      (40% weight, months / 24 cap, progress bar).<br>
+      <strong>DSS Formula box</strong> — live computed values shown in monospace:<br>
+      <code>Score = (PR × 0.60) + (DurScore × 0.40) = result</code><br>
+      <strong>Recommendation banner</strong> — color-coded: green (HIGH), amber (MEDIUM), red (LOW).
+      Disclaimer: "Manager retains final authority."<br>
+      <strong>Score History table</strong> — shown only when tenant has records from multiple leases.<br>
+      <strong>Recalculate Score</strong> button — calls <code>POST /analytics/tenants/:id/recalculate</code>,
+      reloads page on success.<br>
+      <strong>No-score state</strong> — shown when TENANT_ANALYTICS has no record yet; explains
+      provisional screening for new tenants.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/analytics-dashboard.html</code></td>
+    <td>
+      Analytics overview dashboard (Fig 14).<br>
+      <strong>Stat cards</strong> — Occupancy, Collected, Overdue (Phase 9 pending — shows graceful
+      fallback), Avg Score (filled from analytics data), Open Tickets (Phase 9 pending).<br>
+      <strong>Payment Behavior chart</strong> — grouped bar chart, last 6 billing months,
+      On-time (green) vs. Late (red).<br>
+      <strong>Score Distribution</strong> — real HIGH/MEDIUM/LOW counts from API; doughnut chart.<br>
+      <strong>Tenant Continuity chart</strong> — bar per active-lease tenant, colored by classification.<br>
+      <strong>Composite Score Grid</strong> — table: Tenant · Unit · Score · Classification ·
+      Pay Rate · Duration · Recommendation · Profile link (<code>tenant-analytics.html?id=...</code>).<br>
+      <strong>Maintenance Resolution</strong> — placeholder with Phase 7 badge.<br>
+      <strong>Recalculate All Scores</strong> button — calls <code>POST /analytics/recalculate-all</code>;
+      used to backfill TENANT_ANALYTICS for tenants with existing verified payments.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/assets/js/layout.js</code></td>
+    <td>
+      Two fixes applied in Phase 6:<br>
+      1. <strong>Sidebar active highlight bug</strong> — replaced <code>href.endsWith(cur)</code>
+      with <code>href.split('/').pop() === cur</code> (previously <code>dashboard.html</code> also
+      highlighted <code>analytics-dashboard.html</code>).<br>
+      2. <strong>Analytics nav label</strong> — renamed from "Analytics Dashboard" to "Analytics" to
+      avoid label confusion with the Manager Dashboard.<br>
+      3. <strong>Analytics position</strong> — moved to bottom of MANAGER_NAV (periodic review tool,
+      not a daily operational screen).
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Bugs Found and Fixed</h3>
+<div class="bug-box">
+  <div class="bug-title">tenant-analytics.html: Wrong navbar structure</div>
+  <p>Was using <code>&lt;nav id="managerNav"&gt;</code> (tenant navbar pattern) instead of
+  <code>&lt;div id="wrapper"&gt;</code> + <code>&lt;div id="topbar"&gt;</code> (manager sidebar
+  pattern). <code>initManagerLayout()</code> calls
+  <code>document.getElementById('wrapper').insertAdjacentHTML(...)</code> which would throw
+  TypeError on null. Rewrote outer HTML structure to the correct manager layout.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Occupancy / Collected stat cards stuck on "Loading…"</div>
+  <p>Phase 9 API (<code>GET /dashboard/summary</code>) not yet built. The <code>loadDashboard()</code>
+  catch block was empty, leaving the initial "Loading…" spinner indefinitely. Fixed: initial text
+  changed to empty strings; catch block sets a "Phase 9 pending" label on stat sub-lines.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Sidebar active highlight: Analytics also highlighted when on Dashboard</div>
+  <p><code>href.endsWith('dashboard.html')</code> matched both <code>/manager/dashboard.html</code>
+  and <code>/manager/analytics-dashboard.html</code>. Fixed by switching to exact filename
+  comparison: <code>href.split('/').pop() === cur</code>.</p>
+</div>
+<div class="bug-box">
+  <div class="bug-title">Score distribution 0/0/0 on first load</div>
+  <p>TENANT_ANALYTICS was empty because all prior verified payments were recorded before Phase 6
+  was deployed — the recalculation hook did not exist yet. Fixed by adding
+  <code>POST /analytics/recalculate-all</code> endpoint and a "Recalculate All Scores" button
+  on the analytics dashboard. Ran once to backfill all existing tenants.</p>
+</div>
+
+<h3>Design Decisions</h3>
+<table>
+  <tr><th>Decision</th><th>Rationale</th></tr>
+  <tr>
+    <td>Score recalculation is non-fatal in payment controller</td>
+    <td>A score computation failure must never block a payment verification. The hook fires with
+    <code>.catch(e =&gt; console.error(...))</code> — the payment response always succeeds.</td>
+  </tr>
+  <tr>
+    <td>Chart.js initialized with <code>setTimeout(0)</code></td>
+    <td>Chart.js cannot initialize on a canvas that isn't in the DOM yet. Setting
+    <code>container.innerHTML = ...</code> and then immediately calling <code>new Chart()</code>
+    fails — the canvas isn't attached. <code>setTimeout(0)</code> defers to the next event loop
+    tick after the browser paints the new DOM.</td>
+  </tr>
+  <tr>
+    <td>Analytics nav item placed at the bottom of the sidebar</td>
+    <td>Analytics is a periodic decision-support tool (reviewed before renewals), not a daily
+    operational screen. Daily tools (Payments, Maintenance) belong higher in the nav.</td>
+  </tr>
+  <tr>
+    <td>Two separate dashboard pages retained</td>
+    <td>Manager Dashboard (Fig 10) = daily ops overview (occupancy, cash collected, open tickets).
+    Analytics Dashboard (Fig 14) = DSS scoring and tenant performance review. Different audiences,
+    different cadence. Combining them would violate the thesis spec (separate figures).</td>
+  </tr>
+  <tr>
+    <td>UPSERT pattern for TENANT_ANALYTICS</td>
+    <td>Each tenant-lease pair has exactly one analytics row. On recalculation, the engine checks
+    for an existing row and UPDATEs it (rather than inserting duplicates). INSERT only on first
+    computation. Keeps the table clean and query-efficient.</td>
+  </tr>
+</table>
+
+<!-- ─── PHASE 5 COMPLETE ───────────────────────────────────────────────── -->
+<h2>✅ Phase 5 — Invoices &amp; Payment Tracking (Complete)</h2>
+<p>Full invoice and payment lifecycle implemented and tested. Tenants submit proof uploaded to GCS;
+managers verify or reject; invoices update to paid on verification. Grace period and late fee rate are
+both configurable per lease. Three bugs found and fixed during review: <code>recordPayment</code>
+referenced a deleted constant, the Record Payment modal excluded overdue invoices, and overdue invoices
+were incorrectly blocked from payment submission.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/models/Payment.model.js</code></td>
+    <td>
+      Query helpers for PAYMENTS and INVOICES tables.<br>
+      Key methods: <code>create</code>, <code>findById</code> (JOINs INVOICES/LEASES/UNITS/PROPERTIES/USERS×2),
+      <code>findAll({ status, tenant_id })</code>, <code>findByTenant</code>, <code>verify</code>,
+      <code>reject</code>, <code>countConsecutiveLate</code> (last 5 verified payments, stops at first on-time),
+      <code>findInvoiceById</code> (includes <code>late_fee_rate</code> from LEASES JOIN),
+      <code>findAllInvoices</code>, <code>updateInvoiceStatus</code>, <code>findActiveLeases</code>,
+      <code>findPendingOverdue</code> (grace deadline passed), <code>findPendingPaymentForInvoice</code>,
+      <code>createInvoice</code>.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/utils/mailer.js</code></td>
+    <td>
+      MailerSend wrapper using raw Node.js <code>https</code> module. Gracefully skips all sends when
+      <code>MAILERSEND_API_KEY</code> is not set.<br>
+      Functions: <code>sendPaymentReminder</code>, <code>sendPaymentVerified</code>,
+      <code>sendPaymentRejected</code>, <code>sendOverdueAlert</code> (sends to both tenant and manager),
+      <code>sendEscalationAlert</code> (3+ consecutive late payments).
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/payment.controller.js</code></td>
+    <td>
+      <code>generateInvoices</code> — creates invoice for current billing month for each active lease
+      (collision-safe: skips if already exists). Manual trigger + Cloud Scheduler target.<br><br>
+      <code>markOverdue</code> — finds <code>pending</code> invoices past grace deadline, marks
+      <code>overdue</code>, sends <code>sendOverdueAlert</code> emails.<br><br>
+      <code>submitPayment</code> — tenant uploads proof; allows <code>pending</code> and <code>overdue</code>
+      invoices; blocks duplicate <code>pending_verification</code> submission; computes
+      <code>is_within_grace</code> and <code>late_fee_applied</code> using lease's <code>late_fee_rate</code>
+      (per-lease configurable); uploads proof to GCS.<br><br>
+      <code>recordPayment</code> — manager records cash/in-person payment; immediately verified;
+      uses lease's <code>late_fee_rate</code>; triggers escalation check.<br><br>
+      <code>verifyPayment</code> — marks verified, invoice paid, sends <code>sendPaymentVerified</code>,
+      checks escalation (≥3 consecutive late → <code>sendEscalationAlert</code>).<br><br>
+      <code>rejectPayment</code> — marks rejected, sends <code>sendPaymentRejected</code> with reason.<br><br>
+      <code>downloadProof</code> — streams GCS file inline (not attachment) so images/PDFs display in browser.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/payment.routes.js</code></td>
+    <td>
+      <code>GET /invoices/my</code> tenant · <code>GET /invoices</code> manager ·
+      <code>POST /invoices/generate</code> manager · <code>POST /invoices/mark-overdue</code> manager ·
+      <code>POST /invoices/:id/remind</code> manager ·
+      <code>GET /my</code> tenant · <code>GET /</code> manager · <code>POST /record</code> manager ·
+      <code>POST /</code> tenant (multer proof upload) ·
+      <code>PATCH /:id/verify</code> manager · <code>PATCH /:id/reject</code> manager ·
+      <code>GET /:id/proof</code> any auth · <code>GET /:id</code> any auth
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/models/Lease.model.js</code></td>
+    <td>Added <code>late_fee_rate</code> to <code>create()</code> INSERT — per-lease configurable late fee rate (0–100%). Default 5.00% applied to existing leases via DB migration.</td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/lease.controller.js</code></td>
+    <td>Added <code>late_fee_rate</code> validation (0–100) and passes it to <code>Lease.create()</code>.</td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/manager/payments.html</code></td>
+    <td>
+      Stats row: Total Expected (this month), Collected, Pending Verification, Overdue.<br>
+      Two tabs: <strong>Invoices</strong> (filter by status, Remind button for pending/overdue) and
+      <strong>Payment Submissions</strong> (filter by status, late fee display, grace badge, eye button).<br><br>
+      <strong>View Payment modal</strong> — full details, View Proof (blob URL via JWT fetch, popup-blocker safe),
+      Download Proof (anchor click, original filename from GCS path), Verify, Reject buttons.<br><br>
+      <strong>Record Payment modal</strong> — loads both <code>pending</code> and <code>overdue</code> invoices;
+      auto-fills amount on invoice select.<br><br>
+      Generate Invoices + Mark Overdue buttons in toolbar.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/tenant/payments.html</code></td>
+    <td>
+      Parallel-fetches invoices and payments. Next Due Card: overdue invoices surfaced first (red header),
+      then pending. Shows "awaiting verification" alert when a <code>pending_verification</code> payment
+      exists for that invoice.<br>
+      Payment form: amount (pre-filled from invoice), method select, proof file upload (required, enforced
+      with asterisk and client-side check), confirmation dialog before submit.<br>
+      All Invoices table + Payment History table (with grace badge and payment status).
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/manager/leases.html</code></td>
+    <td>
+      Added Late Fee Rate (%) input to Create Lease modal (default 5%, range 0–100, alongside Grace Period).
+      Shows Late Fee Rate in lease detail view. Resets to 5% on modal close.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Design Decisions</h3>
+<table>
+  <tr><th>Decision</th><th>Rationale</th></tr>
+  <tr>
+    <td>Late fee rate is per-lease, not per-unit</td>
+    <td>The late fee is a contractual term — two different tenants in the same unit can negotiate
+    different rates. Consistent with <code>grace_period_days</code> which is also per-lease.</td>
+  </tr>
+  <tr>
+    <td>Overdue invoices remain payable</td>
+    <td>Overdue status means the grace period passed — it does not mean the debt is cancelled.
+    Tenants must be able to settle overdue invoices. Both <code>pending</code> and <code>overdue</code>
+    statuses are accepted by <code>submitPayment</code> and <code>recordPayment</code>.</td>
+  </tr>
+  <tr>
+    <td>Proof download uses blob URL + anchor click</td>
+    <td><code>window.open()</code> after an <code>await</code> is blocked by browser popup blockers.
+    View Proof opens a blank window synchronously then assigns the blob URL after fetch. Download uses
+    a temporary anchor element — no popup blocker applies.</td>
+  </tr>
+  <tr>
+    <td>Cloud Scheduler not yet configured</td>
+    <td>The <code>generateInvoices</code> and <code>markOverdue</code> endpoints are ready. Cloud Scheduler
+    will point to them on Cloud Run deployment. The manager's Generate/Mark Overdue buttons are the
+    dev-mode equivalent.</td>
+  </tr>
+</table>
+
+<!-- ─── PHASE 4 COMPLETE ───────────────────────────────────────────────── -->
+<h2>✅ Phase 4 — Leases &amp; E-Signature (Complete)</h2>
+<p>Full lease lifecycle is implemented and tested end-to-end. Documenso is integrated with the correct
+4-step API flow (create document → upload PDF to pre-signed S3 URL → add signature fields → send).
+Only the tenant signs via Documenso; the manager reviews the signed copy and activates the lease as
+their formal acceptance — recorded in the audit log with their user ID and timestamp. Signed PDFs are
+stored in GCS and streamed through Express for authenticated download.</p>
+
+<h3>Backend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>backend/models/Lease.model.js</code></td>
+    <td>
+      Query helpers for LEASES and INVOICES tables.<br>
+      Key methods: <code>create</code>, <code>findById</code> (JOINs UNITS/PROPERTIES/USERS×2),
+      <code>findAll</code> (sorted <code>end_date ASC</code>), <code>findByTenant</code>,
+      <code>findByApplication</code>, <code>updateStatus</code>, <code>saveSignedUrl</code>
+      (stores URL without activating), <code>activate</code> (sets status + timestamps),
+      <code>cancelPendingInvoices</code>, <code>createInvoice</code>, <code>findInvoicesByLease</code>.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/utils/leasePdf.js</code></td>
+    <td>
+      Generates an A4 lease agreement PDF using pdfkit. Sections: header, parties, property &amp; unit
+      details, lease terms, tenant obligations, landlord obligations, signature area.
+      Returns a Buffer — used when manager selects auto-generate mode.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/utils/documenso.js</code></td>
+    <td>
+      Documenso REST API v1 integration. Correct 4-step flow:<br>
+      1. <code>POST /documents</code> (JSON, not multipart) → gets <code>uploadUrl</code> + <code>documentId</code><br>
+      2. <code>PUT</code> PDF buffer to pre-signed S3 URL (no auth header)<br>
+      3. <code>POST /documents/:id/fields</code> — adds tenant SIGNATURE field at bottom-left (page %)<br>
+      4. <code>POST /documents/:id/send</code> — triggers email to tenant<br><br>
+      Also: <code>sendDocument</code>, <code>getDocument</code>, <code>downloadSignedPdf</code>
+      (follows redirects), <code>deleteDocument</code> (requires <code>{ reason }</code> body).
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/lease.controller.js</code></td>
+    <td>
+      <code>createLease</code> — validates approved application, prevents duplicates, uses manager's
+      uploaded PDF (<code>req.file</code>) or auto-generates; uploads draft to GCS; sends to tenant via
+      Documenso (non-fatal on failure); creates LEASES row.<br><br>
+      <code>documensoWebhook</code> — <code>document.completed</code>: downloads signed PDF from Documenso,
+      saves to GCS, stores URL via <code>saveSignedUrl</code>. Does NOT auto-activate — manager reviews
+      and activates manually. <code>document.signed</code>: sets <code>tenant_signed_at</code>.<br><br>
+      <code>manualActivate</code> — manager clicks Activate after reviewing signed copy; calls
+      <code>activateLease()</code> which sets status → <code>active</code>, unit → <code>occupied</code>,
+      generates first INVOICE row (due 1st of next month).<br><br>
+      <code>uploadSignedPdf</code> — offline path; saves PDF to GCS, stores URL only (no activation).<br>
+      <code>terminateLease</code> — active leases only; sets status → <code>terminated</code>, cancels
+      pending invoices, unit → <code>available</code>.<br>
+      <code>deleteLease</code> — pending_signature only; voids Documenso doc (non-fatal), hard deletes row.<br>
+      <code>downloadSignedLease</code> — strips <code>gs://bucket/</code> prefix, streams via
+      <code>file.createReadStream().pipe(res)</code> with <code>Content-Disposition: attachment</code>.<br>
+      <code>listLeases</code>, <code>myLeases</code> (with invoices), <code>getLease</code>.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/routes/lease.routes.js</code></td>
+    <td>
+      <code>POST /webhook</code> — no auth (Documenso calls this)<br>
+      <code>GET /</code> manager — list all leases<br>
+      <code>POST /</code> manager — create lease (<code>uploadPdf.single('template')</code> for optional PDF)<br>
+      <code>POST /:id/activate</code> manager — review &amp; activate<br>
+      <code>PATCH /:id/terminate</code> manager — terminate active lease<br>
+      <code>DELETE /:id</code> manager — delete unsigned lease<br>
+      <code>POST /:id/upload-signed</code> manager — offline PDF upload<br>
+      <code>GET /my</code> tenant — own leases with invoices<br>
+      <code>GET /:id/download-signed</code> authenticated — stream signed PDF<br>
+      <code>GET /:id</code> authenticated — single lease (tenant sees own only)
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/controllers/auth.controller.js</code></td>
+    <td>Added <code>full_name</code> to JWT payload — required by lease controller for PDF generation.</td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+  <tr>
+    <td><code>backend/models/Application.model.js</code></td>
+    <td>Added <code>p.address</code> to <code>findById</code> SELECT — needed for lease PDF generation.</td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>Frontend Files</h3>
+<table>
+  <tr><th>File</th><th>What It Does</th><th>Status</th></tr>
+  <tr>
+    <td><code>frontend/manager/leases.html</code></td>
+    <td>
+      Status filter tabs (All / Pending Signature / Active / Expired / Terminated). Color-coded rows:
+      blue (pending), amber (≤60 days remaining), red (expired).<br><br>
+      <strong>Create Lease modal</strong> — selects from approved applications (auto-fills deposit as
+      2× rent, defaults dates to today + 1 year). PDF mode toggle: <em>Upload Lease Contract</em>
+      (default, left) or <em>Auto-generate lease PDF</em> (right). Always submits as FormData.<br><br>
+      <strong>View modal actions by status:</strong><br>
+      <code>pending_signature</code> — Activate Lease + Upload Signed PDF + Delete<br>
+      <code>active</code> — Terminate Lease (red)<br>
+      Any status with signed PDF — Download Signed PDF<br><br>
+      Download uses <code>fetch</code> + JWT header + blob URL trick (authenticated GCS stream).
+      Terminate prompts for reason, confirms, then refreshes list.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/tenant/lease.html</code></td>
+    <td>
+      Fetches <code>GET /api/v1/leases/my</code>. Shows all leases (newest first). Each lease card
+      shows: pending signature banner (if applicable), lease details DL, payment schedule table,
+      days-remaining indicator, and Download Signed Lease PDF button when available.
+    </td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
+    <td><code>frontend/tenant/dashboard.html</code></td>
+    <td>
+      Updated to parallel-fetch applications and leases (<code>Promise.all</code>). Populates unit
+      card, payment card, quick stats, and invoice activity feed when an active lease exists.
+    </td>
+    <td><span class="badge badge-done">Updated</span></td>
+  </tr>
+</table>
+
+<h3>End-to-End Lease Flow (Tested and Working)</h3>
+<table>
+  <tr><th>Step</th><th>Actor</th><th>Action</th><th>Result</th></tr>
+  <tr>
+    <td>1</td><td>Manager</td>
+    <td>Opens Leases → Create Lease → selects approved application → uploads contract PDF or auto-generates → clicks Create &amp; Send for Signing</td>
+    <td>Lease row created (<code>pending_signature</code>); Documenso sends signing email to tenant</td>
+  </tr>
+  <tr>
+    <td>2</td><td>Tenant</td>
+    <td>Opens Documenso signing email → reviews contract → signs</td>
+    <td>Documenso fires webhook → signed PDF saved to GCS → <code>tenant_signed_at</code> recorded</td>
+  </tr>
+  <tr>
+    <td>3</td><td>Manager</td>
+    <td>Opens lease in Lease Management → clicks Download Signed PDF → reviews → clicks Activate Lease</td>
+    <td>Status → <code>active</code>; unit → <code>occupied</code>; first invoice generated</td>
+  </tr>
+  <tr>
+    <td>4</td><td>Tenant</td>
+    <td>Opens My Lease page</td>
+    <td>Sees lease details, days remaining, payment schedule, download button</td>
+  </tr>
+  <tr>
+    <td>5 (alt)</td><td>Manager</td>
+    <td>Uploads already-signed PDF (offline/in-person) → clicks Activate Lease</td>
+    <td>Same result as steps 2–3 but bypasses Documenso entirely</td>
+  </tr>
+  <tr>
+    <td>6 (alt)</td><td>Manager</td>
+    <td>Terminates an active lease</td>
+    <td>Status → <code>terminated</code>; pending invoices cancelled; unit → <code>available</code></td>
+  </tr>
+</table>
+
+<h3>Design Decisions</h3>
+<table>
+  <tr><th>Decision</th><th>Rationale</th></tr>
+  <tr>
+    <td>Tenant-only Documenso signer</td>
+    <td>Manager's contract template may already have their signature. Manager's <code>Activate</code>
+    click is their formal system-level acceptance (audit-logged with user ID + timestamp). Once
+    Phase 8 (MailerSend) is wired, the manager will receive an email when the tenant signs.</td>
+  </tr>
+  <tr>
+    <td>Webhook saves URL but does not auto-activate</td>
+    <td>Manager must review the tenant-signed copy before activating. Prevents auto-activation
+    if the tenant signed a wrong or outdated version.</td>
+  </tr>
+  <tr>
+    <td>Terminated leases are not deletable</td>
+    <td>Audit trail for RA 10173 compliance. Payment history and analytics reference the terminated
+    lease. To re-lease to the same tenant, create a new application → new lease.</td>
+  </tr>
+  <tr>
+    <td>Upload Lease Contract as default PDF mode</td>
+    <td>Most property managers in practice have their own standard contract. Auto-generate is
+    the fallback for managers who don't.</td>
+  </tr>
+</table>
 
 <!-- ─── PHASE 3 COMPLETE ───────────────────────────────────────────────── -->
 <h2>✅ Phase 3 — Applications &amp; Document Uploads (Complete)</h2>
@@ -88,7 +1605,7 @@ application review, and status visibility are all wired to real API endpoints.</
   <tr>
     <td><code>backend/models/Application.model.js</code></td>
     <td><code>create</code>, <code>findAll({ status, unit_id })</code> with doc_count subquery,
-    <code>findById</code> (joins USERS/UNITS/PROPERTIES), <code>findByTenant</code>,
+    <code>findById</code> (joins USERS/UNITS/PROPERTIES + <code>p.address</code>), <code>findByTenant</code>,
     <code>updateStatus</code>, <code>addDocument</code>, <code>getDocuments</code>,
     <code>findExpired</code>.</td>
     <td><span class="badge badge-done">Done</span></td>
@@ -146,97 +1663,35 @@ application review, and status visibility are all wired to real API endpoints.</
   <tr>
     <td><code>frontend/manager/applications.html</code></td>
     <td>
-      Fully wired to the real API. Status tabs (All / Pending / Under Review / Approved / Rejected /
-      Expired) with live badge count. Review modal shows applicant details, contact info, monthly rent,
-      documents list, and notes.<br><br>
-      Actions: <em>Mark Under Review</em>, <em>Approve</em>, <em>Reject</em> for open applications.
-      <em>Withdraw Approval</em> button appears for approved applications (releases unit back to
-      available). Action buttons hidden for rejected/expired (read-only).<br><br>
-      <em>Run Expiry Check</em> button manually triggers the expire endpoint.
+      Fully wired to the real API. Status tabs with live badge count. Review modal shows applicant
+      details, documents list, and notes. Actions: Mark Under Review, Approve, Reject, Withdraw Approval.
+      Run Expiry Check button for manual trigger.
     </td>
     <td><span class="badge badge-done">Done</span></td>
   </tr>
   <tr>
     <td><code>frontend/manager/tenants.html</code></td>
     <td>
-      Restructured with two tabs:<br>
-      <strong>Active Tenants</strong> — mock data (wired to real API in Phase 6 when analytics scores
-      are available).<br>
-      <strong>Pending Verification</strong> — real API; red badge shows count of pending registrations.
-      Clicking <em>Verify</em> opens a confirmation modal showing name, email, mobile, and registration
-      date before committing.
+      Two tabs: Active Tenants (wired to real API in Phase 6 when scores available) and
+      Pending Verification (real API with red badge count and confirm modal).
     </td>
     <td><span class="badge badge-done">Done</span></td>
   </tr>
   <tr>
     <td><code>frontend/tenant/browse.html</code></td>
     <td>
-      Fetches real available units from <code>GET /api/v1/units?status=available</code>. Reserve button
-      opens a confirmation modal (7-business-day hold notice) then posts to
-      <code>POST /api/v1/applications</code>. Grid refreshes after successful submission — reserved
-      unit disappears. Error messages shown inline in modal.
+      Fetches real available units. Reserve button confirms → posts application → unit disappears
+      from grid. Error messages shown inline.
     </td>
     <td><span class="badge badge-done">Done</span></td>
   </tr>
   <tr>
     <td><code>frontend/tenant/dashboard.html</code></td>
     <td>
-      Calls <code>GET /api/v1/applications/my</code> on load. Shows a live status card for the most
-      recent application: Pending (yellow), Under Review (blue), Approved (green), Rejected/Expired
-      (red/grey with Browse Units button). Manager's review notes displayed when present. Full
-      lease/payment dashboard section stays hidden until Phase 4 activates a lease.
+      Parallel-fetches applications and leases. Shows application status card or full lease/payment
+      dashboard depending on whether an active lease exists.
     </td>
     <td><span class="badge badge-done">Done</span></td>
-  </tr>
-</table>
-
-<h3>End-to-End Flow (Tested and Working)</h3>
-<table>
-  <tr><th>Step</th><th>Actor</th><th>Action</th><th>Result</th></tr>
-  <tr>
-    <td>1</td><td>Tenant</td>
-    <td>Registers at <code>/register.html</code></td>
-    <td>Account created, <code>is_verified = 0</code>, login blocked</td>
-  </tr>
-  <tr>
-    <td>2</td><td>Manager</td>
-    <td>Opens Tenants → Pending Verification tab → clicks Verify</td>
-    <td>Reviews modal, confirms → <code>is_verified = 1</code>, badge count drops</td>
-  </tr>
-  <tr>
-    <td>3</td><td>Tenant</td>
-    <td>Logs in, goes to Browse Units</td>
-    <td>Sees real available units from database</td>
-  </tr>
-  <tr>
-    <td>4</td><td>Tenant</td>
-    <td>Clicks Reserve → Confirm</td>
-    <td>Application created, unit status → <code>reserved</code>, unit disappears from browse grid</td>
-  </tr>
-  <tr>
-    <td>5</td><td>Tenant</td>
-    <td>Views Dashboard</td>
-    <td>Sees "Application Under Evaluation" card with unit name and submitted date</td>
-  </tr>
-  <tr>
-    <td>6</td><td>Manager</td>
-    <td>Opens Applications → clicks Review</td>
-    <td>Sees applicant details, doc count, expiry date; can approve/reject/mark under review</td>
-  </tr>
-  <tr>
-    <td>7</td><td>Manager</td>
-    <td>Approves application</td>
-    <td>Status → <code>approved</code>; unit stays <code>reserved</code> pending lease</td>
-  </tr>
-  <tr>
-    <td>8</td><td>Tenant</td>
-    <td>Refreshes Dashboard</td>
-    <td>Sees "Application Approved — lease agreement coming next"</td>
-  </tr>
-  <tr>
-    <td>9</td><td>Manager</td>
-    <td>Withdraws approval (if tenant changes mind)</td>
-    <td>Status → <code>rejected</code>, unit → <code>available</code></td>
   </tr>
 </table>
 
@@ -262,7 +1717,7 @@ application review, and status visibility are all wired to real API endpoints.</
   </tr>
   <tr>
     <td><code>backend/middleware/auth.middleware.js</code></td>
-    <td>Verifies Bearer JWT, attaches <code>req.user</code>.</td>
+    <td>Verifies Bearer JWT, attaches <code>req.user</code> (includes <code>full_name</code> since Phase 4).</td>
     <td><span class="badge badge-done">Done</span></td>
   </tr>
   <tr>
@@ -272,8 +1727,8 @@ application review, and status visibility are all wired to real API endpoints.</
   </tr>
   <tr>
     <td><code>backend/controllers/auth.controller.js</code></td>
-    <td><code>POST /register</code> (bcrypt, tenant only) · <code>POST /login</code> (JWT, blocks
-    unverified tenants with clear message).</td>
+    <td><code>POST /register</code> (bcrypt, tenant only) · <code>POST /login</code> (JWT with
+    <code>full_name</code>, blocks unverified tenants with clear message).</td>
     <td><span class="badge badge-done">Done</span></td>
   </tr>
   <tr>
@@ -333,18 +1788,18 @@ application review, and status visibility are all wired to real API endpoints.</
   <tr><th>Branch</th><th>State</th><th>Note</th></tr>
   <tr>
     <td><code>rence</code> (active)</td>
-    <td>Phases 1, 2 &amp; 3 complete — backend + frontend fully wired</td>
-    <td>All active development is here</td>
+    <td>All phases + post-phase enhancements complete — fully wired and UAT-ready</td>
+    <td>All active development is here. Merge to main before UAT.</td>
   </tr>
   <tr>
     <td><code>praveen</code></td>
-    <td>Phase 1 + Phase 2 backend + properties UI — behind rence</td>
-    <td>Behind by Phase 3 work</td>
+    <td>Behind rence — Phase 1 + Phase 2 backend + properties UI</td>
+    <td>Behind by Phases 3–9 and post-phase work</td>
   </tr>
   <tr>
     <td><code>main</code></td>
-    <td>Praveen's frontend design — behind active branch</td>
-    <td>Needs update before UAT</td>
+    <td>Behind active branch</td>
+    <td>Merge <code>rence</code> → <code>main</code> before UAT</td>
   </tr>
   <tr>
     <td><code>jc</code></td>
@@ -357,36 +1812,29 @@ application review, and status visibility are all wired to real API endpoints.</
 <h2>📋 Recommended Next Steps</h2>
 
 <div class="next-box">
-  <div class="next-title">1. Set up Documenso (needed before Phase 4)</div>
-  <p>Create a Documenso account, get an API key, and add <code>DOCUMENSO_API_KEY</code> and
-  <code>DOCUMENSO_API_URL</code> to <code>.env</code>. Configure a webhook endpoint so Documenso
-  can notify the backend when both parties have signed.</p>
+  <div class="next-title">1. Reset Test Data Before UAT</div>
+  <p>All 9 phases were developed with test records in the database — test payments, maintenance tickets,
+  and analytics scores from development. Before the UAT session with Sir Alvin Del Mundo, run a database
+  reset script that truncates all transactional tables (PAYMENTS, INVOICES, MAINTENANCE_REQUESTS,
+  TENANT_ANALYTICS, NOTIFICATIONS, APPLICATIONS, LEASES) while preserving USERS, PROPERTIES, and UNITS.
+  This ensures the evaluator's actions produce clean, readable stats on all dashboards.</p>
 </div>
 
 <div class="next-box">
-  <div class="next-title">2. Phase 4 — Leases &amp; E-Signature (Next Priority)</div>
-  <p>Auto-generate a lease from an approved application via the Documenso API. Send to both tenant
-  and manager for digital signing. Webhook handler marks lease as <code>active</code> when both
-  parties sign — this flips the unit to <code>occupied</code> and generates the first invoice row.
-  Also support offline PDF upload (manager uploads a paper-signed PDF directly to GCS).<br><br>
-  Key endpoints:<br>
-  <code>POST /api/v1/leases</code> — create lease from approved application, send via Documenso<br>
-  <code>POST /api/v1/leases/webhook</code> — Documenso callback on signing events<br>
-  <code>GET /api/v1/leases</code> — manager list sorted by expiry, includes days-remaining<br>
-  <code>GET /api/v1/leases/:id</code> — single lease with signed PDF URL</p>
+  <div class="next-title">2. Merge <code>praveen</code> → <code>main</code></div>
+  <p>All development has been on the <code>rence</code> branch. Merge to <code>main</code> before UAT
+  so the repository reflects the final system state. Tag the release (e.g. <code>v1.0.0-uat</code>)
+  for thesis submission traceability.</p>
 </div>
 
 <div class="next-box">
-  <div class="next-title">3. Phase 5 — Invoices &amp; Payment Tracking</div>
-  <p>Cloud Scheduler generates monthly INVOICE rows for all active leases. Tenant uploads payment
-  proof (GCS). Manager verifies or rejects. Grace period logic + late fee computation. Overdue
-  escalation after 3 consecutive late payments (MailerSend alert).</p>
-</div>
-
-<div class="next-box">
-  <div class="next-title">4. Phases 6–9 — Analytics, Maintenance, Notifications, Dashboard</div>
-  <p>Build in order — Analytics (Phase 6) depends on verified payment data from Phase 5. Dashboard
-  (Phase 9) is last — pure aggregations over all prior phases.</p>
+  <div class="next-title">3. Deployment (Post-UAT) — Cloud Run + Cloud Scheduler</div>
+  <p>After UAT is complete, deploy the Express backend to Cloud Run for a publicly accessible URL.
+  Then configure Cloud Scheduler to hit two endpoints on a cron schedule:<br>
+  • <code>POST /api/v1/payments/invoices/generate</code> — 1st of every month (auto-invoice generation)<br>
+  • <code>POST /api/v1/leases/check-expiry</code> — daily (60-day expiry warning, deduped per 7 days)<br>
+  All other infrastructure (TiDB, Firebase, GCS, MailerSend, Documenso) is already live and will
+  continue working without change on Cloud Run.</p>
 </div>
 
 <!-- ─── REMAINING BACKEND PHASES ──────────────────────────────────────── -->
@@ -410,34 +1858,40 @@ application review, and status visibility are all wired to real API endpoints.</
   </tr>
   <tr>
     <td>4</td><td>Leases</td>
-    <td>Documenso API — generate, send for signature, webhook; offline PDF upload; unit → occupied on activation</td>
-    <td><span class="badge badge-next">Up Next</span></td>
+    <td>Documenso API (tenant-only signer), upload own PDF or auto-generate, webhook, activate, terminate, delete, GCS stream download</td>
+    <td><span class="badge badge-done">Complete</span></td>
   </tr>
   <tr>
     <td>5</td><td>Payments</td>
-    <td>Auto-invoice via Cloud Scheduler, proof upload to GCS, verify/reject, grace period, late fees, overdue escalation</td>
-    <td><span class="badge badge-todo">Pending</span></td>
+    <td>Auto-invoice via Cloud Scheduler, proof upload to GCS, verify/reject, grace period, per-lease late fee rate, overdue escalation</td>
+    <td><span class="badge badge-done">Complete</span></td>
   </tr>
   <tr>
     <td>6</td><td>Analytics Engine</td>
     <td>DSS formula in <code>utils/analyticsEngine.js</code>; auto-trigger on payment verify;
-    <code>Score = (payment_rate × 0.60) + (min(months/24,1) × 100 × 0.40)</code></td>
-    <td><span class="badge badge-todo">Pending</span></td>
+    <code>Score = (payment_rate × 0.60) + (min(months/24,1) × 100 × 0.40)</code>;
+    per-tenant profile (Fig 13) + analytics dashboard (Fig 14)</td>
+    <td><span class="badge badge-done">Complete</span></td>
   </tr>
   <tr>
     <td>7</td><td>Maintenance</td>
-    <td>File/assign/resolve, GCS photo upload, resolution time tracking</td>
-    <td><span class="badge badge-todo">Pending</span></td>
+    <td>File/assign/resolve, GCS photo upload, resolution time tracking; feeds analytics dashboard as contextual data only</td>
+    <td><span class="badge badge-done">Complete</span></td>
   </tr>
   <tr>
     <td>8</td><td>Notifications</td>
-    <td>Firebase Realtime writes, MailerSend emails, Cloud Pub/Sub dispatcher</td>
-    <td><span class="badge badge-todo">Pending</span></td>
+    <td>Firebase Realtime writes, MailerSend emails (account verified, app approved/rejected, lease terminated/signed, payment verified/rejected, overdue). Cloud Pub/Sub replaced by direct calls.</td>
+    <td><span class="badge badge-done">Complete</span></td>
   </tr>
   <tr>
     <td>9</td><td>Dashboard</td>
     <td>Aggregation endpoints for Manager Dashboard charts (reads all prior phases)</td>
-    <td><span class="badge badge-todo">Pending</span></td>
+    <td><span class="badge badge-done">Complete</span></td>
+  </tr>
+  <tr>
+    <td>+</td><td>Auth Enhancements &amp; Admin User Management</td>
+    <td>Admin edit user / verify / unverify; tenant profile editing; avatar upload (Cropper.js crop modal, GCS proxy, deferred save); forgot / reset password via email OTP</td>
+    <td><span class="badge badge-done">Complete</span></td>
   </tr>
 </table>
 
@@ -462,29 +1916,30 @@ application review, and status visibility are all wired to real API endpoints.</
     <td><span class="badge badge-done">Done</span></td>
   </tr>
   <tr>
+    <td>Documenso</td>
+    <td>E-signature API for digital lease signing. Account active, API key configured in <code>.env</code>.
+    Tenant-only signing flow tested end-to-end. Webhook configured for production (Cloud Run URL needed).</td>
+    <td><span class="badge badge-done">Done</span></td>
+  </tr>
+  <tr>
     <td>Cloud Run</td>
-    <td>Hosts the Node.js/Express backend (serverless)</td>
-    <td><span class="badge badge-todo">Not set up</span></td>
+    <td>Hosts the Node.js/Express backend (serverless). Not needed for UAT — system runs locally via <code>npm run dev</code>.</td>
+    <td><span class="badge badge-partial">Deployment phase</span></td>
   </tr>
   <tr>
     <td>Cloud Scheduler</td>
-    <td>Monthly invoice generation, 60-day lease expiry reminders</td>
-    <td><span class="badge badge-todo">Not set up</span></td>
+    <td>Monthly invoice generation (<code>POST /payments/invoices/generate</code>) and 60-day lease expiry check (<code>POST /leases/check-expiry</code>). Both endpoints are ready; Cloud Scheduler provides the automated cron trigger post-deployment. For UAT, trigger manually via Postman.</td>
+    <td><span class="badge badge-partial">Deployment phase</span></td>
   </tr>
   <tr>
     <td>Cloud Pub/Sub</td>
-    <td>Async notification dispatch between modules</td>
-    <td><span class="badge badge-todo">Not set up</span></td>
-  </tr>
-  <tr>
-    <td>Documenso</td>
-    <td>E-signature API for digital lease signing</td>
-    <td><span class="badge badge-todo">Not set up — needed for Phase 4</span></td>
+    <td>Async notification dispatch — replaced by direct non-fatal controller calls to notifier.js + mailer.js. Same functional outcome, simpler infrastructure. Removed from .env.</td>
+    <td><span class="badge badge-partial">Not used</span></td>
   </tr>
   <tr>
     <td>MailerSend</td>
-    <td>Payment reminders, overdue alerts, lease activation emails</td>
-    <td><span class="badge badge-todo">Not set up — needed for Phase 5</span></td>
+    <td>10 email templates: account verified, application approved/rejected, lease terminated, lease signed (manager), payment verified/rejected, overdue alert, escalation alert, admin OTP (2FA), password reset OTP. Trial plan, test domain configured.</td>
+    <td><span class="badge badge-done">Done (Phase 8)</span></td>
   </tr>
 </table>
 

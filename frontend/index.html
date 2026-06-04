@@ -85,7 +85,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 84px 24px 80px;
+      padding: 48px 24px 40px;
     }
 
     .hero-inner {
@@ -103,7 +103,7 @@
     }
 
     .hero-copy {
-      margin: 20px 0 31px;
+      margin: 14px 0 24px;
       color: var(--text-muted);
       font-size: 21px;
       line-height: 1.45;
@@ -113,7 +113,7 @@
       display: flex;
       justify-content: center;
       gap: 14px;
-      margin-bottom: 142px;
+      margin-bottom: 40px;
     }
 
     .btn-main {
@@ -150,7 +150,7 @@
       grid-template-columns: repeat(4, 1fr);
       gap: 56px;
       align-items: start;
-      padding: 34px 36px 36px;
+      padding: 42px 44px 44px;
       border: 1px solid #a7f3d0;
       border-radius: 12px;
       background: #dcfce7;
@@ -163,13 +163,13 @@
 
     .feature-icon {
       display: block;
-      margin-bottom: 8px;
+      margin-bottom: 12px;
       font-size: 40px;
       line-height: 1;
     }
 
     .feature h2 {
-      margin: 0 0 14px;
+      margin: 0 0 10px;
       color: #064e3b;
       font-size: 18px;
       font-weight: 700;
@@ -180,8 +180,8 @@
       max-width: 230px;
       margin: 0 auto;
       color: #315b4c;
-      font-size: 18px;
-      line-height: 1.75;
+      font-size: 15px;
+      line-height: 1.6;
     }
 
     .footer {
@@ -195,7 +195,7 @@
 
     @media (max-width: 900px) {
       .hero-actions {
-        margin-bottom: 72px;
+        margin-bottom: 32px;
       }
 
       .features {
@@ -207,7 +207,7 @@
 
     /* ── Available Units ── */
     .units-section {
-      padding: 0 24px 72px;
+      padding: 0 24px 40px;
     }
     .units-section-inner {
       max-width: 1120px;
@@ -278,7 +278,7 @@
 
       .hero {
         align-items: flex-start;
-        padding: 64px 18px;
+        padding: 36px 18px;
       }
 
       .hero h1 {
@@ -318,7 +318,7 @@
 <main>
   <section class="hero">
     <div class="hero-inner">
-      <img src="./assets/img/logo.png" alt="PropRMS Logo" style="width:420px;height:200px;margin-bottom:1.5rem;margin-left:80px;">
+      <img src="./assets/img/logo.png" alt="PropRMS Logo" style="width:320px;height:150px;margin-bottom:1rem;margin-left:60px;">
       <h1>Property Rental Management System</h1>
       <p class="hero-copy">Manage properties, payments, and tenants &mdash; all in one place.</p>
 
@@ -356,63 +356,25 @@
   </section>
 </main>
 
-<!-- Available Units (public browse) -->
+<!-- Browse Properties CTA -->
 <section class="units-section">
-  <div class="units-section-inner">
-    <h2>Available Units</h2>
-    <p class="section-sub">Browse units currently open for lease. Login to submit an application.</p>
-    <div class="units-grid" id="unitsGrid">
-      <p class="units-loading">Loading available units…</p>
-    </div>
+  <div class="units-section-inner" style="text-align:center;">
+    <h2>Looking for a place?</h2>
+    <p class="section-sub">Browse all available units open for lease.</p>
+    <a href="./properties-guest.html" class="btn-main primary" style="margin-top:18px;font-size:16px;height:50px; ">View Available Properties</a>
   </div>
 </section>
 
 <footer class="footer">
   Cloud-Based Property Rental Management System with Tenant Analytics &middot; Map&uacute;a University &middot; Del Rosario, Sampoleo, Mirchandani &middot; 2026
 </footer>
+
 <script>
-  const UNIT_TYPE_LABELS = { studio: 'Studio', '1br': '1-Bedroom', '2br': '2-Bedroom', '3br': '3-Bedroom', commercial: 'Commercial' };
-
-  async function loadAvailableUnits() {
-    const grid = document.getElementById('unitsGrid');
-    try {
-      const res  = await fetch('/api/v1/units');
-      const json = await res.json();
-      const units = json.data || [];
-
-      if (units.length === 0) {
-        grid.innerHTML = '<p class="units-empty">No units available right now. Check back soon.</p>';
-        return;
-      }
-
-      grid.innerHTML = units.map(u => {
-        const type  = UNIT_TYPE_LABELS[u.unit_type] || u.unit_type;
-        const meta  = [
-          u.floor_number   ? `Floor ${u.floor_number}` : null,
-          u.floor_area_sqm ? `${u.floor_area_sqm} sqm`  : null,
-        ].filter(Boolean).join(' · ');
-
-        return `
-          <div class="unit-card">
-            <div class="unit-card-top">
-              <span class="unit-name">${u.unit_name}</span>
-              <span class="unit-avail-badge">Available</span>
-            </div>
-            <div class="unit-prop">&#128205; ${u.property_name}</div>
-            <div class="unit-prop" style="font-size:12px;color:#9CA3AF;">${u.address || ''}</div>
-            <div class="unit-meta">${type}${meta ? ' &middot; ' + meta : ''}</div>
-            <div class="unit-rent">&#8369;${Number(u.monthly_rent).toLocaleString()} <span>/ month</span></div>
-            <div class="unit-cta">
-              <a href="./login.html">Login to Apply</a>
-            </div>
-          </div>`;
-      }).join('');
-    } catch {
-      grid.innerHTML = '<p class="units-empty">Could not load units. Please try again later.</p>';
-    }
-  }
-
-  loadAvailableUnits();
+  // Prefetch units data so it's cached when user navigates to properties-guest.html
+  fetch('/api/v1/units').then(r => r.json()).then(json => {
+    sessionStorage.setItem('cachedUnits', JSON.stringify(json.data || []));
+    sessionStorage.setItem('cachedUnitsTime', Date.now().toString());
+  }).catch(() => {});
 </script>
 </body>
 </html>

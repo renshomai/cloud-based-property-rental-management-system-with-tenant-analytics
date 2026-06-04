@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PropRMS — Teammate Setup &amp; Progress Guide</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 980px; margin: 0 auto; padding: 2rem 1.5rem; color: #1a1a1a; font-size: 0.93rem; line-height: 1.65; background: #fff; }
+
+  /* ── Header ── */
+  h1 { font-size: 2rem; font-weight: 800; color: #1b5e3b; margin-bottom: 0.2rem; }
+  .subtitle { color: #555; font-size: 0.9rem; margin-bottom: 1.5rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 2.5rem; font-size: 0.85rem; margin-bottom: 2rem; }
+  .meta div { line-height: 1.9; }
+  .meta strong { display: block; color: #444; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ── Status banner ── */
+  .status-box { border: 2px solid #1b8c5e; border-radius: 10px; padding: 1rem 1.5rem; background: #f0faf5; margin-bottom: 2.5rem; }
+  .status-box .headline { font-weight: 700; font-size: 1rem; color: #1b5e3b; margin-bottom: 0.3rem; }
+  .status-box p { margin: 0; color: #333; font-size: 0.88rem; }
+
+  /* ── Section headings ── */
+  h2 { font-size: 1.15rem; font-weight: 700; margin-top: 2.8rem; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #e5e5e5; padding-bottom: 0.4rem; color: #111; }
+  h3 { font-size: 0.88rem; font-weight: 700; color: #444; margin: 1.3rem 0 0.5rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ── Tables ── */
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-bottom: 1.2rem; }
+  th { background: #1b5e3b; color: #fff; text-align: left; padding: 0.55rem 0.8rem; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.4px; }
+  td { padding: 0.5rem 0.8rem; border-bottom: 1px solid #eee; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafafa; }
+
+  /* ── Code ── */
+  code { background: #f0f0f0; padding: 1px 5px; border-radius: 3px; font-size: 0.82rem; font-family: 'SF Mono', 'Fira Code', monospace; }
+  pre { background: #1e1e2e; color: #cdd6f4; padding: 1rem 1.2rem; border-radius: 8px; font-size: 0.82rem; font-family: 'SF Mono', 'Fira Code', monospace; overflow-x: auto; margin: 0.6rem 0 1rem; line-height: 1.6; }
+  pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+
+  /* ── Badges ── */
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+  .badge-done    { background: #d1fae5; color: #065f46; }
+  .badge-partial { background: #fef3c7; color: #92400e; }
+  .badge-removed { background: #fee2e2; color: #991b1b; }
+  .badge-next    { background: #dbeafe; color: #1e40af; }
+  .badge-role    { background: #ede9fe; color: #5b21b6; }
+
+  /* ── Step cards ── */
+  .steps { display: flex; flex-direction: column; gap: 0; }
+  .step { display: flex; gap: 1.2rem; padding: 1.2rem 0; border-bottom: 1px solid #f0f0f0; }
+  .step:last-child { border-bottom: none; }
+  .step-num { flex-shrink: 0; width: 36px; height: 36px; background: #1b5e3b; color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem; margin-top: 1px; }
+  .step-body { flex: 1; }
+  .step-title { font-weight: 700; font-size: 0.97rem; margin-bottom: 0.35rem; color: #111; }
+  .step-desc { color: #444; font-size: 0.87rem; }
+
+  /* ── Info / warning / note boxes ── */
+  .info-box  { border-left: 4px solid #1b8c5e; background: #f0faf5; padding: 0.75rem 1rem; border-radius: 0 6px 6px 0; margin: 0.8rem 0; }
+  .warn-box  { border-left: 4px solid #f59e0b; background: #fffbeb; padding: 0.75rem 1rem; border-radius: 0 6px 6px 0; margin: 0.8rem 0; }
+  .blue-box  { border-left: 4px solid #3b82f6; background: #eff6ff; padding: 0.75rem 1rem; border-radius: 0 6px 6px 0; margin: 0.8rem 0; }
+  .info-box p, .warn-box p, .blue-box p { margin: 0; font-size: 0.87rem; color: #333; }
+  .info-box strong { color: #1b5e3b; }
+  .warn-box strong { color: #92400e; }
+  .blue-box strong { color: #1e40af; }
+
+  /* ── Checklist ── */
+  .checklist { list-style: none; padding: 0; margin: 0.5rem 0 1rem; }
+  .checklist li { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.35rem 0; font-size: 0.88rem; border-bottom: 1px solid #f3f3f3; }
+  .checklist li:last-child { border-bottom: none; }
+  .check-box { width: 18px; height: 18px; border: 2px solid #d1d5db; border-radius: 4px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── Phase grid ── */
+  .phase-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.8rem; margin-bottom: 1.5rem; }
+  .phase-card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 0.9rem 1rem; background: #fafafa; }
+  .phase-card.done { border-left: 4px solid #1b8c5e; background: #f8fffe; }
+  .phase-card.deferred { border-left: 4px solid #f59e0b; background: #fffdf5; }
+  .phase-num { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #888; margin-bottom: 0.2rem; }
+  .phase-name { font-weight: 700; font-size: 0.93rem; color: #111; margin-bottom: 0.4rem; }
+  .phase-items { font-size: 0.81rem; color: #555; line-height: 1.7; }
+
+  /* ── Role cards ── */
+  .role-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.8rem; margin-bottom: 1.5rem; }
+  .role-card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; }
+  .role-card.guest   { border-top: 4px solid #9ca3af; }
+  .role-card.tenant  { border-top: 4px solid #3b82f6; }
+  .role-card.manager { border-top: 4px solid #1b8c5e; }
+  .role-card.admin   { border-top: 4px solid #7c3aed; }
+  .role-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 0.6rem; }
+  .role-card ul { margin: 0; padding-left: 1.1rem; font-size: 0.82rem; color: #444; line-height: 1.8; }
+
+  /* ── Troubleshoot ── */
+  .trouble { margin-bottom: 0.7rem; padding: 0.75rem 1rem; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; }
+  .trouble-q { font-weight: 700; font-size: 0.87rem; color: #111; margin-bottom: 0.3rem; }
+  .trouble-a { font-size: 0.85rem; color: #444; margin: 0; }
+
+  /* ── Footer ── */
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; text-align: center; font-size: 0.78rem; color: #888; }
+
+  @media (max-width: 600px) {
+    .meta { gap: 1.5rem; }
+    .phase-grid, .role-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1>PropRMS — Teammate Guide</h1>
+<p class="subtitle">Cloud-Based Property Rental Management System with Tenant Analytics</p>
+
+<div class="meta">
+  <div><strong>Course</strong>ITS200-1 — Thesis 3 | Mapúa University – Makati</div>
+  <div><strong>Team</strong>Del Rosario · Sampoleo · Mirchandani</div>
+  <div><strong>UAT Client</strong>Sir Alvin Del Mundo</div>
+  <div><strong>Last Updated</strong>May 27, 2026</div>
+</div>
+
+<div class="status-box">
+  <div class="headline">✅ All 9 Phases Complete — System is UAT-Ready</div>
+  <p>The full lifecycle is implemented and wired: guest browse → tenant registration → application →
+  lease signing → invoice generation → payment verification → DSS score computation → analytics
+  dashboard → maintenance tracking → real-time notifications → manager dashboard. You do <strong>not</strong>
+  need to set up any cloud service — TiDB, Firebase, GCS, MailerSend, and Documenso are all live.
+  Follow the setup steps below, then open the system in your browser.</p>
+</div>
+
+
+<!-- ─── BEFORE YOU START ──────────────────────────────────────────────────── -->
+<h2>⬜ Before You Start — Full Checklist</h2>
+<p>Complete every item before running <code>npm run dev</code>. Skipping any one will cause the server to fail.</p>
+
+<ul class="checklist">
+  <li><span class="check-box"></span>Node.js v18 or higher installed (<code>node -v</code> to check)</li>
+  <li><span class="check-box"></span>Git installed (<code>git --version</code> to check)</li>
+  <li><span class="check-box"></span>Repository cloned and switched to the <code>rence</code> branch</li>
+  <li><span class="check-box"></span><code>.env</code> file received from Rensho and placed in the project root</li>
+  <li><span class="check-box"></span>Your Google account email sent to Rensho so he can grant you GCS access</li>
+  <li><span class="check-box"></span>Google Cloud SDK installed and <code>gcloud auth application-default login</code> completed</li>
+  <li><span class="check-box"></span>GCP project set via <code>gcloud config set project project-7abacd55-e70a-4f23-bd3</code></li>
+  <li><span class="check-box"></span><code>npm install</code> completed successfully</li>
+</ul>
+
+
+<!-- ─── SETUP STEPS ───────────────────────────────────────────────────────── -->
+<h2>🛠 Setup Steps</h2>
+
+<div class="steps">
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-body">
+      <div class="step-title">Install Prerequisites</div>
+      <div class="step-desc">
+        Check Node.js version — you need v18 or higher:
+        <pre><code>node -v</code></pre>
+        If not installed or below v18, download the LTS version from
+        <strong>nodejs.org</strong>. Git should also be installed (<code>git --version</code>).
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-body">
+      <div class="step-title">Clone the Repository &amp; Switch to the <code>rence</code> Branch</div>
+      <div class="step-desc">
+        <pre><code>git clone https://github.com/&lt;repo-url&gt;/property-rental-management-system.git
+cd property-rental-management-system
+git checkout rence</code></pre>
+        If you already cloned it, just pull the latest:
+        <pre><code>git fetch origin
+git checkout rence
+git pull origin rence</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">3</div>
+    <div class="step-body">
+      <div class="step-title">Get the <code>.env</code> File from Rensho</div>
+      <div class="step-desc">
+        Ask Rensho to send you the <code>.env</code> file privately (chat or email — never via GitHub).
+        Place it in the project root alongside <code>package.json</code>:
+        <pre><code>property-rental-management-system/
+├── .env          ← put it here
+├── package.json
+├── backend/
+└── frontend/</code></pre>
+        <div class="warn-box"><p><strong>⚠️ Never commit this file.</strong> It is already in <code>.gitignore</code>. It contains real credentials for the live database, Firebase, and all other services.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">4</div>
+    <div class="step-body">
+      <div class="step-title">Set Up Google Cloud Storage (GCS) Access</div>
+      <div class="step-desc">
+        GCS stores all uploaded files — payment proofs, lease PDFs, maintenance photos. This is the
+        only step that requires back-and-forth with Rensho.
+
+        <h3>What Rensho does (one-time per teammate)</h3>
+        <ol style="font-size:0.87rem;color:#444;line-height:2;">
+          <li>Open <strong>GCP Console → IAM &amp; Admin → IAM</strong></li>
+          <li>Click <strong>"Grant access"</strong></li>
+          <li>Enter your <strong>Google account email</strong> (Gmail or any Google account)</li>
+          <li>Set the role to <strong>Storage Object Admin</strong></li>
+          <li>Click <strong>Save</strong></li>
+        </ol>
+        <div class="blue-box"><p><strong>Tell Rensho your Google account email first.</strong> He must complete this step before your credentials will work.</p></div>
+
+        <h3>What you do (one-time setup)</h3>
+        Install the Google Cloud SDK:
+        <pre><code># Mac (Homebrew)
+brew install --cask google-cloud-sdk
+
+# Windows / other — download from:
+# https://cloud.google.com/sdk/docs/install</code></pre>
+        Restart your terminal, then authenticate:
+        <pre><code>gcloud auth application-default login</code></pre>
+        A browser window opens — sign in with the <strong>same Google account email you gave Rensho</strong>.
+        Then set the GCP project:
+        <pre><code>gcloud config set project project-7abacd55-e70a-4f23-bd3</code></pre>
+        You do not need to add anything to <code>.env</code> — GCS picks up your credentials automatically.
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">5</div>
+    <div class="step-body">
+      <div class="step-title">Install Dependencies</div>
+      <div class="step-desc">
+        <pre><code>npm install</code></pre>
+        Installs Express, TiDB/MySQL2, Firebase Admin, GCS client, bcrypt, JWT, multer, and everything else.
+        Takes about 30 seconds on first run.
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">6</div>
+    <div class="step-body">
+      <div class="step-title">Run the Server</div>
+      <div class="step-desc">
+        <pre><code>npm run dev</code></pre>
+        You should see:
+        <pre><code>PropRMS server running on http://localhost:3000
+TiDB Cloud connected
+Firebase Admin ready</code></pre>
+        If all three lines appear, everything is working. Open your browser and go to:
+        <pre><code>http://localhost:3000/login.html</code></pre>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /steps -->
+
+
+<!-- ─── TEST ACCOUNTS ─────────────────────────────────────────────────────── -->
+<h2>🔐 Test Accounts</h2>
+<p>Ask Rensho for the email and password for each role.</p>
+
+<table>
+  <tr><th>Role</th><th>How to Get In</th><th>What They Can Access</th></tr>
+  <tr>
+    <td><span class="badge badge-role">Property Manager</span></td>
+    <td>Email + password → direct login</td>
+    <td>Full operations — dashboard, applications, leases, payments, maintenance, analytics</td>
+  </tr>
+  <tr>
+    <td><span class="badge badge-role">System Admin</span></td>
+    <td>Email + password → then a 6-digit OTP is sent to that email inbox</td>
+    <td>Everything the manager has + user management and audit logs</td>
+  </tr>
+  <tr>
+    <td><span class="badge badge-role">Tenant</span></td>
+    <td>Register yourself at <code>/register.html</code> — then ask the manager/admin to verify your account</td>
+    <td>Tenant portal — browse, lease, payments, maintenance, profile</td>
+  </tr>
+</table>
+
+<div class="info-box">
+  <p><strong>Registering as a tenant:</strong> After submitting the registration form, your account starts as unverified and cannot log in yet. Ask whoever has the manager or admin account to verify you — Manager goes to <code>manager/tenants.html</code> → Pending Verification tab; Admin goes to <code>manager/user-management.html</code> → find your account → shield icon → Verify.</p>
+</div>
+
+
+<!-- ─── WHAT EACH ROLE CAN DO ─────────────────────────────────────────────── -->
+<h2>👤 What Each Role Can Do</h2>
+
+<div class="role-grid">
+
+  <div class="role-card guest">
+    <div class="role-title">🌐 Guest</div>
+    <ul>
+      <li>Browse available units at <code>localhost:3000</code></li>
+      <li>No login required</li>
+      <li>Cannot reserve or apply</li>
+    </ul>
+  </div>
+
+  <div class="role-card tenant">
+    <div class="role-title">🏠 Tenant</div>
+    <ul>
+      <li>Dashboard — unit info, next payment, open tickets</li>
+      <li>Browse &amp; reserve available units</li>
+      <li>View lease, download signed PDF</li>
+      <li>View invoices, upload payment proof</li>
+      <li>File and track maintenance requests</li>
+      <li>Edit profile, change photo, change password</li>
+    </ul>
+  </div>
+
+  <div class="role-card manager">
+    <div class="role-title">🏢 Property Manager</div>
+    <ul>
+      <li>Dashboard — occupancy, rent collected, overdue, scores</li>
+      <li>Add/edit/delete properties and units</li>
+      <li>Review applications, approve/reject, view documents</li>
+      <li>Create leases, track expiry, upload/generate PDFs</li>
+      <li>Verify/reject payment proofs, record cash payments</li>
+      <li>Assign and resolve maintenance tickets</li>
+      <li>View tenant DSS analytics profile and score</li>
+      <li>Portfolio-wide analytics dashboard</li>
+    </ul>
+  </div>
+
+  <div class="role-card admin">
+    <div class="role-title">🛡 System Admin</div>
+    <ul>
+      <li>Everything the Property Manager can do</li>
+      <li>Edit any user's details (name, email, mobile, password)</li>
+      <li>Verify or unverify tenant accounts</li>
+      <li>Deactivate or reactivate any account</li>
+      <li>View full system audit logs</li>
+      <li>Login requires Email OTP (2FA)</li>
+    </ul>
+  </div>
+
+</div>
+
+
+<!-- ─── WHAT WAS BUILT ────────────────────────────────────────────────────── -->
+<h2>📦 What Was Built — All 9 Phases + Enhancements</h2>
+<p>Here's an overview of everything implemented so far. Open <code>docs/progress-report.html</code> for the full technical breakdown.</p>
+
+<div class="phase-grid">
+
+  <div class="phase-card done">
+    <div class="phase-num">Phase 1</div>
+    <div class="phase-name">Auth Foundation</div>
+    <div class="phase-items">
+      Register · Login · JWT · RBAC middleware<br>
+      Admin Email OTP 2FA · Forgot/reset password<br>
+      Profile editing · Avatar upload with crop modal
+    </div>
+  </div>
+
+  <div class="phase-card done">
+    <div class="phase-num">Phase 2</div>
+    <div class="phase-name">Properties &amp; Units</div>
+    <div class="phase-items">
+      Full CRUD for properties and units<br>
+      Public unit browse (no login required)<br>
+      Unit status flow: available → reserved → occupied
+    </div>
+  </div>
+
+  <div class="phase-card done">
+    <div class="phase-num">Phase 3</div>
+    <div class="phase-name">Applications &amp; Documents</div>
+    <div class="phase-items">
+      Tenant reserves unit · Manager approves/rejects<br>
+      GCS document upload (ID, income proof, etc.)<br>
+      7-day auto-expiry · Tenant verification flow
+    </div>
+  </div>
+
+  <div class="phase-card done">
+    <div class="phase-num">Phase 4</div>
+    <div class="phase-name">Leases &amp; E-Signature</div>
+    <div class="phase-items">
+      Documenso API for digital signing<br>
+      Offline PDF upload path<br>
+      60-day expiry warnings · Lease termination
+    </div>
+  </div>
+
+  <div class="phase-card done">
+    <div class="phase-num">Phase 5</div>
+    <div class="phase-name">Invoices &amp; Payments</div>
+    <div class="phase-items">
+      Auto-generated monthly invoices<br>
+      Proof upload → manager verify/reject<br>
+      Grace period · Late fees · Overdue escalation
+    </div>
+  </div>
+
+  <div class="phase-card done">
+    <div class="phase-num">Phase 6</div>
+    <div class="phase-name">Analytics Engine (DSS)</div>
+    <div class="phase-items">
+      Score = (Payment Rate × 0.60) + (Duration × 0.40)<br>
+      HIGH ≥ 80 · MEDIUM 60–79 · LOW &lt; 60<br>
+      Auto-triggered on every verified payment
+    </div>
+  </div>
+
+  <div class="phase-card done">
+    <div class="phase-num">Phase 7</div>
+    <div class="phase-name">Maintenance Requests</div>
+    <div class="phase-items">
+      Tenant files request with photo<br>
+      Manager assigns staff · Tracks resolution time<br>
+      Context-only on analytics dashboard (not in score)
+    </div>
+  </div>
+
+  <div class="phase-card done">
+    <div class="phase-num">Phase 8</div>
+    <div class="phase-name">Notifications &amp; Email</div>
+    <div class="phase-items">
+      Firebase Realtime in-app notification bell<br>
+      10 MailerSend email templates<br>
+      All key events: payments, leases, applications, OTP
+    </div>
+  </div>
+
+  <div class="phase-card done">
+    <div class="phase-num">Phase 9</div>
+    <div class="phase-name">Dashboard Aggregations</div>
+    <div class="phase-items">
+      Live KPI cards: occupancy, rent collected, overdue<br>
+      Monthly rent chart by year<br>
+      Score distribution badges
+    </div>
+  </div>
+
+  <div class="phase-card done">
+    <div class="phase-num">Post-Phase 9</div>
+    <div class="phase-name">Admin User Management</div>
+    <div class="phase-items">
+      Admin edits any user · Verify/unverify tenants<br>
+      Deactivate/reactivate accounts · Audit log viewer<br>
+      All actions logged to AUDIT_LOGS table
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ─── INFRASTRUCTURE ────────────────────────────────────────────────────── -->
+<h2>☁️ Infrastructure at a Glance</h2>
+
+<table>
+  <tr><th>Service</th><th>Purpose</th><th>Status</th></tr>
+  <tr><td>TiDB Cloud Serverless</td><td>All 13 relational tables (MySQL-compatible)</td><td><span class="badge badge-done">Live</span></td></tr>
+  <tr><td>Firebase Realtime Database</td><td>OTP storage, in-app notification bell, live sync</td><td><span class="badge badge-done">Live</span></td></tr>
+  <tr><td>Google Cloud Storage</td><td>Lease PDFs, payment proofs, IDs, maintenance photos</td><td><span class="badge badge-done">Live</span></td></tr>
+  <tr><td>MailerSend</td><td>10 email templates (account, payments, leases, OTPs)</td><td><span class="badge badge-done">Live</span></td></tr>
+  <tr><td>Documenso</td><td>Digital lease e-signature API</td><td><span class="badge badge-done">Configured</span></td></tr>
+  <tr><td>Cloud Run</td><td>Hosts the backend (serverless). Not needed for local UAT.</td><td><span class="badge badge-next">Post-UAT</span></td></tr>
+  <tr><td>Cloud Scheduler</td><td>Monthly invoice generation + 60-day expiry warnings</td><td><span class="badge badge-next">Post-UAT</span></td></tr>
+  <tr><td>Cloud Pub/Sub</td><td>Replaced by direct controller calls — simpler, same result</td><td><span class="badge badge-removed">Removed</span></td></tr>
+</table>
+
+
+<!-- ─── MANUAL ENDPOINTS ──────────────────────────────────────────────────── -->
+<h2>⚙️ Triggering Automated Jobs Manually</h2>
+<p>Two jobs run on a schedule in production (Cloud Scheduler). For local testing, trigger them manually
+using Postman, Insomnia, or curl. You need a Manager or Admin JWT token.</p>
+
+<div class="info-box">
+  <p><strong>How to get a token:</strong> Use Postman to <code>POST http://localhost:3000/api/v1/auth/login</code>
+  with the manager email and password. Copy the <code>token</code> field from the response and paste it
+  as a Bearer token in the Authorization header for the requests below.</p>
+</div>
+
+<table>
+  <tr><th>Job</th><th>Request</th><th>When to Run</th></tr>
+  <tr>
+    <td>Generate invoices</td>
+    <td><code>POST /api/v1/payments/invoices/generate</code></td>
+    <td>Once per month — creates invoices for all active leases</td>
+  </tr>
+  <tr>
+    <td>Mark overdue invoices</td>
+    <td><code>POST /api/v1/payments/invoices/mark-overdue</code></td>
+    <td>After grace period passes — marks unpaid invoices as overdue</td>
+  </tr>
+  <tr>
+    <td>Check lease expiry warnings</td>
+    <td><code>POST /api/v1/leases/check-expiry</code></td>
+    <td>Daily — sends 60-day warning notifications (deduped per 7 days)</td>
+  </tr>
+</table>
+
+
+<!-- ─── TROUBLESHOOTING ───────────────────────────────────────────────────── -->
+<h2>🔧 Troubleshooting</h2>
+
+<div class="trouble">
+  <div class="trouble-q"><code>Error: Cannot find module '...'</code> on <code>npm run dev</code></div>
+  <p class="trouble-a">You forgot to run <code>npm install</code>. Run it now from the project root.</p>
+</div>
+
+<div class="trouble">
+  <div class="trouble-q"><code>TiDB connection failed</code> / <code>ECONNREFUSED</code> / <code>Access denied</code></div>
+  <p class="trouble-a">Your <code>.env</code> file is missing or placed in the wrong folder. It must be in the project root alongside <code>package.json</code>.</p>
+</div>
+
+<div class="trouble">
+  <div class="trouble-q"><code>Error: Could not load the default credentials</code></div>
+  <p class="trouble-a">GCS cannot find your Google credentials. Make sure you ran <code>gcloud auth application-default login</code> with the same Google account Rensho added to IAM, and that the project is set: <code>gcloud config set project project-7abacd55-e70a-4f23-bd3</code>. Also confirm that Rensho has already granted your email the Storage Object Admin role in GCP Console.</p>
+</div>
+
+<div class="trouble">
+  <div class="trouble-q">Avatar upload or any file upload returns a 500 error</div>
+  <p class="trouble-a">Same as above — GCS credentials are not configured correctly. Repeat the gcloud steps.</p>
+</div>
+
+<div class="trouble">
+  <div class="trouble-q">OTP not arriving (admin login or forgot password)</div>
+  <p class="trouble-a">Check your spam folder. The email comes from a MailerSend test domain. In dev mode, the OTP is also printed directly in the terminal running <code>npm run dev</code> — check there first.</p>
+</div>
+
+<div class="trouble">
+  <div class="trouble-q">Page is blank or stuck loading</div>
+  <p class="trouble-a">Open browser DevTools (F12) → Console and Network tabs. A <code>401</code> means you are not logged in or your token expired — go back to the login page. A <code>403</code> means your role does not have access to that page. A <code>500</code> means a server error — check the terminal for the full error message.</p>
+</div>
+
+<div class="trouble">
+  <div class="trouble-q">Port 3000 already in use</div>
+  <p class="trouble-a">Kill the existing process: <code>kill $(lsof -ti:3000)</code> — or add <code>PORT=3001</code> to your <code>.env</code> and open <code>http://localhost:3001</code> instead.</p>
+</div>
+
+
+<!-- ─── GROUND RULES ──────────────────────────────────────────────────────── -->
+<h2>📋 Ground Rules</h2>
+
+<table>
+  <tr><th>#</th><th>Rule</th></tr>
+  <tr><td>1</td><td>Always <code>git pull origin rence</code> before touching any file</td></tr>
+  <tr><td>2</td><td>Never commit <code>.env</code> — already in <code>.gitignore</code>, but double-check before every push</td></tr>
+  <tr><td>3</td><td>Never push directly to <code>main</code> — all work goes to <code>rence</code> or a personal feature branch</td></tr>
+  <tr><td>4</td><td>Scores are <strong>never</strong> set manually — the analytics engine computes them from verified payments only</td></tr>
+  <tr><td>5</td><td>Tenants <strong>cannot</strong> see their own analytics score — strict RBAC rule, do not expose it anywhere in the tenant UI</td></tr>
+  <tr><td>6</td><td>All primary keys are UUID v4 — never use auto-increment integers</td></tr>
+  <tr><td>7</td><td>Parameterized SQL queries only — no raw string concatenation, ever</td></tr>
+</table>
+
+
+<!-- ─── CLAUDE.MD ─────────────────────────────────────────────────────────── -->
+<h2>🤖 What is CLAUDE.md?</h2>
+<p><code>CLAUDE.md</code> in the project root is a special file that <strong>Claude Code reads automatically</strong>
+every time you open the project. It contains the complete thesis context — all 13 database tables, the DSS
+formula, RBAC rules, business logic, coding conventions, and the 9-phase build order — so Claude already
+understands the system without you having to re-explain it every session.</p>
+<div class="blue-box">
+  <p>If Claude gives you a wrong answer about the system, check if <code>CLAUDE.md</code> has the correct rule.
+  If it does, re-state it in your message to Claude and it will follow it.</p>
+</div>
+
+
+<footer>
+  PropRMS — Cloud-Based Property Rental Management System with Tenant Analytics
+  &nbsp;·&nbsp; ITS200-1 Thesis 3 · Mapúa University – Makati · 2026
+</footer>
+
+</body>
+</html>

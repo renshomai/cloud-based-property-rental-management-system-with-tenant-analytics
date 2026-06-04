@@ -190,6 +190,33 @@
       color: #111827;
     }
 
+    /* OTP step */
+    .otp-input {
+      height: 56px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 14px;
+      text-align: center;
+      font-family: monospace;
+      border: 2px solid #a7f3d0;
+      border-radius: 10px;
+      background: #ecfdf5;
+      color: #064e3b;
+    }
+    .otp-input:focus {
+      border-color: var(--brand-green);
+      background: #fff;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(5, 122, 85, 0.12);
+    }
+    .otp-timer {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 10px;
+    }
+    .otp-timer.expiring { color: #dc2626; font-weight: 600; }
+
     @media (max-width: 640px) {
       .app-header {
         padding: 0 18px;
@@ -223,6 +250,7 @@
 
     <div id="loginAlert" class="alert alert-danger d-none" role="alert"></div>
 
+    <!-- Step 1: Email + Password -->
     <form id="loginForm" novalidate>
       <div class="field-row">
         <label for="email" class="form-label">Email</label>
@@ -244,10 +272,89 @@
           Don't have an account?
           <a href="/register">Register here</a>
         </p>
+        <p class="register-copy" style="margin-top:-8px">
+          <a href="#" onclick="showForgotStep();return false;">Forgot password?</a>
+        </p>
 
         <a href="/" class="btn-home">Back to Home</a>
       </div>
     </form>
+
+    <!-- Step 3: Forgot Password -->
+    <div id="forgotStep" style="display:none">
+      <p class="login-subtitle" style="margin-bottom:20px">Enter your email to receive a reset code.</p>
+
+      <!-- Part A: email + send button -->
+      <div id="forgotPartA">
+        <div class="field-row">
+          <label for="forgotEmail" class="form-label">Email</label>
+          <input type="email" class="form-control" id="forgotEmail" placeholder="your@email.com">
+        </div>
+        <div class="login-actions">
+          <button type="button" class="btn btn-login w-100" id="sendResetBtn" onclick="sendResetCode()">
+            <span class="spinner-border spinner-border-sm d-none me-2" id="sendResetSpinner"></span>
+            Send Reset Code
+          </button>
+          <button type="button" class="btn-home" onclick="backToLogin()">← Back to Sign In</button>
+        </div>
+      </div>
+
+      <!-- Part B: OTP + new password (shown after code is sent) -->
+      <div id="forgotPartB" style="display:none">
+        <p class="login-subtitle" style="margin-bottom:8px;font-size:13px">
+          Code sent to <strong id="forgotEmailDisplay"></strong>
+        </p>
+        <div class="field-row">
+          <label for="resetOtp" class="form-label">Reset Code</label>
+          <input type="text" class="form-control otp-input" id="resetOtp"
+                 placeholder="——————" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+        </div>
+        <div class="otp-timer" id="resetTimer">Code expires in <strong id="resetCountdown">10:00</strong></div>
+        <div class="field-row" style="margin-top:18px">
+          <label for="resetNewPw" class="form-label">New Password</label>
+          <input type="password" class="form-control" id="resetNewPw" placeholder="Minimum 8 characters">
+        </div>
+        <div class="field-row">
+          <label for="resetConfirmPw" class="form-label">Confirm Password</label>
+          <input type="password" class="form-control" id="resetConfirmPw" placeholder="Repeat new password">
+        </div>
+        <div class="login-actions">
+          <button type="button" class="btn btn-login w-100" id="resetPwBtn" onclick="submitReset()">
+            <span class="spinner-border spinner-border-sm d-none me-2" id="resetSpinner"></span>
+            Reset Password
+          </button>
+          <button type="button" class="btn-home" onclick="backToLogin()">← Back to Sign In</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: OTP Verification (System Admin only) -->
+    <div id="otpStep" style="display:none">
+      <p class="login-subtitle" style="margin-bottom:8px">
+        A 6-digit sign-in code was sent to<br>
+        <strong id="otpEmailDisplay"></strong>
+      </p>
+
+      <form id="otpForm" novalidate>
+        <div class="field-row">
+          <label for="otpCode" class="form-label">Enter Code</label>
+          <input type="text" class="form-control otp-input" id="otpCode"
+                 placeholder="——————" maxlength="6" inputmode="numeric"
+                 autocomplete="one-time-code" required>
+        </div>
+        <div class="otp-timer" id="otpTimer">Code expires in <strong id="otpCountdown">10:00</strong></div>
+
+        <div class="login-actions" style="margin-top:20px">
+          <button type="submit" class="btn btn-login w-100" id="otpBtn">
+            <span class="spinner-border spinner-border-sm d-none me-2" id="otpSpinner"></span>
+            Verify Code
+          </button>
+          <button type="button" class="btn-home" onclick="backToLogin()">
+            ← Back to Sign In
+          </button>
+        </div>
+      </form>
+    </div>
   </section>
 </main>
 
@@ -257,26 +364,248 @@
 <script>
   if (isLoggedIn()) redirectAfterLogin(getRole());
 
+  let _otpEmail      = '';
+  let _otpTimerRef   = null;
+  let _otpDeadline   = 0;
+  let _resetTimerRef = null;
+
+  // ── Step 1: Login ──────────────────────────────────────────
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn     = document.getElementById('loginBtn');
     const spinner = document.getElementById('loginSpinner');
-    const alert   = document.getElementById('loginAlert');
+    const alertEl = document.getElementById('loginAlert');
 
     btn.disabled = true;
     spinner.classList.remove('d-none');
-    alert.classList.add('d-none');
+    alertEl.classList.add('d-none');
 
     try {
       const res = await api.post('/auth/login', {
         email:    document.getElementById('email').value.trim(),
         password: document.getElementById('password').value,
       });
+
+      if (res.requires_otp) {
+        // System Admin — show OTP step
+        _otpEmail = document.getElementById('email').value.trim();
+        showOtpStep();
+      } else {
+        saveSession(res.data.token, res.data.role, res.data.user);
+        redirectAfterLogin(res.data.role);
+      }
+    } catch (err) {
+      alertEl.textContent = err.message || 'Invalid email or password.';
+      alertEl.classList.remove('d-none');
+      btn.disabled = false;
+      spinner.classList.add('d-none');
+    }
+  });
+
+  // ── OTP Step ───────────────────────────────────────────────
+  function showOtpStep() {
+    document.getElementById('loginForm').style.display = 'none';
+    document.getElementById('otpStep').style.display   = 'block';
+    document.getElementById('loginAlert').classList.add('d-none');
+    document.getElementById('otpEmailDisplay').textContent = _otpEmail;
+    document.getElementById('otpCode').value = '';
+    document.getElementById('otpCode').focus();
+    startOtpTimer(10 * 60);
+  }
+
+  function backToLogin() {
+    clearInterval(_otpTimerRef);
+    clearInterval(_resetTimerRef);
+    document.getElementById('otpStep').style.display    = 'none';
+    document.getElementById('forgotStep').style.display = 'none';
+    document.getElementById('forgotPartA').style.display = 'block';
+    document.getElementById('forgotPartB').style.display = 'none';
+    document.getElementById('loginForm').style.display  = 'block';
+    document.getElementById('loginBtn').disabled = false;
+    document.getElementById('loginSpinner').classList.add('d-none');
+    document.getElementById('loginAlert').classList.add('d-none');
+    document.getElementById('otpCode').value = '';
+  }
+
+  // ── Forgot Password ────────────────────────────────────────
+  function showForgotStep() {
+    document.getElementById('loginForm').style.display  = 'none';
+    document.getElementById('forgotStep').style.display = 'block';
+    document.getElementById('loginAlert').classList.add('d-none');
+    // Pre-fill email if user already typed one
+    const typed = document.getElementById('email').value.trim();
+    if (typed) document.getElementById('forgotEmail').value = typed;
+    document.getElementById('forgotEmail').focus();
+  }
+
+  async function sendResetCode() {
+    const email  = document.getElementById('forgotEmail').value.trim();
+    const alertEl = document.getElementById('loginAlert');
+    if (!email) {
+      alertEl.textContent = 'Please enter your email address.';
+      alertEl.classList.remove('d-none');
+      return;
+    }
+    alertEl.classList.add('d-none');
+
+    const btn     = document.getElementById('sendResetBtn');
+    const spinner = document.getElementById('sendResetSpinner');
+    btn.disabled  = true;
+    spinner.classList.remove('d-none');
+
+    try {
+      await api.post('/auth/forgot-password', { email });
+      // Always show Part B regardless (prevents email enumeration)
+      document.getElementById('forgotEmailDisplay').textContent = email;
+      document.getElementById('forgotPartA').style.display = 'none';
+      document.getElementById('forgotPartB').style.display = 'block';
+      document.getElementById('resetOtp').value     = '';
+      document.getElementById('resetNewPw').value   = '';
+      document.getElementById('resetConfirmPw').value = '';
+      document.getElementById('resetPwBtn').disabled  = false;
+      startResetTimer(10 * 60);
+      document.getElementById('resetOtp').focus();
+    } catch {
+      // Even on error, show Part B — backend always returns 200 for this endpoint
+      document.getElementById('forgotEmailDisplay').textContent = email;
+      document.getElementById('forgotPartA').style.display = 'none';
+      document.getElementById('forgotPartB').style.display = 'block';
+      startResetTimer(10 * 60);
+    } finally {
+      btn.disabled = false;
+      spinner.classList.add('d-none');
+    }
+  }
+
+  function startResetTimer(seconds) {
+    clearInterval(_resetTimerRef);
+    const deadline     = Date.now() + seconds * 1000;
+    const countdownEl  = document.getElementById('resetCountdown');
+    const timerEl      = document.getElementById('resetTimer');
+
+    function tick() {
+      const remaining = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+      const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+      const s = String(remaining % 60).padStart(2, '0');
+      countdownEl.textContent = `${m}:${s}`;
+      if (remaining <= 60) timerEl.classList.add('expiring');
+      if (remaining === 0) {
+        clearInterval(_resetTimerRef);
+        timerEl.innerHTML = '<span style="color:#dc2626;font-weight:600">Code expired. Please go back and try again.</span>';
+        document.getElementById('resetPwBtn').disabled = true;
+      }
+    }
+    tick();
+    _resetTimerRef = setInterval(tick, 1000);
+  }
+
+  document.getElementById('resetOtp').addEventListener('input', function () {
+    this.value = this.value.replace(/\D/g, '').slice(0, 6);
+  });
+
+  async function submitReset() {
+    const alertEl   = document.getElementById('loginAlert');
+    const email     = document.getElementById('forgotEmailDisplay').textContent;
+    const otp       = document.getElementById('resetOtp').value.trim();
+    const newPw     = document.getElementById('resetNewPw').value;
+    const confirmPw = document.getElementById('resetConfirmPw').value;
+
+    alertEl.classList.add('d-none');
+
+    if (!otp || otp.length < 6) {
+      alertEl.textContent = 'Please enter the 6-digit reset code.';
+      alertEl.classList.remove('d-none'); return;
+    }
+    if (!newPw || newPw.length < 8) {
+      alertEl.textContent = 'New password must be at least 8 characters.';
+      alertEl.classList.remove('d-none'); return;
+    }
+    if (newPw !== confirmPw) {
+      alertEl.textContent = 'Passwords do not match.';
+      alertEl.classList.remove('d-none'); return;
+    }
+
+    const btn     = document.getElementById('resetPwBtn');
+    const spinner = document.getElementById('resetSpinner');
+    btn.disabled  = true;
+    spinner.classList.remove('d-none');
+
+    try {
+      const res = await api.post('/auth/reset-password', { email, otp, new_password: newPw });
+      clearInterval(_resetTimerRef);
+      // Show success on login form
+      backToLogin();
+      const loginAlert = document.getElementById('loginAlert');
+      loginAlert.textContent = res.message || 'Password reset successfully. You can now sign in.';
+      loginAlert.className   = 'alert alert-success';
+      loginAlert.classList.remove('d-none');
+    } catch (err) {
+      alertEl.textContent = err.message || 'Reset failed. Please try again.';
+      alertEl.classList.remove('d-none');
+      document.getElementById('resetOtp').value = '';
+      document.getElementById('resetOtp').focus();
+    } finally {
+      btn.disabled = false;
+      spinner.classList.add('d-none');
+    }
+  }
+
+  function startOtpTimer(seconds) {
+    clearInterval(_otpTimerRef);
+    _otpDeadline = Date.now() + seconds * 1000;
+    const countdownEl = document.getElementById('otpCountdown');
+    const timerEl     = document.getElementById('otpTimer');
+
+    function tick() {
+      const remaining = Math.max(0, Math.round((_otpDeadline - Date.now()) / 1000));
+      const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+      const s = String(remaining % 60).padStart(2, '0');
+      countdownEl.textContent = `${m}:${s}`;
+      if (remaining <= 60) {
+        timerEl.classList.add('expiring');
+      }
+      if (remaining === 0) {
+        clearInterval(_otpTimerRef);
+        timerEl.innerHTML = '<span style="color:#dc2626;font-weight:600">Code expired. Please sign in again.</span>';
+        document.getElementById('otpBtn').disabled = true;
+      }
+    }
+
+    tick();
+    _otpTimerRef = setInterval(tick, 1000);
+  }
+
+  // Auto-submit when 6 digits entered
+  document.getElementById('otpCode').addEventListener('input', function () {
+    this.value = this.value.replace(/\D/g, '').slice(0, 6);
+    if (this.value.length === 6) {
+      document.getElementById('otpForm').requestSubmit();
+    }
+  });
+
+  document.getElementById('otpForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn     = document.getElementById('otpBtn');
+    const spinner = document.getElementById('otpSpinner');
+    const alertEl = document.getElementById('loginAlert');
+
+    btn.disabled = true;
+    spinner.classList.remove('d-none');
+    alertEl.classList.add('d-none');
+
+    try {
+      const res = await api.post('/auth/verify-otp', {
+        email: _otpEmail,
+        otp:   document.getElementById('otpCode').value.trim(),
+      });
+      clearInterval(_otpTimerRef);
       saveSession(res.data.token, res.data.role, res.data.user);
       redirectAfterLogin(res.data.role);
     } catch (err) {
-      alert.textContent = err.message || 'Invalid email or password.';
-      alert.classList.remove('d-none');
+      alertEl.textContent = err.message || 'Invalid or expired code.';
+      alertEl.classList.remove('d-none');
+      document.getElementById('otpCode').value = '';
+      document.getElementById('otpCode').focus();
       btn.disabled = false;
       spinner.classList.add('d-none');
     }

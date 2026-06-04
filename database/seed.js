@@ -1,11 +1,12 @@
 /**
  * PropRMS — Seed Script
- * Creates the initial Property Manager account.
+ * Creates a Property Manager or System Admin account.
  *
  * Usage:
- *   node database/seed.js
+ *   node database/seed.js               → creates property_manager
+ *   node database/seed.js --admin       → creates system_admin
  *
- * Run this ONCE after deploying the schema to TiDB Cloud.
+ * Run this ONCE per account you need to seed.
  */
 
 require('dotenv').config();
@@ -18,7 +19,11 @@ const rl = readline.createInterface({ input: process.stdin, output: process.stdo
 const ask = (q) => new Promise((resolve) => rl.question(q, resolve));
 
 async function seed() {
-  console.log('\n=== PropRMS — Create Initial Manager Account ===\n');
+  const isAdmin = process.argv.includes('--admin');
+  const role    = isAdmin ? 'system_admin' : 'property_manager';
+  const label   = isAdmin ? 'System Admin' : 'Property Manager';
+
+  console.log(`\n=== PropRMS — Create ${label} Account ===\n`);
 
   const full_name     = await ask('Full name:     ');
   const email         = await ask('Email:         ');
@@ -57,14 +62,14 @@ async function seed() {
     await conn.execute(
       `INSERT INTO USERS
          (user_id, full_name, email, mobile_number, password_hash, role, is_verified, is_active)
-       VALUES (?, ?, ?, ?, ?, 'property_manager', 1, 1)`,
-      [user_id, full_name, email, '+63' + mobile_number, password_hash]
+       VALUES (?, ?, ?, ?, ?, ?, 1, 1)`,
+      [user_id, full_name, email, '+63' + mobile_number, password_hash, role]
     );
 
-    console.log(`\nManager account created successfully.`);
+    console.log(`\n${label} account created successfully.`);
     console.log(`  user_id: ${user_id}`);
     console.log(`  email:   ${email}`);
-    console.log(`  role:    property_manager\n`);
+    console.log(`  role:    ${role}\n`);
   } finally {
     await conn.end();
     rl.close();

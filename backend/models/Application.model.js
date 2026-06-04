@@ -38,7 +38,7 @@ const Application = {
       `SELECT a.*,
               u.full_name, u.email, u.mobile_number,
               un.unit_name, un.monthly_rent,
-              p.property_name, p.manager_id
+              p.property_name, p.address, p.manager_id
        FROM APPLICATIONS a
        JOIN USERS u   ON u.user_id   = a.tenant_id
        JOIN UNITS un  ON un.unit_id  = a.unit_id
@@ -85,6 +85,25 @@ const Application = {
     const [rows] = await db.execute(
       `SELECT * FROM APPLICATION_DOCUMENTS WHERE application_id = ? ORDER BY uploaded_at ASC`,
       [application_id]
+    );
+    return rows;
+  },
+
+  async findApprovedForLease() {
+    const [rows] = await db.execute(`
+      SELECT a.*,
+             u.full_name, u.email, u.mobile_number,
+             un.unit_name, un.monthly_rent,
+             p.property_name,
+             (SELECT COUNT(*) FROM APPLICATION_DOCUMENTS d WHERE d.application_id = a.application_id) AS doc_count
+      FROM APPLICATIONS a
+      JOIN USERS u   ON u.user_id   = a.tenant_id
+      JOIN UNITS un  ON un.unit_id  = a.unit_id
+      JOIN PROPERTIES p ON p.property_id = un.property_id
+      LEFT JOIN LEASES l ON l.application_id = a.application_id
+      WHERE a.status = 'approved'
+        AND l.lease_id IS NULL
+      ORDER BY a.submitted_at DESC`
     );
     return rows;
   },

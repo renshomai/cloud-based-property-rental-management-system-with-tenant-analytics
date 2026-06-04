@@ -34,8 +34,7 @@
 
 ### Cloud Infrastructure (GCP)
 - **Cloud Run** — hosts the Node.js/Express.js backend as serverless containers (auto-scales to zero)
-- **Firebase Authentication** — JWT token issuance, session management, 2FA for System Admin
-- **Cloud Pub/Sub** — async event bus decoupling app server from notification service
+- **Firebase Authentication** — JWT token issuance, session management
 - **Cloud Scheduler** — automated rent invoice generation and lease expiry reminders (cron)
 - **Cloud IAP** — identity-aware access control before requests reach application layer
 - **Cloud Armor** — DDoS protection and web application firewall
@@ -53,7 +52,7 @@
 - TLS 1.3 for all data in transit
 - AES-256 for all data at rest (GCS)
 - TiDB Cloud connections via SSL
-- 2FA enforced for System Administrator accounts only
+- Email OTP 2FA enforced for System Administrator accounts only (implemented in auth flow)
 - JWT-based authentication for all other roles
 - All critical events logged in AUDIT_LOGS table
 
@@ -192,7 +191,7 @@ request_id           VARCHAR(36) PK
 unit_id              VARCHAR(36) FK → UNITS
 tenant_id            VARCHAR(36) FK → USERS
 reported_by          VARCHAR(36) FK → USERS  -- may differ from tenant_id if manager filed
-assigned_to          VARCHAR(36) FK → USERS  -- maintenance staff
+assigned_to_name     VARCHAR(100)             -- maintenance staff name (free text, not a system user)
 description          TEXT
 urgency_level        ENUM('low','medium','high')
 status               ENUM('pending','in_progress','resolved')
@@ -464,7 +463,7 @@ Each variable below maps to a specific cloud service or config value.
 | `DATABASE_URL` | Yes | Full connection string — get from TiDB Cloud dashboard → your cluster → Connect → Node.js. Must include `?ssl={"rejectUnauthorized":true}` |
 
 ### Firebase Admin SDK
-Used for: JWT verification, user management, Realtime Database writes, 2FA for System Admin.
+Used for: JWT verification, user management, Realtime Database writes.
 Download the service account JSON from Firebase Console → Project Settings → Service Accounts → Generate new private key.
 
 | Variable | Required | Notes |
@@ -507,14 +506,6 @@ Get API key from MailerSend → Email → API Tokens.
 | `MAILERSEND_API_KEY` | Yes | From MailerSend dashboard |
 | `MAILERSEND_FROM_EMAIL` | Yes | Must be a verified sender domain in MailerSend |
 | `MAILERSEND_FROM_NAME` | No | Defaults to `PropRMS` |
-
-### Google Cloud Pub/Sub
-Used for: async notification dispatch — decouples app server from email/Firebase notification service.
-
-| Variable | Required | Notes |
-|----------|----------|-------|
-| `PUBSUB_PROJECT_ID` | Yes | Same as GCP project ID |
-| `PUBSUB_TOPIC_NOTIFICATIONS` | No | Defaults to `prms-notifications` |
 
 ---
 
@@ -595,12 +586,12 @@ Do **not** skip ahead; building payments before auth means rewriting auth middle
 
 **Why seventh:** Relatively independent of the payment/lease chain. Can be built in parallel with Phase 6 if needed.
 
-### Phase 8 — Notifications & Messaging
-**Files:** `notification.routes.js`, `notification.controller.js`, `firebase.js` (config), Pub/Sub subscriber
+### Phase 8 — Notifications & Email
+**Files:** `notification.routes.js`, `notification.controller.js`, `notifier.js` (util), `mailer.js` (util)
 - Firebase Realtime Database writes for in-app notifications (payment status, maintenance updates, lease alerts)
-- Cloud Pub/Sub subscriber service — listens for events published by other controllers, dispatches via Firebase and/or MailerSend
+- Direct controller calls to `notifier.js` + `mailer.js` — no Pub/Sub intermediary (removed for simplicity)
 - `GET /api/v1/notifications` — tenant/manager reads their notification list
-- 60-day lease expiry warning: Cloud Scheduler publishes event → subscriber sends notification
+- 60-day lease expiry warning via `POST /leases/check-expiry` (Cloud Scheduler endpoint)
 
 **Why last:** Notifications enhance every other module. Build them last so you know exactly what events need to be published.
 

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -316,3 +317,323 @@
 </script>
 </body>
 </html>
+=======
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PropRMS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/css/main.css" rel="stylesheet">
+</head>
+<body>
+<div class="d-flex" id="wrapper">
+  <div id="content" class="d-flex flex-column flex-grow-1">
+    <div id="topbar"></div>
+    <main class="page-content">
+
+      <!-- Header -->
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h6 class="fw-semibold mb-0">Application Review</h6>
+          <small class="text-muted" id="appSubtitle">Unit held for 7 business days during evaluation</small>
+        </div>
+        <button class="btn btn-sm btn-outline-secondary" onclick="expireApplications()" title="Expire overdue applications">
+          <i class="bi bi-clock-history me-1"></i>Run Expiry Check
+        </button>
+      </div>
+
+      <!-- Status Tabs -->
+      <ul class="nav nav-tabs mb-3" id="appTabs">
+        <li class="nav-item">
+          <button class="nav-link active" data-status="">All</button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-status="pending">
+            Pending <span class="badge bg-warning text-dark ms-1" id="countPending">0</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-status="under_review">Under Review</button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-status="approved">Approved</button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-status="rejected">Rejected</button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-status="expired">Expired</button>
+        </li>
+      </ul>
+
+      <!-- Applications Table -->
+      <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+          <table class="table table-hover mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Applicant</th>
+                <th>Unit</th>
+                <th>Rent / mo</th>
+                <th>Documents</th>
+                <th>Applied</th>
+                <th>Expires</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="appTableBody">
+              <tr>
+                <td colspan="8" class="text-center text-muted py-4">
+                  <div class="spinner-border spinner-border-sm me-2"></div>Loading…
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Review Modal -->
+<div class="modal fade" id="reviewModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold">Review Application</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="reviewModalBody">
+        <div class="text-center py-3"><div class="spinner-border"></div></div>
+      </div>
+      <div class="modal-footer" id="reviewModalFooter">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+        <button class="btn btn-outline-danger btn-sm d-none" id="withdrawBtn">
+          <i class="bi bi-arrow-counterclockwise me-1"></i>Withdraw Approval
+        </button>
+        <button class="btn btn-outline-info btn-sm d-none" id="underReviewBtn">
+          <i class="bi bi-search me-1"></i>Mark Under Review
+        </button>
+        <button class="btn btn-danger btn-sm d-none" id="rejectBtn">
+          <i class="bi bi-x-circle me-1"></i>Reject
+        </button>
+        <button class="btn btn-success btn-sm d-none" id="approveBtn">
+          <i class="bi bi-check-circle me-1"></i>Approve
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/layout.js"></script>
+<script>
+  initManagerLayout('Applications');
+
+  const STATUS_MAP = {
+    pending:      '<span class="badge bg-warning text-dark">Pending</span>',
+    under_review: '<span class="badge bg-info text-white">Under Review</span>',
+    approved:     '<span class="badge bg-success">Approved</span>',
+    rejected:     '<span class="badge bg-danger">Rejected</span>',
+    expired:      '<span class="badge bg-secondary">Expired</span>',
+  };
+
+  let currentAppId   = null;
+  let currentAppStatus = null;
+
+  function fmt(dateStr) {
+    return new Date(dateStr).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+  function appRow(a) {
+    const isExpired = new Date(a.expiry_date) < new Date();
+    const canAct = ['pending', 'under_review'].includes(a.status);
+    return `
+      <tr>
+        <td>
+          <div class="fw-medium">${a.full_name}</div>
+          <small class="text-muted">${a.email}</small>
+        </td>
+        <td>${a.unit_name}<br><small class="text-muted">${a.property_name}</small></td>
+        <td>₱${Number(a.monthly_rent).toLocaleString('en-PH')}</td>
+        <td>
+          <span class="badge ${a.doc_count >= 4 ? 'bg-success' : 'bg-warning text-dark'}">
+            ${a.doc_count} doc${a.doc_count !== 1 ? 's' : ''}
+          </span>
+        </td>
+        <td>${fmt(a.submitted_at)}</td>
+        <td class="${isExpired && canAct ? 'text-danger fw-semibold' : ''}">
+          ${fmt(a.expiry_date)}
+        </td>
+        <td>${STATUS_MAP[a.status] || a.status}</td>
+        <td>
+          <button class="btn btn-outline-primary btn-sm"
+            onclick="openReview('${a.application_id}', '${a.status}')"
+            data-bs-toggle="modal" data-bs-target="#reviewModal">
+            <i class="bi bi-eye me-1"></i>${canAct ? 'Review' : 'View'}
+          </button>
+        </td>
+      </tr>`;
+  }
+
+  async function loadApplications(status = '') {
+    const tbody = document.getElementById('appTableBody');
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div>Loading…</td></tr>';
+    try {
+      const qs  = status ? `?status=${status}` : '';
+      const res = await api.get('/applications' + qs);
+      const rows = res.data;
+
+      tbody.innerHTML = rows.length
+        ? rows.map(appRow).join('')
+        : '<tr><td colspan="8" class="text-center text-muted py-4">No applications found.</td></tr>';
+
+      document.getElementById('countPending').textContent =
+        rows.filter(a => a.status === 'pending').length || (status === '' ? 0 :
+          document.getElementById('countPending').textContent);
+
+      document.getElementById('appSubtitle').textContent =
+        `${rows.length} application${rows.length !== 1 ? 's' : ''}${status ? ` · ${status.replace('_', ' ')}` : ''}`;
+    } catch {
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">Failed to load applications.</td></tr>';
+    }
+  }
+
+  function docTypeLabel(type) {
+    const labels = {
+      gov_id:          'Government ID',
+      proof_of_income: 'Proof of Income',
+      employment_cert: 'Employment Certificate',
+      reference:       'Reference Letter',
+      other:           'Other Document',
+    };
+    return labels[type] || type;
+  }
+
+  async function openReview(appId, status) {
+    currentAppId     = appId;
+    currentAppStatus = status;
+    document.getElementById('reviewModalBody').innerHTML = '<div class="text-center py-3"><div class="spinner-border"></div></div>';
+
+    // Show/hide action buttons based on status
+    const canAct     = ['pending', 'under_review'].includes(status);
+    const isApproved = status === 'approved';
+    document.getElementById('underReviewBtn').classList.toggle('d-none', !canAct || status === 'under_review');
+    document.getElementById('rejectBtn').classList.toggle('d-none', !canAct);
+    document.getElementById('approveBtn').classList.toggle('d-none', !canAct);
+    document.getElementById('withdrawBtn').classList.toggle('d-none', !isApproved);
+
+    try {
+      const res = await api.get(`/applications/${appId}`);
+      const a   = res.data;
+
+      const docs = (a.documents || []).length
+        ? (a.documents || []).map(d => `
+            <li class="d-flex align-items-center gap-2 mb-1">
+              <i class="bi bi-file-earmark-check text-success"></i>
+              <span>${docTypeLabel(d.document_type)}</span>
+              <small class="text-muted ms-auto">${fmt(d.uploaded_at)}</small>
+            </li>`).join('')
+        : '<li class="text-muted small">No documents uploaded yet.</li>';
+
+      document.getElementById('reviewModalBody').innerHTML = `
+        <dl class="row small mb-3">
+          <dt class="col-sm-4">Applicant</dt>
+          <dd class="col-sm-8">${a.full_name}</dd>
+
+          <dt class="col-sm-4">Contact</dt>
+          <dd class="col-sm-8">${a.email}${a.mobile_number ? ' · ' + a.mobile_number : ''}</dd>
+
+          <dt class="col-sm-4">Unit</dt>
+          <dd class="col-sm-8">${a.unit_name} — ${a.property_name}</dd>
+
+          <dt class="col-sm-4">Monthly Rent</dt>
+          <dd class="col-sm-8">₱${Number(a.monthly_rent).toLocaleString('en-PH')}</dd>
+
+          <dt class="col-sm-4">Applied</dt>
+          <dd class="col-sm-8">${fmt(a.submitted_at)}</dd>
+
+          <dt class="col-sm-4">Expires</dt>
+          <dd class="col-sm-8 ${new Date(a.expiry_date) < new Date() ? 'text-danger fw-semibold' : ''}">
+            ${fmt(a.expiry_date)}
+          </dd>
+
+          <dt class="col-sm-4">Status</dt>
+          <dd class="col-sm-8">${STATUS_MAP[a.status] || a.status}</dd>
+        </dl>
+
+        <h6 class="small fw-semibold mb-2">
+          Submitted Documents
+          <span class="text-muted fw-normal">(${(a.documents || []).length} file${(a.documents || []).length !== 1 ? 's' : ''})</span>
+        </h6>
+        <ul class="list-unstyled small border rounded p-3 mb-3">${docs}</ul>
+
+        <div class="mt-3">
+          <label class="form-label small fw-semibold">Notes <span class="fw-normal text-muted">(optional)</span></label>
+          <textarea class="form-control form-control-sm" id="reviewNotes" rows="2"
+            placeholder="Add notes about this decision…">${a.notes || ''}</textarea>
+        </div>`;
+    } catch {
+      document.getElementById('reviewModalBody').innerHTML = '<div class="text-danger small">Failed to load application details.</div>';
+    }
+  }
+
+  async function updateApplication(status) {
+    if (!currentAppId) return;
+    const isWithdraw = status === 'rejected' && !document.getElementById('rejectBtn').classList.contains('d-none') === false;
+    const btn = document.getElementById(
+      status === 'approved'      ? 'approveBtn'     :
+      status === 'under_review'  ? 'underReviewBtn' :
+      !document.getElementById('withdrawBtn').classList.contains('d-none') ? 'withdrawBtn' : 'rejectBtn'
+    );
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    try {
+      await api.patch(`/applications/${currentAppId}`, {
+        status,
+        notes: document.getElementById('reviewNotes')?.value || '',
+      });
+      bootstrap.Modal.getInstance(document.getElementById('reviewModal')).hide();
+      loadApplications(document.querySelector('#appTabs .nav-link.active')?.dataset.status || '');
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+      alert(err.message);
+    }
+  }
+
+  async function expireApplications() {
+    if (!confirm('Run expiry check now? This will expire all applications past their 7-business-day deadline and release their reserved units.')) return;
+    try {
+      const res = await api.post('/applications/expire', {});
+      alert(res.message);
+      loadApplications(document.querySelector('#appTabs .nav-link.active')?.dataset.status || '');
+    } catch (err) { alert(err.message); }
+  }
+
+  document.getElementById('approveBtn').addEventListener('click',      () => updateApplication('approved'));
+  document.getElementById('rejectBtn').addEventListener('click',       () => updateApplication('rejected'));
+  document.getElementById('underReviewBtn').addEventListener('click',  () => updateApplication('under_review'));
+  document.getElementById('withdrawBtn').addEventListener('click',     () => updateApplication('rejected'));
+
+  document.querySelectorAll('#appTabs .nav-link').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#appTabs .nav-link').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      loadApplications(btn.dataset.status);
+    });
+  });
+
+  loadApplications();
+</script>
+</body>
+</html>
+>>>>>>> rence
