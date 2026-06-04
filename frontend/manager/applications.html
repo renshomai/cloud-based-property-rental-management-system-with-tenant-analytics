@@ -281,8 +281,10 @@
         status,
         notes: document.getElementById('reviewNotes')?.value || '',
       });
-      bootstrap.Modal.getInstance(document.getElementById('reviewModal')).hide();
-      loadApplications(document.querySelector('#appTabs .nav-link.active')?.dataset.status || '');
+      const modalEl     = document.getElementById('reviewModal');
+      const activeStatus = document.querySelector('#appTabs .nav-link.active')?.dataset.status || '';
+      modalEl.addEventListener('hidden.bs.modal', () => loadApplications(activeStatus), { once: true });
+      bootstrap.Modal.getInstance(modalEl).hide();
     } catch (err) {
       btn.disabled = false;
       btn.innerHTML = orig;
