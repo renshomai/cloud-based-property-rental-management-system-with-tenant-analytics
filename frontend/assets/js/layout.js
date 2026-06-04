@@ -41,10 +41,10 @@ function _buildSidebar() {
 
   return `
     <div id="sidebar" class="d-flex flex-column" style="min-height:100vh">
-      <div class="sidebar-brand">
+      <a href="/manager/dashboard.html" class="sidebar-brand text-decoration-none">
         <img src="/assets/img/logo.png" alt="PropRMS Logo" class="sidebar-logo">
         <span>PMS</span>
-      </div>
+      </a>
       <div class="sidebar-section-label">MANAGER</div>
       <nav class="nav flex-column px-2 mt-1 flex-grow-1">
         ${mainLinks}
@@ -541,10 +541,10 @@ function initTenantLayout(pageTitle) {
 
   document.getElementById('wrapper').insertAdjacentHTML('afterbegin', `
     <div id="sidebar" class="d-flex flex-column" style="min-height:100vh">
-      <div class="sidebar-brand">
+      <a href="/tenant/dashboard.html" class="sidebar-brand text-decoration-none">
         <img src="/assets/img/logo.png" alt="PropRMS Logo" class="sidebar-logo">
         <span>PMS</span>
-      </div>
+      </a>
       <div class="sidebar-section-label">TENANT</div>
       <nav class="nav flex-column px-2 mt-1 flex-grow-1">
         ${links}

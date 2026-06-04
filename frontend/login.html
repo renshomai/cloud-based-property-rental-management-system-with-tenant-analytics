@@ -36,6 +36,12 @@
       border-bottom: 1px solid #e5e7eb;
     }
 
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
     .brand-mark {
       width: 36px;
       height: 36px;
@@ -239,8 +245,10 @@
 </head>
 <body>
 <header class="app-header">
-  <img src="./assets/img/logo.png" alt="PropRMS Logo" style="width:58px;height:38px;border-radius:8px;">
-  <h1 class="brand-name">Property Rental PMS</h1>
+  <a href="/index.html" class="brand" style="text-decoration:none;color:inherit;">
+    <img src="./assets/img/logo.png" alt="PropRMS Logo" style="width:58px;height:38px;border-radius:8px;">
+    <h1 class="brand-name">Property Rental PMS</h1>
+  </a>
 </header>
 
 <main class="login-page">
