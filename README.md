@@ -2,6 +2,7 @@
 
 **Course:** ITS200-1 — Thesis 3 | Mapúa University – Makati
 **Team:** Del Rosario · Sampoleo · Mirchandani
+**Thesis Adviser:** Sir Elcid Serrano
 **UAT Client:** Sir Alvin Del Mundo (Property Manager, Metro Manila)
 
 > **Status:** All 9 phases complete — backend + frontend wired end-to-end. System ready for UAT.
@@ -253,5 +254,6 @@ Cloud Scheduler is deferred to the deployment phase. During local UAT, trigger t
 | Sampoleo | Developer |
 | Mirchandani | Developer |
 
-**Thesis Adviser / UAT Client:** Sir Alvin Del Mundo
+**Thesis Adviser:** Sir Elcid Serrano
+**UAT Client:** Sir Alvin Del Mundo (Property Manager, Metro Manila)
 **Course:** ITS200-1 — Thesis 3, Mapúa University – Makati, AY 2025–2026
