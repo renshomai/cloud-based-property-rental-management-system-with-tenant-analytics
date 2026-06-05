@@ -38,7 +38,7 @@ app.use('/api', (req, res) => {
 
 // Serve frontend for all other routes (SPA fallback)
 app.use((req, res) => {
-  res.sendFile(path.join(__dirname, '../frontend/index.html'));
+  res.sendFile(path.resolve(__dirname, '../frontend/index.html'));
 });
 
 app.listen(PORT, () => {
