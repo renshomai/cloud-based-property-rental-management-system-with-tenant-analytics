@@ -115,7 +115,7 @@
       <div class="units-card" id="unitsSection" style="display:none;">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h6 class="mb-0" id="unitsTitle">Units</h6>
-          <div class="d-flex gap-2">
+          <div class="d-flex gap-2 flex-wrap">
             <!-- Normal mode -->
             <button class="btn btn-sm" id="selectUnitsBtn"
               style="border-radius:8px;color:var(--prms-primary);border:1px solid var(--prms-primary);"
@@ -140,6 +140,7 @@
             </button>
           </div>
         </div>
+        <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
         <table class="units-table">
           <thead>
             <tr>
@@ -161,6 +162,7 @@
             <tr><td colspan="10" class="text-center text-muted py-3">Select a property to view units</td></tr>
           </tbody>
         </table>
+        </div>
       </div>
 
     </main>
