@@ -34,6 +34,28 @@
     .days-soon    { color: #D97706; }
     .days-expired { color: #E74C3C; }
     .lease-actions { display: flex; gap: 0.4rem; align-items: center; flex-shrink: 0; }
+
+    /* Mobile responsive */
+    @media (max-width: 600px) {
+      .lease-row {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .lease-dates {
+        min-width: 0;
+        width: 100%;
+        text-align: left;
+        order: 3;
+      }
+      .lease-actions {
+        order: 4;
+        width: 100%;
+      }
+      .lease-actions .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
   </style>
 </head>
 <body>
