@@ -79,9 +79,45 @@ async function login(req, res) {
       return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
 
+    // ── Lockout check ─────────────────────────────────────
+    if (user.locked_until && new Date(user.locked_until) > new Date()) {
+      const minutesLeft = Math.ceil((new Date(user.locked_until) - new Date()) / 60000);
+      return res.status(423).json({
+        success: false,
+        message: `Account is temporarily locked. Try again in ${minutesLeft} minute${minutesLeft !== 1 ? 's' : ''}.`,
+      });
+    }
+
+    // ── Password check ────────────────────────────────────
     const valid = await bcrypt.compare(password, user.password_hash);
     if (!valid) {
-      return res.status(401).json({ success: false, message: 'Invalid email or password.' });
+      const attempts = (user.failed_login_attempts || 0) + 1;
+      if (attempts >= 3) {
+        await User.lockAccount(user.user_id);
+        mailer.sendAccountLocked({ user }).catch(err =>
+          console.error('[login] lockout email failed:', err.message)
+        );
+        await db.execute(
+          `INSERT INTO AUDIT_LOGS (log_id, user_id, action, entity_type, entity_id, ip_address)
+           VALUES (?, ?, 'ACCOUNT_LOCKED', 'USERS', ?, ?)`,
+          [uuidv4(), user.user_id, user.user_id, req.ip]
+        );
+        return res.status(423).json({
+          success: false,
+          message: 'Account locked after 3 failed attempts. It will unlock automatically in 15 minutes.',
+        });
+      }
+      await User.incrementFailedAttempts(user.user_id);
+      const remaining = 3 - attempts;
+      return res.status(401).json({
+        success: false,
+        message: `Invalid email or password. ${remaining} attempt${remaining !== 1 ? 's' : ''} remaining before lockout.`,
+      });
+    }
+
+    // Password correct — reset lockout counter
+    if (user.failed_login_attempts > 0 || user.locked_until) {
+      await User.resetFailedAttempts(user.user_id);
     }
 
     if (!user.is_active) {

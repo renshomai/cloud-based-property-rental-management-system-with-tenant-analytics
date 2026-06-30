@@ -236,6 +236,26 @@ module.exports = {
     });
   },
 
+  async sendAccountLocked({ user }) {
+    await sendMail({
+      to:      user.email,
+      toName:  user.full_name,
+      subject: 'PropRMS — Account Temporarily Locked',
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto">
+          <div style="background:#7f1d1d;padding:18px 24px;border-radius:10px 10px 0 0">
+            <h2 style="color:#fff;margin:0;font-size:20px">Account Temporarily Locked</h2>
+          </div>
+          <div style="background:#fff;border:1px solid #e5e7eb;border-top:none;padding:28px 24px;border-radius:0 0 10px 10px">
+            <p style="margin:0 0 16px">Dear ${user.full_name},</p>
+            <p style="margin:0 0 16px">Your PropRMS account has been temporarily locked after <strong>3 consecutive failed login attempts</strong>.</p>
+            <p style="margin:0 0 16px">Your account will <strong>automatically unlock in 15 minutes</strong>. No action is required.</p>
+            <p style="margin:0;color:#6b7280;font-size:13px">If this was not you, please reset your password immediately using the "Forgot Password" link on the login page.</p>
+          </div>
+        </div>`,
+    });
+  },
+
   async sendApplicationRejected({ tenant, application, notes }) {
     await sendMail({
       to:      tenant.email,

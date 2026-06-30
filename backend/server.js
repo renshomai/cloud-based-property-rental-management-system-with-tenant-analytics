@@ -11,6 +11,8 @@ const PORT = process.env.PORT || 3000;
 app.disable('x-powered-by');
 
 app.use(helmet({
+  // Disable HSTS in dev — Safari caches it and then refuses plain HTTP on localhost
+  hsts: process.env.NODE_ENV === 'production',
   contentSecurityPolicy: {
     directives: {
       defaultSrc:  ["'self'"],
