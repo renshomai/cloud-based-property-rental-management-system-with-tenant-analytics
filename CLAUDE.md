@@ -665,3 +665,166 @@ Do **not** skip ahead; building payments before auth means rewriting auth middle
 - Native mobile app (iOS/Android) — web-responsive only
 - AI/ML-based predictive analytics — DSS is rule-based formula only
 - Online payment gateway processing (GCash/Maya API) — tenants upload proof only, no direct payment integration
+
+---
+---
+
+# POST-FINAL-DEFENSE REVISIONS (Panel Feedback, June 30, 2026)
+
+The panel approved the thesis "with revision." This section tracks the required system changes, who owns them, how the team keeps changes consistent while only one person has TiDB/GCP production access, and a ready-to-paste Claude Code prompt for each item. Everything above this line is the original system spec — do not contradict it; these are deltas on top of it.
+
+## A. Access & Permission Map
+
+Two categories of resource are effectively single-owner. This is the actual constraint the workflow below is designed around — not a preference, a fact about who has logins.
+
+| Resource | Who has access | What this means for the other two |
+|---|---|---|
+| **TiDB Cloud Serverless dashboard/connection** | Repo owner only | Nobody else can run `ALTER TABLE`/`CREATE TABLE` against the real DB. Any revision needing a schema change ships as a migration file for the owner to review and run. |
+| **GCP project** (Cloud Run, GCS bucket, Firebase console, Cloud Scheduler jobs, Secret Manager) | Repo owner only | Teammates can't deploy or test against the real bucket/scheduler. Build against local stand-ins (below); owner verifies against real services before an item is marked done. |
+| **Application code** (backend/frontend) | All 3 | Normal feature work, no special access needed. |
+
+**Local workaround for teammates without DB/GCP access:**
+- Run TiDB-compatible local dev: `docker run -p 4000:3306 -e MYSQL_ROOT_PASSWORD=root mysql:8`, point local `.env` `DATABASE_URL` at it, then apply the shared `/migrations` files there.
+- For GCS-dependent features, stub `backend/config/gcs.js` behind a local-disk adapter with the same function signature so upload code paths don't change when the real bucket is swapped in.
+- For Cloud Scheduler-triggered endpoints (`POST /leases/check-expiry`, invoice generation), just call the endpoint manually/via a local cron for testing — the owner wires the real Scheduler job later.
+
+**Migration workflow (new folder, add to Project Folder Structure):**
+```
+/migrations/
+  001_add_unit_photos_table.sql
+  002_add_payment_transaction_number.sql
+  ...
+```
+- One file per schema change, sequential numbering, plain SQL (MySQL-compatible since TiDB is wire-compatible).
+- Teammate proposes the migration in their PR; repo owner reviews and runs it against TiDB Cloud, then teammates pull the updated schema to their local DB.
+- Never hand-edit a table directly in application code without a matching migration file checked in.
+
+## B. Assignment Table
+
+| Item | Owner | Schema change? |
+|---|---|---|
+| REV-10 Photos + baseline details on listing | Praveen Mirchandani | Yes — new table |
+| REV-11 Room photos + browse UI | Praveen Mirchandani | Yes — shares REV-10's table |
+| REV-12 Public/private inquiry gap | Praveen Mirchandani | Maybe — see note |
+| REV-13 Temporary tenant verification | Praveen Mirchandani | No — already exists, audit only |
+| REV-14 Lease as legal document | Jhun Lawrence Del Rosario | No — audit/enforce existing rule |
+| REV-15 Contract duration accuracy | Jhun Lawrence Del Rosario | No — bug audit |
+| REV-16 Advance notice in months | Jhun Lawrence Del Rosario | Maybe — see note |
+| REV-17 Lease status shown to tenant | Jhun Lawrence Del Rosario | No — status field already exists |
+| REV-18 Lease notes + no deletion | Jhun Lawrence Del Rosario | Yes — new column |
+| REV-19 Late payment flag | Jose Carlos Sampoleo | No — status already exists |
+| REV-20 Down-payment on reservation | Jose Carlos Sampoleo | Yes — new column(s) |
+| REV-21 Transaction number | Jose Carlos Sampoleo | Yes — new column |
+| REV-22 "Scheduled" maintenance status | Jose Carlos Sampoleo | Yes — ALTER ENUM |
+| REV-23 Reservation rules | Jose Carlos Sampoleo | No — logic only |
+| REV-24 Utility bills | Jose Carlos Sampoleo | Yes — new column/table |
+
+Cross-checked against the schema and screens already documented above — several panel notes turned out to already be partially built (e.g. `LEASES.status` already exists, `is_verified` already gates tenants, `INVOICES.status = 'overdue'` already flags lateness). Those items are re-scoped below as "surface it" or "enforce it" rather than "build it from scratch."
+
+## C. Per-Item Claude Code Prompts
+
+### Praveen Mirchandani
+
+**REV-10 + REV-11 — Photos and baseline details on listings, room photos, enhanced browse UI**
+```
+This project has no photo storage for units at all yet — UNITS has no image column and there's no photo table (check backend/models/Unit.model.js and the schema in CLAUDE.md to confirm).
+Add a migration in /migrations/ (don't run it against production — the repo owner applies it) creating a UNIT_PHOTOS table: photo_id (VARCHAR 36 PK), unit_id (FK -> UNITS), photo_url (VARCHAR 500, GCS path), is_cover (BOOLEAN), sort_order (INT), uploaded_at (TIMESTAMP).
+Add a GCS path convention consistent with the existing ones in CLAUDE.md's "GCS File Uploads" section: units/{unit_id}/{timestamp}_{filename}.
+Update backend/controllers/unit.controller.js and Unit.model.js to support uploading multiple photos per unit and require at least one photo + the existing baseline fields (unit_name, unit_type, floor_area_sqm, monthly_rent) before a unit's status can be set to 'available'.
+Update frontend/manager/properties.html (Fig 11) to add photo upload, and frontend/index.html (guest browse) + frontend/tenant/browse.html (Fig 19) to show a photo gallery per listing. Follow the existing Bootstrap 5 + vanilla JS patterns already used elsewhere in the frontend — don't introduce a new frontend framework.
+Show me the diff before finalizing.
+```
+
+**REV-12 — Public and private sections for inquiries and tenants**
+```
+Guest (public, no login) vs Tenant Portal (private) already exists per CLAUDE.md's User Roles table. Before building anything, check whether there's currently any way for a Guest to inquire about a unit without submitting a full application (MESSAGES table currently requires a lease_id, so it can't be used pre-lease).
+If there's no inquiry path for guests, propose the smallest addition that fits the existing schema style — either a lightweight INQUIRIES table (inquiry_id, unit_id, guest_name, guest_contact, message, created_at) or extending MESSAGES to allow a nullable lease_id plus a unit_id for pre-lease inquiries. Present both options with tradeoffs before writing the migration — don't run it against production.
+Wire a simple "Inquire" action on frontend/index.html for guests, and a way for the manager to see/respond to inquiries (could live in frontend/manager/applications.html or a new small view — your call, explain why).
+```
+
+**REV-13 — New tenant registrations should start as temporary/unverified**
+```
+USERS.is_verified already exists and Fig 9.2 (register.html) is documented as "pending verification" — so this may already be implemented correctly. Audit, don't assume:
+1. Confirm backend/controllers/auth.controller.js sets is_verified = false/0 by default on POST /api/v1/auth/register.
+2. Confirm backend/middleware/rbac.middleware.js (or wherever tenant permissions are checked) actually restricts unverified tenants from transactional features (applying, paying, messaging) until a manager verifies them — per the existing rule "Verified records are locked from modification," check there's an equivalent gate for unverified accounts.
+3. If either check fails, fix it. If both already pass, report that back — this may be a documentation/UX clarity issue (tenant not being shown their pending status) rather than a logic bug. Check frontend/tenant/dashboard.html for whether a "pending verification" state is shown to the tenant.
+No schema change expected — flag me if you find one is actually needed.
+```
+
+---
+
+### Jhun Lawrence Del Rosario
+
+**REV-14 — Lease agreement should be treated as a legal document**
+```
+CLAUDE.md's Lease Rules already states "Signed leases are locked from modification" — this is a documented rule, not a new feature. Audit backend/controllers/lease.controller.js (Phase 4) for every route that can modify or replace a LEASES row after tenant_signed_at/manager_signed_at is set, including the offline lease upload path.
+If any route allows overwriting signed_document_url or other fields post-signature without a proper versioning/audit step, fix it: block the modification and require the existing AUDIT_LOGS mechanism (old_values/new_values) to record any manager override instead of a silent overwrite.
+Report exactly which routes were non-compliant before your fix.
+```
+
+**REV-15 — Contract duration must be accurately reflected**
+```
+Compare how lease duration is calculated in three places: (1) TENANT_ANALYTICS.tenancy_duration_months via backend/utils/analyticsEngine.js, (2) the "days remaining" shown on frontend/manager/leases.html (Fig 15), and (3) frontend/tenant/lease.html (Fig 20).
+Task: find and fix any inconsistency (date math, timezone handling since all timestamps should be UTC per CLAUDE.md, or duration not recalculating when start_date/end_date change). Report the specific inconsistency found before fixing it — don't just rewrite the logic blind.
+```
+
+**REV-16 — Notify tenant in advance (in months) before contract termination**
+```
+CLAUDE.md documents a "60-day early warning" (Section 3, Lease Renewal) already implemented via POST /leases/check-expiry (Cloud Scheduler endpoint, Phase 8), but per its own Phase 8 notes this currently only color-codes the MANAGER's Lease Management screen (Fig 15) — check whether it also actually notifies the TENANT.
+Task: (1) change the fixed "60 days" to a months-based, configurable threshold rather than a hardcoded day count — a global config constant is enough unless the panel/adviser wants it configurable per lease (ask if unsure, don't guess). (2) Make sure the check-expiry job also sends an actual tenant-facing notification via backend/utils/notifier.js (Firebase in-app) and backend/utils/mailer.js (MailerSend email), not just a UI color change on the manager side.
+NOTIFICATIONS.type is currently an ENUM without a lease-expiry-specific value — decide whether to add 'lease_expiry_warning' to the enum (migration required, don't run it against production) or reuse the existing 'system_alert' value. State which you chose and why.
+```
+
+**REV-17 — Add lease status visible to tenant**
+```
+LEASES.status already exists (ENUM: pending_signature, active, expired, terminated) — no schema change needed. Check whether frontend/tenant/lease.html (Fig 20) and its backing route (GET /api/v1/leases for the logged-in tenant) actually return and display this field.
+Task: if it's missing from the tenant-facing API response or UI, add it — a simple, clearly labeled status badge is enough. Don't add a new column; this is a "surface existing data" fix, not a new feature.
+```
+
+**REV-18 — Notes/remarks when a lease is uploaded; do not allow deletion**
+```
+LEASES has no notes/remarks column. Add a migration in /migrations/ adding a `upload_notes TEXT` column to LEASES (don't run it against production).
+Update the lease upload flow (backend/controllers/lease.controller.js, both the Documenso-signed path and the offline-upload path from Phase 4) to accept and store an optional remarks field, and display it in frontend/manager/leases.html.
+Separately: audit for any DELETE route or UI action that removes a lease document. Per CLAUDE.md's existing convention ("Soft deletes preferred over hard deletes... use is_active flag"), if a removal capability is genuinely needed operationally (e.g. correcting an accidental duplicate before signing), replace any hard delete with the same is_active-style soft-delete pattern already used elsewhere — never a real DELETE on a signed lease record.
+```
+
+---
+
+### Jose Carlos Sampoleo
+
+**REV-19 — Flag when a tenant is late with payment**
+```
+INVOICES.status already includes 'overdue' and PAYMENTS.is_within_grace already exists per the schema in CLAUDE.md — this data already exists, it just needs to be visible.
+Task: add a clear visual badge/indicator wherever payment status is shown: frontend/manager/payments.html (Fig 16), frontend/tenant/payments.html (Fig 21), and the overdue count on frontend/manager/dashboard.html (Fig 10, backed by GET /api/v1/dashboard/summary). Drive it from the existing INVOICES.status field — don't duplicate the late-detection logic in the frontend.
+```
+
+**REV-20 — Reservation requires a down-payment** (coordinate with REV-23, same feature area)
+```
+APPLICATIONS currently has no down-payment fields, and PAYMENTS is only linked to invoice_id (which doesn't exist yet at reservation time, since invoices are generated after lease activation per Phase 5).
+Propose one of two approaches before writing code: (a) add down_payment_amount and down_payment_status columns directly to APPLICATIONS, or (b) make invoice_id nullable on PAYMENTS and add application_id + a payment_type ENUM('down_payment','rent') so down-payments reuse the existing tenant-uploads-proof/manager-verifies flow. State which you'd recommend and why, then write it as a migration in /migrations/ — don't run it against production.
+Wire it into backend/controllers/application.controller.js (Phase 3) so a reservation isn't considered confirmed (i.e. doesn't block the unit from other applicants) until the down-payment is marked verified.
+```
+
+**REV-21 — Capture a transaction number for payments**
+```
+PAYMENTS has payment_method and proof_file_url but no transaction reference field. Add a migration in /migrations/ adding transaction_number VARCHAR(100) to PAYMENTS — don't run it against production.
+Make it a required field in backend/controllers/payment.controller.js when a manager verifies a payment (PATCH /api/v1/payments/:id), and add the input to frontend/manager/payments.html and display it in frontend/tenant/payments.html payment history.
+```
+
+**REV-22 — Add "Scheduled" as a maintenance request status**
+```
+MAINTENANCE_REQUESTS.status is currently ENUM('pending','in_progress','resolved'). Write a migration in /migrations/ that alters it to ENUM('pending','scheduled','in_progress','resolved') — TiDB/MySQL requires MODIFY COLUMN for enum changes. Don't run it against production.
+Update backend/controllers/maintenance.controller.js and the status dropdown/filter in frontend/manager/maintenance.html (Fig 17) to include the new value.
+```
+
+**REV-23 — Add rules/policies for reservations** (coordinate with REV-20, same feature area)
+```
+Application/reservation rules already exist per CLAUDE.md: 7-business-day hold, one approved application per unit, auto-expiry releasing the unit (Phase 3, backend/controllers/application.controller.js).
+Task: extend this existing expiry logic so a reservation also auto-cancels (or flags for manager review) if the down-payment from REV-20 isn't completed within the same hold window. Don't build a second, separate reservation-state system — hook into the existing expiry job.
+```
+
+**REV-24 — Add option to include utility bills**
+```
+INVOICES has no utility line item. Propose the simpler option first: add a nullable utility_amount DECIMAL(10,2) column to INVOICES via a migration in /migrations/ (don't run it against production), included in the total shown to the tenant. Only propose a separate UTILITY_CHARGES table if the manager needs itemized utility types (water/electric/etc. individually) — ask if that level of detail is required before building the more complex version.
+Update the Cloud-Scheduler-driven invoice generation logic (Phase 5) and frontend/manager/payments.html + frontend/tenant/payments.html to include it in amount due.
+```
