@@ -114,6 +114,13 @@ module.exports = {
     );
   },
 
+  async setUploadNotes(lease_id, upload_notes) {
+    await db.execute(
+      `UPDATE LEASES SET upload_notes = ? WHERE lease_id = ?`,
+      [upload_notes || null, lease_id]
+    );
+  },
+
   async activate(lease_id, signed_document_url) {
     await db.execute(
       `UPDATE LEASES

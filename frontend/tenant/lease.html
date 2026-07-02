@@ -43,6 +43,12 @@
     return new Date(d).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' });
   }
 
+  function leaseDurationMonths(start, end) {
+    if (!start || !end) return null;
+    const s = new Date(start), e = new Date(end);
+    return (e.getUTCFullYear() - s.getUTCFullYear()) * 12 + (e.getUTCMonth() - s.getUTCMonth());
+  }
+
   function statusBadge(status) {
     const map = {
       pending_signature: '<span class="badge bg-info text-white">Pending Signature</span>',
@@ -177,6 +183,12 @@
 
                     <dt class="col-6">End Date</dt>
                     <dd class="col-6">${fmt(l.end_date)}</dd>
+
+                    <dt class="col-6">Duration</dt>
+                    <dd class="col-6">${(() => { const d = leaseDurationMonths(l.start_date, l.end_date); return d != null ? `${d} month${d !== 1 ? 's' : ''}` : '—'; })()}</dd>
+
+                    <dt class="col-6">Status</dt>
+                    <dd class="col-6">${statusBadge(l.status)}</dd>
 
                     <dt class="col-6">Monthly Rent</dt>
                     <dd class="col-6 fw-semibold">₱${Number(l.monthly_rent).toLocaleString('en-PH')}</dd>

@@ -14,7 +14,7 @@ function computeScore(payments, leaseStartDate, leaseEndDate) {
   const start = new Date(leaseStartDate);
   const end   = leaseEndDate ? new Date(leaseEndDate) : new Date();
   const tenancy_duration_months = Math.max(0,
-    (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth())
+    (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + (end.getUTCMonth() - start.getUTCMonth())
   );
 
   const tenancy_score   = Math.min(tenancy_duration_months / 24, 1) * 100;

@@ -317,9 +317,14 @@ async function uploadSignedPdf(req, res) {
     await bucket.file(gcsPath).save(req.file.buffer, { contentType: 'application/pdf' });
     const signedGcsUrl = `gs://${process.env.GCS_BUCKET_NAME}/${gcsPath}`;
 
+    const upload_notes = req.body.upload_notes?.trim() || null;
+
     await Lease.saveSignedUrl(lease.lease_id, signedGcsUrl);
+    if (upload_notes) await Lease.setUploadNotes(lease.lease_id, upload_notes);
+
     await logAudit(req.user.user_id, 'LEASE_OFFLINE_UPLOAD', 'LEASES', lease.lease_id,
-      { signed_document_url: null }, { signed_document_url: signedGcsUrl }, req);
+      { signed_document_url: lease.signed_document_url || null },
+      { signed_document_url: signedGcsUrl, upload_notes }, req);
 
     res.json({ success: true, data: { signed_document_url: signedGcsUrl }, message: 'Signed PDF uploaded. Click "Activate Lease" to make this lease active.' });
   } catch (err) {
@@ -462,8 +467,11 @@ async function clearSignedDocument(req, res) {
     if (lease.status !== 'pending_signature') {
       return res.status(409).json({ success: false, message: 'Can only remove a document from a lease awaiting signature' });
     }
-    if (!lease.signed_document_url) {
-      return res.status(404).json({ success: false, message: 'No document to remove' });
+    if (lease.signed_document_url) {
+      return res.status(409).json({
+        success: false,
+        message: 'Uploaded lease documents are locked from deletion. Re-upload a new file to replace it.',
+      });
     }
 
     // Delete the actual file from GCS (non-fatal — DB record cleared regardless)
@@ -555,44 +563,70 @@ async function deleteLease(req, res) {
   }
 }
 
+// Advance notice window — how many months before expiry to start notifying
+const EXPIRY_NOTICE_MONTHS = 2;
+
 // POST /api/v1/leases/check-expiry  (internal — Cloud Scheduler or manual trigger)
-// Finds active leases expiring within 60 days; sends one notification per lease
-// (deduplicated: skips if we already notified within the last 7 days).
+// Finds active leases expiring within EXPIRY_NOTICE_MONTHS; notifies tenant (in-app + email)
+// and manager (in-app). Deduplicated: skips if already notified within the last 30 days.
 async function checkLeaseExpiry(req, res) {
   try {
+    const cutoff = new Date();
+    cutoff.setMonth(cutoff.getMonth() + EXPIRY_NOTICE_MONTHS);
+    const cutoffStr = cutoff.toISOString().slice(0, 10);
+
     const [leases] = await db.execute(
       `SELECT l.lease_id, l.tenant_id, l.manager_id,
-              l.end_date, DATEDIFF(l.end_date, CURDATE()) AS days_remaining,
-              t.full_name AS tenant_name,
+              l.end_date,
+              DATEDIFF(l.end_date, CURDATE())             AS days_remaining,
+              TIMESTAMPDIFF(MONTH, CURDATE(), l.end_date) AS months_remaining,
+              t.full_name AS tenant_name, t.email AS tenant_email,
+              m.full_name AS manager_name,
               u.unit_name, p.property_name
        FROM LEASES l
        JOIN USERS      t ON t.user_id     = l.tenant_id
+       JOIN USERS      m ON m.user_id     = l.manager_id
        JOIN UNITS      u ON u.unit_id     = l.unit_id
        JOIN PROPERTIES p ON p.property_id = u.property_id
        WHERE l.status = 'active'
-         AND DATEDIFF(l.end_date, CURDATE()) <= 60
-         AND DATEDIFF(l.end_date, CURDATE()) >= 0`
+         AND l.end_date <= ?
+         AND l.end_date >= CURDATE()`,
+      [cutoffStr]
     );
 
     let notified = 0;
     for (const lease of leases) {
-      // Deduplicate: skip if an expiry notification was sent in the last 7 days
+      // Deduplicate: skip if an expiry notification was already sent in the last 30 days
       const [existing] = await db.execute(
         `SELECT notification_id FROM NOTIFICATIONS
          WHERE reference_id = ? AND type = 'system_alert'
-           AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+           AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
          LIMIT 1`,
         [lease.lease_id]
       );
       if (existing.length) continue;
 
-      const days = lease.days_remaining;
-      const msg  = `Lease for ${lease.unit_name} (${lease.property_name}) expires in ${days} day${days !== 1 ? 's' : ''}. Please plan for renewal or move-out.`;
+      const months   = parseInt(lease.months_remaining, 10);
+      const days     = parseInt(lease.days_remaining, 10);
+      const timeDesc = months >= 1
+        ? `${months} month${months !== 1 ? 's' : ''}`
+        : `${days} day${days !== 1 ? 's' : ''}`;
+
+      const tenantMsg  = `Your lease for ${lease.unit_name} (${lease.property_name}) expires in ${timeDesc}. Please contact your property manager to discuss renewal or plan for move-out.`;
+      const managerMsg = `Tenant ${lease.tenant_name} — lease for ${lease.unit_name} (${lease.property_name}) expires in ${timeDesc}. Review renewal eligibility.`;
 
       await Promise.all([
-        sendNotification({ user_id: lease.tenant_id,  type: 'system_alert', message: msg, reference_id: lease.lease_id }),
-        sendNotification({ user_id: lease.manager_id, type: 'system_alert', message: `Tenant ${lease.tenant_name} — ${msg}`, reference_id: lease.lease_id }),
+        sendNotification({ user_id: lease.tenant_id,  type: 'system_alert', message: tenantMsg,  reference_id: lease.lease_id }),
+        sendNotification({ user_id: lease.manager_id, type: 'system_alert', message: managerMsg, reference_id: lease.lease_id }),
       ]);
+
+      // Email the tenant as well (non-fatal)
+      mailer.sendLeaseExpiryWarning({
+        tenant: { email: lease.tenant_email, full_name: lease.tenant_name },
+        lease:  { unit_name: lease.unit_name, property_name: lease.property_name, end_date: lease.end_date },
+        timeDesc,
+      }).catch(e => console.error('Lease expiry email failed:', e.message));
+
       notified++;
     }
 

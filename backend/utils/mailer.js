@@ -270,6 +270,31 @@ module.exports = {
     });
   },
 
+  // REV-16 — Lease expiry advance notice to tenant
+  async sendLeaseExpiryWarning({ tenant, lease, timeDesc }) {
+    await sendMail({
+      to:      tenant.email,
+      toName:  tenant.full_name,
+      subject: `Lease Expiry Notice — ${lease.unit_name} (${lease.property_name})`,
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto">
+          <div style="background:#064e3b;padding:18px 24px;border-radius:10px 10px 0 0">
+            <h2 style="color:#fff;margin:0;font-size:20px">Lease Expiry Notice</h2>
+          </div>
+          <div style="background:#fff;border:1px solid #e5e7eb;border-top:none;padding:28px 24px;border-radius:0 0 10px 10px">
+            <p style="margin:0 0 16px">Dear ${tenant.full_name},</p>
+            <p style="margin:0 0 16px">This is an advance notice that your lease agreement is expiring in <strong>${timeDesc}</strong>.</p>
+            <table cellpadding="6" style="border-collapse:collapse;margin-bottom:16px">
+              <tr><td><strong>Unit</strong></td><td>${lease.unit_name} — ${lease.property_name}</td></tr>
+              <tr><td><strong>Lease End Date</strong></td><td>${fmt(lease.end_date)}</td></tr>
+            </table>
+            <p style="margin:0 0 16px">Please contact your property manager to discuss renewal options or plan for move-out.</p>
+            <p style="margin:0;color:#6b7280;font-size:13px">This is an automated notice from PropRMS.</p>
+          </div>
+        </div>`,
+    });
+  },
+
   // REV-12 — Send manager's reply to guest inquiry
   async sendInquiryReply({ guest_name, guest_email, unit_name, property_name, reply }) {
     await sendMail({

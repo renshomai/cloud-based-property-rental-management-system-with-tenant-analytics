@@ -238,6 +238,12 @@
     return new Date(d).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
   }
 
+  function leaseDurationMonths(start, end) {
+    if (!start || !end) return null;
+    const s = new Date(start), e = new Date(end);
+    return (e.getUTCFullYear() - s.getUTCFullYear()) * 12 + (e.getUTCMonth() - s.getUTCMonth());
+  }
+
   function daysChip(days, status) {
     if (status === 'pending_signature') {
       return '<span class="badge bg-info text-white">Pending Signature</span>';
@@ -262,7 +268,7 @@
   }
 
   function leaseRow(l) {
-    const days = parseInt(l.days_remaining ?? 9999, 10);
+    const days = parseInt(l.days_remaining ?? 0, 10);
     const rowCls = leaseRowClass(days, l.status);
     const color  = avatarColor(l.tenant_name);
     const ini    = initials(l.tenant_name);
@@ -354,6 +360,9 @@
           <dt class="col-sm-4">Lease Period</dt>
           <dd class="col-sm-8">${fmt(l.start_date)} → ${fmt(l.end_date)}</dd>
 
+          <dt class="col-sm-4">Contract Duration</dt>
+          <dd class="col-sm-8">${(() => { const d = leaseDurationMonths(l.start_date, l.end_date); return d != null ? `${d} month${d !== 1 ? 's' : ''}` : '—'; })()}</dd>
+
           <dt class="col-sm-4">Monthly Rent</dt>
           <dd class="col-sm-8">₱${Number(l.monthly_rent).toLocaleString('en-PH')}</dd>
 
@@ -375,12 +384,9 @@
             <dt class="col-sm-4">Signed PDF</dt>
             <dd class="col-sm-8 d-flex align-items-center gap-2 flex-wrap">
               <span class="badge bg-success"><i class="bi bi-check-lg me-1"></i>Uploaded</span>
-              ${l.status === 'pending_signature'
-                ? `<button class="btn btn-link btn-sm p-0 text-danger" style="font-size:0.78rem" onclick="removeSignedDoc()">
-                     <i class="bi bi-trash me-1"></i>Remove
-                   </button>`
-                : ''}
+              <span class="badge bg-secondary" style="font-size:0.72rem;"><i class="bi bi-lock-fill me-1"></i>Locked</span>
             </dd>` : ''}
+          ${l.upload_notes ? `<dt class="col-sm-4">Upload Notes</dt><dd class="col-sm-8 small">${l.upload_notes}</dd>` : ''}
           ${l.documenso_doc_id ? `<dt class="col-sm-4">Documenso ID</dt><dd class="col-sm-8"><small class="text-muted">${l.documenso_doc_id}</small></dd>` : ''}
         </dl>
 
@@ -392,6 +398,12 @@
 
         ${l.status === 'pending_signature' ? `
           <div class="border-top mt-4 pt-3">
+            <p class="small fw-semibold mb-1">Upload Notes <span class="fw-normal text-muted">(optional)</span></p>
+            <textarea id="uploadNotesInput" class="form-control form-control-sm mb-1" rows="2"
+              placeholder="Add remarks about this document — e.g. signed in person on [date], offline agreement, etc.">${l.upload_notes || ''}</textarea>
+            <div class="text-muted mb-0" style="font-size:0.75rem;">Notes are saved when you upload a signed PDF via the button below.</div>
+          </div>
+          <div class="border-top mt-3 pt-3">
             <p class="small text-muted mb-1"><strong>Delete Lease</strong></p>
             <p class="small text-muted mb-2">Permanently removes this unsigned lease. The application stays approved so a new lease can be created.</p>
             <button class="btn btn-outline-danger btn-sm" onclick="doDeleteLease()">
@@ -545,6 +557,8 @@
     if (!file || !currentLeaseId) return;
     const form = new FormData();
     form.append('file', file);
+    const notes = document.getElementById('uploadNotesInput')?.value?.trim();
+    if (notes) form.append('upload_notes', notes);
     const label = document.getElementById('uploadSignedLabel');
     label.classList.add('disabled');
     label.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Uploading…';
