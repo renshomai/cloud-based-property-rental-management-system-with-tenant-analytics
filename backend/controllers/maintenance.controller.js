@@ -160,7 +160,7 @@ async function updateRequest(req, res) {
     if (existing.status === 'resolved') {
       return res.status(400).json({ success: false, message: 'Cannot update a resolved request.' });
     }
-    if (status && !['pending', 'in_progress', 'resolved'].includes(status)) {
+    if (status && !['pending', 'scheduled', 'in_progress', 'resolved'].includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid status.' });
     }
 
@@ -173,7 +173,7 @@ async function updateRequest(req, res) {
 
     // Notify tenant if status changed (non-fatal)
     if (status && status !== existing.status) {
-      const statusLabel = { pending: 'Pending', in_progress: 'In Progress', resolved: 'Resolved' };
+      const statusLabel = { pending: 'Pending', scheduled: 'Scheduled', in_progress: 'In Progress', resolved: 'Resolved' };
       sendNotification({
         user_id:      existing.tenant_id,
         type:         'maintenance_update',

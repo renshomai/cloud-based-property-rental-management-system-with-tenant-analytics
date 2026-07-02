@@ -455,8 +455,12 @@
   async function loadActiveTenants() {
     const tbody = document.getElementById('tenantBody');
     try {
-      const res = await api.get('/analytics/dashboard');
+      const [res, overdueRes] = await Promise.all([
+        api.get('/analytics/dashboard'),
+        api.get('/payments/invoices?status=overdue'),
+      ]);
       activeTenants = res.data.tenants || [];
+      const overdueSet = new Set((overdueRes.data || []).map(inv => inv.tenant_id));
 
       document.getElementById('activeSubtitle').textContent =
         `${activeTenants.length} active tenant${activeTenants.length !== 1 ? 's' : ''}`;
@@ -472,7 +476,7 @@
             <div class="tenant-info">
               <div class="avatar-initials ${AVATAR_COLORS[idx % AVATAR_COLORS.length]}">${initials(t.full_name)}</div>
               <div>
-                <span class="tenant-name">${t.full_name}</span>
+                <span class="tenant-name">${t.full_name}${overdueSet.has(t.user_id) ? ' <span class="badge bg-danger ms-1" style="font-size:0.65rem;vertical-align:middle">Overdue</span>' : ''}</span>
                 <span class="tenant-phone">${t.mobile_number || '—'}</span>
               </div>
             </div>

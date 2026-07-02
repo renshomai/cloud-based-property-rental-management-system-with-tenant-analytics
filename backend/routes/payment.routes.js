@@ -6,6 +6,7 @@ const {
   listInvoices, myInvoices, generateInvoices, markOverdue, sendReminder,
   listPayments, myPayments, getPayment,
   submitPayment, recordPayment, verifyPayment, rejectPayment, downloadProof,
+  setInvoiceUtility,
 } = require('../controllers/payment.controller');
 
 const router         = express.Router();
@@ -19,6 +20,7 @@ router.get('/invoices',                 ...managerOrAdmin, listInvoices);
 router.post('/invoices/generate',       ...managerOrAdmin, generateInvoices);
 router.post('/invoices/mark-overdue',   ...managerOrAdmin, markOverdue);
 router.post('/invoices/:id/remind',     ...managerOrAdmin, sendReminder);
+router.patch('/invoices/:id/utility',   ...managerOrAdmin, setInvoiceUtility);
 
 // ── Payment routes ──────────────────────────────────────────────────────────
 router.get('/my',                       ...tenantOnly,     myPayments);

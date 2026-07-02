@@ -14,11 +14,13 @@
     .urgency-pill.low    { background:#f3f4f6; color:#6c757d; }
     .status-pill { display:inline-block; padding:2px 9px; border-radius:10px; font-size:0.72rem; font-weight:600; }
     .status-pill.pending     { background:#fef3c7; color:#92400E; }
+    .status-pill.scheduled   { background:#ede9fe; color:#5B21B6; }
     .status-pill.in_progress { background:#dbeafe; color:#1E40AF; }
     .status-pill.resolved    { background:#d1fae5; color:#059669; }
     .ticket-card { background:#fff; border:1px solid #e8ede9; border-radius:10px; padding:1.1rem 1.2rem; margin-bottom:0.75rem; transition:.15s; }
     .ticket-card:hover { border-color:#c5d3c7; box-shadow:0 2px 8px rgba(0,0,0,.06); }
     .ticket-card.resolved { border-left:4px solid #10b981; }
+    .ticket-card.scheduled { border-left:4px solid #7C3AED; }
     .ticket-card.in_progress { border-left:4px solid #3b82f6; }
     .ticket-card.pending { border-left:4px solid #f59e0b; }
     .filter-tab { cursor:pointer; padding:0.3rem 0.85rem; border-radius:20px; font-size:0.78rem; font-weight:500; border:1px solid #e0e0e0; background:#fff; color:#6c757d; transition:.15s; }
@@ -46,6 +48,7 @@
   <div class="d-flex gap-2 mb-3 flex-wrap">
     <button class="filter-tab active" data-status="">All</button>
     <button class="filter-tab" data-status="pending">Pending</button>
+    <button class="filter-tab" data-status="scheduled">Scheduled</button>
     <button class="filter-tab" data-status="in_progress">In Progress</button>
     <button class="filter-tab" data-status="resolved">Resolved</button>
   </div>
@@ -116,7 +119,7 @@
     return `<span class="urgency-pill ${u}">${label[u] || u}</span>`;
   }
   function statusPill(s) {
-    const label = { pending:'Pending', in_progress:'In Progress', resolved:'Resolved' };
+    const label = { pending:'Pending', scheduled:'Scheduled', in_progress:'In Progress', resolved:'Resolved' };
     return `<span class="status-pill ${s}">${label[s] || s}</span>`;
   }
   function ref(idx, row) {

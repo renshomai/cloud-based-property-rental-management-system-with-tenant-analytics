@@ -283,10 +283,45 @@
       </div>`;
   }
 
+  function downPaymentSection(app) {
+    if (!app.required_down_payment) return '';
+    const amount = Number(app.required_down_payment).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+    if (app.down_payment_status === 'verified') {
+      return `
+        <div class="alert alert-success small d-flex gap-2 align-items-center mt-3 mb-0">
+          <i class="bi bi-check-circle-fill flex-shrink-0"></i>
+          <div><strong>Down payment of ₱${amount} verified.</strong> Your application is ready for approval.</div>
+        </div>`;
+    }
+    return `
+      <div class="alert alert-warning small mt-3 mb-0">
+        <div class="fw-semibold mb-2">
+          <i class="bi bi-cash-coin me-1"></i>Down Payment Required: ₱${amount}
+        </div>
+        <p class="mb-2">Your application requires a down payment before it can be approved. Please submit your proof below.</p>
+        <form id="dpForm" enctype="multipart/form-data">
+          <div class="d-flex gap-2 flex-wrap mb-2">
+            <select class="form-select form-select-sm" id="dpMethod" style="max-width:160px">
+              <option value="gcash">📱 GCash</option>
+              <option value="bank_transfer">🏦 Bank Transfer</option>
+              <option value="cash">💵 Cash</option>
+              <option value="maya">📲 Maya</option>
+            </select>
+            <input type="file" class="form-control form-control-sm" id="dpProof"
+              accept="image/jpeg,image/png,image/webp,application/pdf" style="max-width:240px">
+          </div>
+          <button type="submit" class="btn btn-warning btn-sm" id="dpSubmitBtn">
+            <i class="bi bi-upload me-1"></i>Submit Down Payment Proof
+          </button>
+        </form>
+      </div>`;
+  }
+
   function appStatusCard(app) {
     const s    = APP_STATES[app.status] || APP_STATES.pending;
     const date = new Date(app.submitted_at).toLocaleDateString('en-PH', { year:'numeric', month:'short', day:'numeric' });
     const canBrowse = ['rejected','expired'].includes(app.status);
+    const showDp    = ['pending','under_review'].includes(app.status);
     return `
       <div class="card border-0 shadow-sm">
         <div class="card-body d-flex gap-3 align-items-start">
@@ -299,6 +334,7 @@
             <div class="small text-muted mb-1">${app.unit_name} — ${app.property_name} · Applied ${date}</div>
             <div class="small">${s.msg}</div>
             ${app.notes ? `<div class="small text-muted mt-1"><strong>Note from manager:</strong> ${app.notes}</div>` : ''}
+            ${showDp ? downPaymentSection(app) : ''}
           </div>
           ${canBrowse ? `<a href="browse.html" class="btn btn-primary btn-sm flex-shrink-0">Browse Units</a>` : ''}
         </div>
@@ -439,7 +475,42 @@
     }
   }
 
-  loadDashboard();
+  loadDashboard().then(() => {
+    // Wire down-payment form after it may have been rendered
+    document.getElementById('appStatusSection').addEventListener('submit', async function(e) {
+      if (e.target.id !== 'dpForm') return;
+      e.preventDefault();
+      const proofFile = document.getElementById('dpProof')?.files[0];
+      const method    = document.getElementById('dpMethod')?.value;
+      if (!proofFile) { alert('Please select your proof file.'); return; }
+
+      // Get the current application id from the loaded apps
+      let appId = null;
+      try {
+        const res = await api.get('/applications/my');
+        const active = (res.data || []).find(a => ['pending','under_review'].includes(a.status));
+        appId = active?.application_id;
+      } catch { alert('Failed to get application info.'); return; }
+
+      if (!appId) { alert('No active application found.'); return; }
+
+      const btn  = document.getElementById('dpSubmitBtn');
+      const orig = btn.innerHTML;
+      btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Submitting…';
+
+      try {
+        const fd = new FormData();
+        fd.append('proof', proofFile);
+        fd.append('payment_method', method);
+        const res = await api.upload(`/applications/${appId}/down-payment`, fd);
+        alert(res.message);
+        loadDashboard();
+      } catch (err) {
+        btn.disabled = false; btn.innerHTML = orig;
+        alert(err.message);
+      }
+    });
+  });
 </script>
 </body>
 </html>

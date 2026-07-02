@@ -121,10 +121,18 @@
       <div style="font-weight:600;color:#065F46;" id="modalUnit"></div>
       <div style="font-size:0.85rem;color:#065F46;" id="modalPrice"></div>
     </div>
-    <p style="font-size:0.82rem;color:#4A5568;">
-      The unit will be held for <strong>7 business days</strong> while your application is evaluated.
-      Please upload your required documents after submitting.
-    </p>
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:0.85rem 1rem;margin-bottom:1rem;">
+      <div style="font-weight:700;color:#c2410c;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.5rem;">
+        <i class="bi bi-info-circle-fill me-1"></i>Reservation Policy
+      </div>
+      <ul style="font-size:0.79rem;color:#4A5568;margin:0;padding-left:1.15rem;line-height:1.85;">
+        <li>Unit is held for <strong>7 business days</strong> while your application is reviewed</li>
+        <li>Upload all required documents (government ID, proof of income, employment cert, reference) within the hold period</li>
+        <li>If a down payment is required by the manager, it must be submitted and verified within the same window</li>
+        <li>Failure to complete requirements will <strong>auto-cancel</strong> your reservation and release the unit</li>
+        <li>Only one application may be pending per unit at a time</li>
+      </ul>
+    </div>
     <div id="modalError" class="alert alert-danger small py-2 d-none"></div>
     <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
       <button onclick="closeModal()" id="modalCancelBtn"

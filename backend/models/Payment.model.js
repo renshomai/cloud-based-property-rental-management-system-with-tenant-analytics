@@ -5,15 +5,16 @@ module.exports = {
 
   // ── Payments ────────────────────────────────────────────────────────────────
 
-  async create({ invoice_id, tenant_id, amount_paid, payment_method, proof_file_url, is_within_grace, late_fee_applied }) {
+  async create({ invoice_id, tenant_id, amount_paid, payment_method, proof_file_url, is_within_grace, late_fee_applied, transaction_number }) {
     const payment_id = uuidv4();
     await db.execute(
       `INSERT INTO PAYMENTS
          (payment_id, invoice_id, tenant_id, amount_paid, payment_method, proof_file_url,
-          is_within_grace, late_fee_applied, status, submitted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending_verification', NOW())`,
+          is_within_grace, late_fee_applied, transaction_number, status, submitted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_verification', NOW())`,
       [payment_id, invoice_id, tenant_id, amount_paid, payment_method,
-       proof_file_url || null, is_within_grace ? 1 : 0, late_fee_applied || 0]
+       proof_file_url || null, is_within_grace ? 1 : 0, late_fee_applied || 0,
+       transaction_number || null]
     );
     return payment_id;
   },
@@ -82,10 +83,10 @@ module.exports = {
     return rows;
   },
 
-  async verify(payment_id, verified_by) {
+  async verify(payment_id, verified_by, transaction_number) {
     await db.execute(
-      `UPDATE PAYMENTS SET status = 'verified', verified_by = ?, verified_at = NOW() WHERE payment_id = ?`,
-      [verified_by, payment_id]
+      `UPDATE PAYMENTS SET status = 'verified', verified_by = ?, verified_at = NOW(), transaction_number = ? WHERE payment_id = ?`,
+      [verified_by, transaction_number || null, payment_id]
     );
   },
 
@@ -210,6 +211,13 @@ module.exports = {
     return rows[0] || null;
   },
 
+  async setInvoiceUtility(invoice_id, utility_amount) {
+    await db.execute(
+      `UPDATE INVOICES SET utility_amount = ? WHERE invoice_id = ?`,
+      [utility_amount === null ? null : Number(utility_amount), invoice_id]
+    );
+  },
+
   async createInvoice({ lease_id, tenant_id, amount_due, due_date, billing_month }) {
     const invoice_id = uuidv4();
     await db.execute(
@@ -218,5 +226,30 @@ module.exports = {
       [invoice_id, lease_id, tenant_id, amount_due, due_date, billing_month]
     );
     return invoice_id;
+  },
+
+  // ── Down Payments ────────────────────────────────────────────────────────────
+
+  async createDownPayment({ application_id, tenant_id, amount_paid, payment_method, proof_file_url, verified_by }) {
+    const payment_id = uuidv4();
+    const status = verified_by ? 'verified' : 'pending_verification';
+    await db.execute(
+      `INSERT INTO PAYMENTS
+         (payment_id, invoice_id, application_id, tenant_id, amount_paid, payment_method,
+          proof_file_url, payment_type, is_within_grace, late_fee_applied, status,
+          verified_by, verified_at, submitted_at)
+       VALUES (?, NULL, ?, ?, ?, ?, ?, 'down_payment', 1, 0, ?, ?, ${verified_by ? 'NOW()' : 'NULL'}, NOW())`,
+      [payment_id, application_id, tenant_id, amount_paid, payment_method,
+       proof_file_url || null, status, verified_by || null]
+    );
+    return payment_id;
+  },
+
+  async verifyDownPaymentRecord(payment_id, verified_by) {
+    await db.execute(
+      `UPDATE PAYMENTS SET status = 'verified', verified_by = ?, verified_at = NOW()
+       WHERE payment_id = ?`,
+      [verified_by, payment_id]
+    );
   },
 };

@@ -30,7 +30,7 @@ async function findAll({ status, urgency } = {}) {
      JOIN PROPERTIES p  ON p.property_id   = un.property_id
      ${where}
      ORDER BY
-       FIELD(mr.status, 'pending', 'in_progress', 'resolved'),
+       FIELD(mr.status, 'pending', 'scheduled', 'in_progress', 'resolved'),
        FIELD(mr.urgency_level, 'high', 'medium', 'low'),
        mr.filed_at DESC`,
     params
@@ -98,6 +98,7 @@ async function getStats() {
     `SELECT
        COUNT(*)                                                                           AS total,
        SUM(status = 'pending')                                                           AS pending,
+       SUM(status = 'scheduled')                                                         AS scheduled,
        SUM(status = 'in_progress')                                                       AS in_progress,
        SUM(status = 'resolved')                                                          AS resolved,
        ROUND(AVG(CASE WHEN resolution_time_days IS NOT NULL THEN resolution_time_days END), 1) AS avg_resolution_days

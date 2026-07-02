@@ -1,6 +1,7 @@
 const Application = require('../models/Application.model');
 const Unit        = require('../models/Unit.model');
 const User        = require('../models/User.model');
+const Payment     = require('../models/Payment.model');
 const { bucket }  = require('../config/gcs');
 const db          = require('../config/db');
 const multer      = require('multer');
@@ -180,7 +181,7 @@ async function reviewApplication(req, res) {
       return res.status(403).json({ success: false, message: 'Forbidden' });
     }
 
-    const { status, notes } = req.body;
+    const { status, notes, required_down_payment } = req.body;
     const validStatuses = ['under_review','approved','rejected'];
     if (!status || !validStatuses.includes(status)) {
       return res.status(400).json({ success: false, message: `status must be one of: ${validStatuses.join(', ')}` });
@@ -188,6 +189,20 @@ async function reviewApplication(req, res) {
 
     if (['rejected', 'expired'].includes(app.status)) {
       return res.status(409).json({ success: false, message: `Application is already ${app.status} and cannot be changed` });
+    }
+
+    // Set down-payment requirement when manager provides it
+    if (required_down_payment && Number(required_down_payment) > 0) {
+      await Application.setDownPaymentAmount(req.params.id, Number(required_down_payment));
+    }
+
+    // Re-fetch to get latest down_payment_status after possible update above
+    const freshApp = await Application.findById(req.params.id);
+    if (status === 'approved' && freshApp.down_payment_status === 'pending') {
+      return res.status(409).json({
+        success: false,
+        message: 'Application cannot be approved until the required down payment is verified.',
+      });
     }
 
     await Application.updateStatus(req.params.id, status, req.user.user_id, notes);
@@ -297,14 +312,127 @@ async function rejectTenant(req, res) {
   }
 }
 
+// POST /api/v1/applications/:id/down-payment  (tenant — upload proof)
+async function submitDownPayment(req, res) {
+  try {
+    const app = await Application.findById(req.params.id);
+    if (!app) return res.status(404).json({ success: false, message: 'Application not found' });
+    if (app.tenant_id !== req.user.user_id) return res.status(403).json({ success: false, message: 'Forbidden' });
+    if (!app.required_down_payment) return res.status(400).json({ success: false, message: 'No down payment has been set for this application' });
+    if (app.down_payment_status === 'verified') return res.status(409).json({ success: false, message: 'Down payment already verified' });
+
+    if (!req.file) return res.status(400).json({ success: false, message: 'Proof file is required' });
+
+    const ext     = req.file.originalname.split('.').pop();
+    const gcsPath = `applications/${req.params.id}/down_payment_${Date.now()}.${ext}`;
+    await bucket.file(gcsPath).save(req.file.buffer, { contentType: req.file.mimetype });
+    const proof_file_url = `gs://${process.env.GCS_BUCKET_NAME}/${gcsPath}`;
+
+    const { payment_method } = req.body;
+    const validMethods = ['gcash','bank_transfer','cash','maya'];
+    const method = validMethods.includes(payment_method) ? payment_method : 'gcash';
+
+    const payment_id = await Payment.createDownPayment({
+      application_id: req.params.id,
+      tenant_id:      req.user.user_id,
+      amount_paid:    Number(app.required_down_payment),
+      payment_method: method,
+      proof_file_url,
+    });
+
+    await logAudit(req.user.user_id, 'SUBMIT_DOWN_PAYMENT', 'PAYMENTS', payment_id, null,
+      { application_id: req.params.id, amount: app.required_down_payment }, req);
+
+    sendNotification({
+      user_id:      app.manager_id,
+      type:         'payment_reminder',
+      message:      `${req.user.full_name} submitted down payment proof for ${app.unit_name}. Please verify.`,
+      reference_id: req.params.id,
+    }).catch(() => {});
+
+    res.status(201).json({ success: true, data: { payment_id }, message: 'Down payment proof submitted. Awaiting manager verification.' });
+  } catch (err) {
+    console.error('submitDownPayment:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
+// PATCH /api/v1/applications/:id/down-payment/verify  (manager — verify or record cash)
+async function verifyDownPayment(req, res) {
+  try {
+    const app = await Application.findById(req.params.id);
+    if (!app) return res.status(404).json({ success: false, message: 'Application not found' });
+    if (app.manager_id !== req.user.user_id && req.user.role !== 'system_admin') {
+      return res.status(403).json({ success: false, message: 'Forbidden' });
+    }
+    if (!app.required_down_payment) return res.status(400).json({ success: false, message: 'No down payment set for this application' });
+    if (app.down_payment_status === 'verified') return res.status(409).json({ success: false, message: 'Down payment already verified' });
+
+    const existing = await Application.findDownPayment(req.params.id);
+
+    if (existing) {
+      // Tenant already uploaded proof — verify it
+      await Payment.verifyDownPaymentRecord(existing.payment_id, req.user.user_id);
+    } else {
+      // Manager recording cash down-payment directly (no proof uploaded by tenant)
+      const { amount_paid, payment_method } = req.body;
+      const validMethods = ['gcash','bank_transfer','cash','maya'];
+      if (!amount_paid || !validMethods.includes(payment_method)) {
+        return res.status(400).json({ success: false, message: 'amount_paid and payment_method are required when recording cash down payment' });
+      }
+      await Payment.createDownPayment({
+        application_id: req.params.id,
+        tenant_id:      app.tenant_id,
+        amount_paid:    Number(amount_paid),
+        payment_method,
+        verified_by:    req.user.user_id,
+      });
+    }
+
+    await Application.setDownPaymentStatus(req.params.id, 'verified');
+    await logAudit(req.user.user_id, 'VERIFY_DOWN_PAYMENT', 'APPLICATIONS', req.params.id,
+      { down_payment_status: 'pending' }, { down_payment_status: 'verified' }, req);
+
+    sendNotification({
+      user_id:      app.tenant_id,
+      type:         'payment_reminder',
+      message:      `Your down payment for ${app.unit_name} has been verified. Your application is ready for approval.`,
+      reference_id: req.params.id,
+    }).catch(() => {});
+
+    res.json({ success: true, message: 'Down payment verified' });
+  } catch (err) {
+    console.error('verifyDownPayment:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
 // POST /api/v1/applications/expire  (internal — called by cron or manually)
 async function expireApplications(req, res) {
   try {
     const expired = await Application.findExpired();
     let count = 0;
     for (const app of expired) {
-      await Application.updateStatus(app.application_id, 'expired', null, 'Auto-expired after 7 business days');
+      const downPaymentPending = app.required_down_payment && app.down_payment_status === 'pending';
+      const notes = downPaymentPending
+        ? 'Auto-cancelled: 7-business-day hold expired with required down payment unverified'
+        : 'Auto-expired after 7 business days';
+
+      await Application.updateStatus(app.application_id, 'expired', null, notes);
       await Unit.setStatus(app.unit_id, 'available');
+
+      // Notify tenant
+      const message = downPaymentPending
+        ? `Your reservation for ${app.unit_name} (${app.property_name}) was auto-cancelled because the required down payment was not submitted within the 7-business-day hold period. The unit has been released.`
+        : `Your application for ${app.unit_name} (${app.property_name}) has expired after the 7-business-day review period. The unit has been released back to available.`;
+
+      sendNotification({
+        user_id:      app.tenant_id,
+        type:         'application_status',
+        message,
+        reference_id: app.application_id,
+      }).catch(() => {});
+
       count++;
     }
     res.json({ success: true, message: `${count} application(s) expired and units released` });
@@ -322,6 +450,8 @@ module.exports = {
   getApplication,
   uploadDocument,
   reviewApplication,
+  submitDownPayment,
+  verifyDownPayment,
   verifyTenant,
   rejectTenant,
   listPendingTenants,

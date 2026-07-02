@@ -110,10 +110,39 @@ const Application = {
 
   async findExpired() {
     const [rows] = await db.execute(
-      `SELECT * FROM APPLICATIONS
-       WHERE status IN ('pending','under_review') AND expiry_date < NOW()`
+      `SELECT a.*, un.unit_name, p.property_name
+       FROM APPLICATIONS a
+       JOIN UNITS un      ON un.unit_id      = a.unit_id
+       JOIN PROPERTIES p  ON p.property_id   = un.property_id
+       WHERE a.status IN ('pending','under_review') AND a.expiry_date < NOW()`
     );
     return rows;
+  },
+
+  async setDownPaymentAmount(application_id, amount) {
+    await db.execute(
+      `UPDATE APPLICATIONS
+       SET required_down_payment = ?, down_payment_status = 'pending'
+       WHERE application_id = ?`,
+      [amount, application_id]
+    );
+  },
+
+  async setDownPaymentStatus(application_id, status) {
+    await db.execute(
+      `UPDATE APPLICATIONS SET down_payment_status = ? WHERE application_id = ?`,
+      [status, application_id]
+    );
+  },
+
+  async findDownPayment(application_id) {
+    const [rows] = await db.execute(
+      `SELECT * FROM PAYMENTS
+       WHERE application_id = ? AND payment_type = 'down_payment'
+       ORDER BY submitted_at DESC LIMIT 1`,
+      [application_id]
+    );
+    return rows[0] || null;
   },
 
 };

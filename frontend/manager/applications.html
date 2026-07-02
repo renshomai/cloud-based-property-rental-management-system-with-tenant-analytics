@@ -15,14 +15,25 @@
     <main class="page-content">
 
       <!-- Header -->
-      <div class="d-flex justify-content-between align-items-center mb-4">
+      <div class="d-flex justify-content-between align-items-start mb-3">
         <div>
           <h6 class="fw-semibold mb-0">Application Review</h6>
-          <small class="text-muted" id="appSubtitle">Unit held for 7 business days during evaluation</small>
+          <small class="text-muted" id="appSubtitle">Manage tenant applications and reservation holds</small>
         </div>
         <button class="btn btn-sm btn-outline-secondary" onclick="expireApplications()" title="Expire overdue applications">
           <i class="bi bi-clock-history me-1"></i>Run Expiry Check
         </button>
+      </div>
+
+      <!-- Reservation Policy Banner -->
+      <div class="alert alert-warning py-2 px-3 mb-3 small" style="border-left:4px solid #f59e0b;border-radius:6px;">
+        <div class="fw-semibold mb-1"><i class="bi bi-shield-check me-1"></i>Reservation Policy</div>
+        <div class="d-flex flex-wrap gap-3" style="font-size:0.78rem;color:#374151;">
+          <span><i class="bi bi-clock me-1 text-warning"></i><strong>7-business-day hold</strong> from submission date</span>
+          <span><i class="bi bi-cash-coin me-1 text-warning"></i>Down payment (if set) must be verified within the hold window</span>
+          <span><i class="bi bi-x-circle me-1 text-warning"></i>Expired applications auto-release the unit back to available</span>
+          <span><i class="bi bi-person-x me-1 text-warning"></i>Only one active application per unit at a time</span>
+        </div>
       </div>
 
       <!-- Status Tabs -->
@@ -304,6 +315,16 @@
             </li>`).join('')
         : '<li class="text-muted small">No documents uploaded yet.</li>';
 
+      const dpAmount = a.required_down_payment ? Number(a.required_down_payment) : null;
+      const dpStatus = a.down_payment_status || 'not_required';
+      const canAct2  = ['pending','under_review'].includes(a.status);
+
+      const dpBadge = {
+        not_required: '<span class="badge bg-secondary">Not Set</span>',
+        pending:      '<span class="badge bg-warning text-dark">Awaiting Verification</span>',
+        verified:     '<span class="badge bg-success">Verified</span>',
+      }[dpStatus] || '';
+
       document.getElementById('reviewModalBody').innerHTML = `
         <dl class="row small mb-3">
           <dt class="col-sm-4">Applicant</dt>
@@ -335,6 +356,53 @@
           <span class="text-muted fw-normal">(${(a.documents || []).length} file${(a.documents || []).length !== 1 ? 's' : ''})</span>
         </h6>
         <ul class="list-unstyled small border rounded p-3 mb-3">${docs}</ul>
+
+        <!-- Down Payment Section -->
+        <div class="border rounded p-3 mb-3 ${dpStatus === 'pending' ? 'border-warning' : dpStatus === 'verified' ? 'border-success' : ''}">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="small fw-semibold mb-0">Down Payment</h6>
+            ${dpBadge}
+          </div>
+
+          ${dpAmount
+            ? `<div class="small mb-2">Required: <strong>₱${dpAmount.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</strong></div>`
+            : ''}
+
+          ${canAct2 && dpStatus === 'not_required' ? `
+            <div class="d-flex gap-2 align-items-center">
+              <input type="number" class="form-control form-control-sm" id="dpAmountInput"
+                placeholder="Set required amount (₱)" min="0" step="0.01" style="max-width:220px">
+              <button class="btn btn-sm btn-outline-secondary" onclick="saveDownPaymentAmount()">Set Amount</button>
+            </div>
+            <div class="form-text small">Set a down payment amount the tenant must pay before approval.</div>
+          ` : ''}
+
+          ${dpStatus === 'pending' ? `
+            <div class="d-flex gap-2 flex-wrap mt-2">
+              <button class="btn btn-sm btn-success" onclick="verifyDownPayment()">
+                <i class="bi bi-check-circle me-1"></i>Verify Tenant Proof
+              </button>
+              <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse"
+                data-bs-target="#cashDpForm">Record Cash Instead</button>
+            </div>
+            <div class="collapse mt-2" id="cashDpForm">
+              <div class="d-flex gap-2 flex-wrap">
+                <select class="form-select form-select-sm" id="dpCashMethod" style="max-width:160px">
+                  <option value="cash">Cash</option>
+                  <option value="gcash">GCash</option>
+                  <option value="bank_transfer">Bank Transfer</option>
+                  <option value="maya">Maya</option>
+                </select>
+                <button class="btn btn-sm btn-success" onclick="recordCashDownPayment()">
+                  <i class="bi bi-check-circle me-1"></i>Record &amp; Verify
+                </button>
+              </div>
+            </div>
+          ` : ''}
+
+          ${dpStatus === 'not_required' && !canAct2 ? '<span class="small text-muted">No down payment was required.</span>' : ''}
+          ${dpStatus === 'verified' ? '<span class="small text-success"><i class="bi bi-check-circle-fill me-1"></i>Down payment confirmed.</span>' : ''}
+        </div>
 
         <div class="mt-3">
           <label class="form-label small fw-semibold">Notes <span class="fw-normal text-muted">(optional)</span></label>
@@ -386,6 +454,38 @@
   document.getElementById('rejectBtn').addEventListener('click',       () => updateApplication('rejected'));
   document.getElementById('underReviewBtn').addEventListener('click',  () => updateApplication('under_review'));
   document.getElementById('withdrawBtn').addEventListener('click',     () => updateApplication('rejected'));
+
+  async function saveDownPaymentAmount() {
+    const amount = parseFloat(document.getElementById('dpAmountInput')?.value);
+    if (!amount || amount <= 0) { alert('Enter a valid amount.'); return; }
+    try {
+      await api.patch(`/applications/${currentAppId}`, {
+        status: currentAppStatus,
+        required_down_payment: amount,
+      });
+      openReview(currentAppId, currentAppStatus);
+    } catch (err) { alert(err.message); }
+  }
+
+  async function verifyDownPayment() {
+    if (!confirm('Verify the tenant\'s down payment proof?')) return;
+    try {
+      await api.patch(`/applications/${currentAppId}/down-payment/verify`, {});
+      openReview(currentAppId, currentAppStatus);
+    } catch (err) { alert(err.message); }
+  }
+
+  async function recordCashDownPayment() {
+    const method = document.getElementById('dpCashMethod')?.value;
+    if (!confirm(`Record and verify cash down payment (${method})?`)) return;
+    try {
+      await api.patch(`/applications/${currentAppId}/down-payment/verify`, {
+        amount_paid: document.getElementById('dpAmountInput') ? parseFloat(document.getElementById('dpAmountInput').value) : null,
+        payment_method: method,
+      });
+      openReview(currentAppId, currentAppStatus);
+    } catch (err) { alert(err.message); }
+  }
 
   let activeInquiryId = null;
 

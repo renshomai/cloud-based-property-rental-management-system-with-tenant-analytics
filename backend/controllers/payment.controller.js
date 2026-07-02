@@ -191,7 +191,7 @@ async function getPayment(req, res) {
 // POST /api/v1/payments  (tenant — upload payment proof)
 async function submitPayment(req, res) {
   try {
-    const { invoice_id, amount_paid, payment_method } = req.body;
+    const { invoice_id, amount_paid, payment_method, transaction_number } = req.body;
 
     if (!invoice_id || !amount_paid || !payment_method) {
       return res.status(400).json({ success: false, message: 'invoice_id, amount_paid, and payment_method are required' });
@@ -240,12 +240,13 @@ async function submitPayment(req, res) {
 
     const payment_id = await Payment.create({
       invoice_id,
-      tenant_id:       req.user.user_id,
-      amount_paid:     parseFloat(amount_paid),
+      tenant_id:        req.user.user_id,
+      amount_paid:      parseFloat(amount_paid),
       payment_method,
       proof_file_url,
       is_within_grace,
       late_fee_applied,
+      transaction_number: transaction_number?.trim() || null,
     });
 
     await logAudit(req.user.user_id, 'SUBMIT_PAYMENT', 'PAYMENTS', payment_id, null,
@@ -275,7 +276,7 @@ async function submitPayment(req, res) {
 // POST /api/v1/payments/record  (manager — record cash/in-person on behalf of tenant)
 async function recordPayment(req, res) {
   try {
-    const { invoice_id, amount_paid, payment_method, notes } = req.body;
+    const { invoice_id, amount_paid, payment_method, notes, transaction_number } = req.body;
 
     if (!invoice_id || !amount_paid || !payment_method) {
       return res.status(400).json({ success: false, message: 'invoice_id, amount_paid, and payment_method are required' });
@@ -301,10 +302,11 @@ async function recordPayment(req, res) {
     await db.execute(
       `INSERT INTO PAYMENTS
          (payment_id, invoice_id, tenant_id, amount_paid, payment_method,
-          is_within_grace, late_fee_applied, status, verified_by, submitted_at, verified_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'verified', ?, NOW(), NOW())`,
+          is_within_grace, late_fee_applied, transaction_number, status, verified_by, submitted_at, verified_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'verified', ?, NOW(), NOW())`,
       [payment_id, invoice_id, invoice.lease_tenant_id, parseFloat(amount_paid),
-       payment_method, is_within_grace ? 1 : 0, late_fee_applied, req.user.user_id]
+       payment_method, is_within_grace ? 1 : 0, late_fee_applied,
+       transaction_number?.trim() || null, req.user.user_id]
     );
 
     // Mark invoice as paid
@@ -344,13 +346,18 @@ async function recordPayment(req, res) {
 // PATCH /api/v1/payments/:id/verify  (manager)
 async function verifyPayment(req, res) {
   try {
+    const { transaction_number } = req.body;
+    if (!transaction_number || !transaction_number.trim()) {
+      return res.status(400).json({ success: false, message: 'transaction_number is required to verify a payment' });
+    }
+
     const payment = await Payment.findById(req.params.id);
     if (!payment) return res.status(404).json({ success: false, message: 'Payment not found' });
     if (payment.status !== 'pending_verification') {
       return res.status(409).json({ success: false, message: `Cannot verify a payment with status "${payment.status}"` });
     }
 
-    await Payment.verify(req.params.id, req.user.user_id);
+    await Payment.verify(req.params.id, req.user.user_id, transaction_number.trim());
     await Payment.updateInvoiceStatus(payment.invoice_id, 'paid');
 
     // Recalculate analytics score (non-fatal)
@@ -390,6 +397,43 @@ async function verifyPayment(req, res) {
     res.json({ success: true, message: 'Payment verified. Invoice marked as paid.' });
   } catch (err) {
     console.error('verifyPayment:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
+// PATCH /api/v1/payments/invoices/:id/utility  (manager — set utility charges on an invoice)
+async function setInvoiceUtility(req, res) {
+  try {
+    const invoice = await Payment.findInvoiceById(req.params.id);
+    if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found' });
+    if (!['pending', 'overdue'].includes(invoice.status)) {
+      return res.status(409).json({ success: false, message: 'Utility charges can only be set on pending or overdue invoices' });
+    }
+
+    const raw = req.body.utility_amount;
+    const amount = (raw === undefined || raw === null || raw === '') ? null : parseFloat(raw);
+    if (amount !== null && (isNaN(amount) || amount < 0)) {
+      return res.status(400).json({ success: false, message: 'utility_amount must be a non-negative number' });
+    }
+
+    await Payment.setInvoiceUtility(req.params.id, amount);
+
+    await logAudit(req.user.user_id, 'SET_INVOICE_UTILITY', 'INVOICES', req.params.id,
+      { utility_amount: invoice.utility_amount }, { utility_amount: amount }, req);
+
+    if (amount > 0) {
+      const total = Number(invoice.amount_due) + amount;
+      sendNotification({
+        user_id:      invoice.lease_tenant_id,
+        type:         'payment_reminder',
+        message:      `Utility charges of ₱${amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })} have been added to your ${invoice.billing_month} invoice for ${invoice.unit_name}. Total due: ₱${total.toLocaleString('en-PH', { minimumFractionDigits: 2 })}.`,
+        reference_id: req.params.id,
+      }).catch(() => {});
+    }
+
+    res.json({ success: true, message: 'Utility charges updated.' });
+  } catch (err) {
+    console.error('setInvoiceUtility:', err);
     res.status(500).json({ success: false, message: 'Server error' });
   }
 }
@@ -479,6 +523,7 @@ module.exports = {
   generateInvoices,
   markOverdue,
   sendReminder,
+  setInvoiceUtility,
   listPayments,
   myPayments,
   getPayment,

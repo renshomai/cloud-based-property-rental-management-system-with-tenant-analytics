@@ -137,6 +137,10 @@
             </select>
           </div>
           <div class="col-12">
+            <label class="form-label small fw-semibold">Transaction / Receipt # <span class="fw-normal text-muted">(optional)</span></label>
+            <input type="text" class="form-control form-control-sm" id="recTxnNumber" placeholder="e.g. OR-2024-001, GCash ref, bank ref">
+          </div>
+          <div class="col-12">
             <label class="form-label small fw-semibold">Notes (optional)</label>
             <input type="text" class="form-control form-control-sm" id="recNotes" placeholder="e.g. Received in person at office">
           </div>
@@ -150,6 +154,35 @@
         <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
         <button class="btn btn-primary btn-sm" id="recordBtn">
           <i class="bi bi-check-lg me-1"></i>Record Payment
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Utility Charges Modal ───────────────────────────────────────────── -->
+<div class="modal fade" id="utilityModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-semibold"><i class="bi bi-lightning-charge me-1"></i>Set Utility Charges</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="utilInvoiceId">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Utility Amount (₱) <span class="text-danger">*</span></label>
+          <input type="number" class="form-control form-control-sm" id="utilAmount" min="0" step="0.01" placeholder="e.g. 850.00">
+          <div class="form-text">Water, electricity, or combined utility charge for this billing month. Set to 0 to remove.</div>
+        </div>
+        <div class="alert alert-info small py-2 mb-0">
+          <i class="bi bi-info-circle me-1"></i>The tenant will be notified and the total due will update immediately.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="saveUtilBtn">
+          <i class="bi bi-check-lg me-1"></i>Save
         </button>
       </div>
     </div>
@@ -249,31 +282,74 @@
         <div class="table-responsive">
           <table class="table table-sm table-hover align-middle small">
             <thead class="table-light">
-              <tr><th>Tenant</th><th>Unit</th><th>Month</th><th>Amount</th><th>Due Date</th><th>Status</th><th>Action</th></tr>
+              <tr><th>Tenant</th><th>Unit</th><th>Month</th><th>Amount Due</th><th>Due Date</th><th>Status</th><th>Actions</th></tr>
             </thead>
             <tbody>
-              ${data.map(inv => `
+              ${data.map(inv => {
+                const util  = Number(inv.utility_amount) || 0;
+                const total = Number(inv.amount_due) + util;
+                const amountCell = util > 0
+                  ? `<div class="fw-semibold">${peso(total)}</div>
+                     <div style="font-size:0.7rem;color:#6b7280;">Rent ${peso(inv.amount_due)} + Util ${peso(util)}</div>`
+                  : `<div class="fw-semibold">${peso(inv.amount_due)}</div>`;
+                return `
                 <tr>
                   <td>${inv.tenant_name}<br><span class="text-muted" style="font-size:0.72rem">${inv.tenant_email}</span></td>
                   <td>${inv.unit_name}<br><span class="text-muted" style="font-size:0.72rem">${inv.property_name}</span></td>
                   <td>${inv.billing_month}</td>
-                  <td class="fw-semibold">${peso(inv.amount_due)}</td>
+                  <td>${amountCell}</td>
                   <td>${fmt(inv.due_date)}
                     ${inv.status === 'overdue' ? `<br><span class="text-danger" style="font-size:0.72rem">${inv.days_overdue}d overdue</span>` : ''}
                   </td>
                   <td>${invoiceBadge(inv.status)}</td>
-                  <td>
+                  <td class="d-flex gap-1 flex-wrap">
                     ${['pending','overdue'].includes(inv.status) ? `
                       <button class="btn btn-sm btn-outline-secondary" onclick="remind('${inv.invoice_id}',this)">
                         <i class="bi bi-bell me-1"></i>Remind
+                      </button>
+                      <button class="btn btn-sm btn-outline-info" onclick="openUtilModal('${inv.invoice_id}', ${util})">
+                        <i class="bi bi-lightning-charge me-1"></i>Utilities
                       </button>` : '—'}
                   </td>
-                </tr>`).join('')}
+                </tr>`;
+              }).join('')}
             </tbody>
           </table>
         </div>`;
     } catch { el.innerHTML = '<div class="text-center text-danger py-4">Failed to load invoices.</div>'; }
   }
+
+  // ── Utility Charges ───────────────────────────────────────────────────────
+
+  const utilModal = new bootstrap.Modal(document.getElementById('utilityModal'));
+
+  function openUtilModal(invoiceId, currentUtil) {
+    document.getElementById('utilInvoiceId').value = invoiceId;
+    document.getElementById('utilAmount').value    = currentUtil > 0 ? currentUtil.toFixed(2) : '';
+    utilModal.show();
+  }
+
+  document.getElementById('saveUtilBtn').addEventListener('click', async function() {
+    const invoiceId = document.getElementById('utilInvoiceId').value;
+    const raw       = document.getElementById('utilAmount').value.trim();
+    if (raw === '') { alert('Please enter a utility amount (use 0 to remove).'); return; }
+    const amount = parseFloat(raw);
+    if (isNaN(amount) || amount < 0) { alert('Enter a valid non-negative amount.'); return; }
+
+    const orig = this.innerHTML;
+    this.disabled = true;
+    this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving…';
+    try {
+      await api.patch(`/payments/invoices/${invoiceId}/utility`, { utility_amount: amount });
+      utilModal.hide();
+      loadInvoices(currentInvoiceFilter);
+      loadStats();
+    } catch (err) {
+      alert(err.message || 'Failed to update utility charges.');
+    }
+    this.disabled = false;
+    this.innerHTML = orig;
+  });
 
   async function remind(id, btn) {
     const orig = btn.innerHTML;
@@ -366,6 +442,13 @@
             ? '<span class="badge bg-success">Yes — within grace period</span>'
             : '<span class="badge bg-warning text-dark">No — submitted late</span>'}</dd>
           ${Number(p.late_fee_applied) > 0 ? `<dt class="col-sm-4">Late Fee</dt><dd class="col-sm-8 text-danger fw-semibold">${peso(p.late_fee_applied)}</dd>` : ''}
+          <dt class="col-sm-4">Transaction #</dt>
+          <dd class="col-sm-8">${p.transaction_number
+            ? `<span class="fw-semibold font-monospace">${p.transaction_number}</span>`
+            : (p.status === 'pending_verification'
+                ? `<input type="text" class="form-control form-control-sm" id="txnNumberInput"
+                     placeholder="Enter reference/transaction number" maxlength="100">`
+                : '<span class="text-muted">—</span>')}</dd>
           <dt class="col-sm-4">Status</dt>
           <dd class="col-sm-8">${paymentBadge(p.status)}</dd>
           ${p.verified_by_name ? `<dt class="col-sm-4">Reviewed By</dt><dd class="col-sm-8">${p.verified_by_name}</dd>` : ''}
@@ -434,11 +517,13 @@
   });
 
   document.getElementById('verifyPaymentBtn').addEventListener('click', async () => {
+    const txnNum = document.getElementById('txnNumberInput')?.value?.trim();
+    if (!txnNum) { alert('Please enter the transaction/reference number before verifying.'); return; }
     if (!currentPaymentId || !confirm('Verify this payment? The invoice will be marked as paid.')) return;
     const btn = document.getElementById('verifyPaymentBtn');
     btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
     try {
-      const res = await api.patch(`/payments/${currentPaymentId}/verify`, {});
+      const res = await api.patch(`/payments/${currentPaymentId}/verify`, { transaction_number: txnNum });
       bootstrap.Modal.getInstance(document.getElementById('paymentModal')).hide();
       alert(res.message);
       loadPayments(currentPaymentFilter); loadInvoices(currentInvoiceFilter); loadStats();
@@ -554,10 +639,11 @@
     const orig = btn.innerHTML;
     btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Recording…';
     try {
-      const res = await api.post('/payments/record', { invoice_id, amount_paid, payment_method, notes });
+      const transaction_number = document.getElementById('recTxnNumber').value.trim() || null;
+      const res = await api.post('/payments/record', { invoice_id, amount_paid, payment_method, notes, transaction_number });
       bootstrap.Modal.getInstance(document.getElementById('recordModal')).hide();
       alert(res.message);
-      ['recInvoice','recAmount','recNotes'].forEach(id => document.getElementById(id).value = '');
+      ['recInvoice','recAmount','recTxnNumber','recNotes'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('recMethod').value = 'cash';
       loadInvoices(currentInvoiceFilter); loadPayments(currentPaymentFilter); loadStats();
     } catch (err) { alert(err.message); }
