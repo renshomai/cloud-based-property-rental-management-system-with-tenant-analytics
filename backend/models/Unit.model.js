@@ -5,9 +5,9 @@ const Unit = {
   async findAvailable() {
     const [rows] = await db.execute(
       `SELECT u.*, p.property_name, p.address,
-              (SELECT up.photo_url FROM UNIT_PHOTOS up
+              (SELECT up.photo_id FROM UNIT_PHOTOS up
                WHERE up.unit_id = u.unit_id AND up.is_cover = 1
-               LIMIT 1) AS cover_photo_url
+               LIMIT 1) AS cover_photo_id
          FROM UNITS u
          JOIN PROPERTIES p ON p.property_id = u.property_id
         WHERE u.status = 'available'
@@ -19,9 +19,9 @@ const Unit = {
   async findByProperty(propertyId) {
     const [rows] = await db.execute(
       `SELECT u.*,
-              (SELECT up.photo_url FROM UNIT_PHOTOS up
+              (SELECT up.photo_id FROM UNIT_PHOTOS up
                WHERE up.unit_id = u.unit_id AND up.is_cover = 1
-               LIMIT 1) AS cover_photo_url,
+               LIMIT 1) AS cover_photo_id,
               (SELECT COUNT(*) FROM UNIT_PHOTOS up
                WHERE up.unit_id = u.unit_id) AS photo_count
          FROM UNITS u
@@ -35,9 +35,9 @@ const Unit = {
   async findById(unitId) {
     const [rows] = await db.execute(
       `SELECT u.*, p.property_name, p.address, p.manager_id,
-              (SELECT up.photo_url FROM UNIT_PHOTOS up
+              (SELECT up.photo_id FROM UNIT_PHOTOS up
                WHERE up.unit_id = u.unit_id AND up.is_cover = 1
-               LIMIT 1) AS cover_photo_url
+               LIMIT 1) AS cover_photo_id
          FROM UNITS u
          JOIN PROPERTIES p ON p.property_id = u.property_id
         WHERE u.unit_id = ? LIMIT 1`,

@@ -106,11 +106,12 @@
       position: absolute; top: 0; right: 0; display: flex; gap: 2px; padding: 3px;
     }
     .photo-grid-item .photo-actions button {
-      width: 22px; height: 22px; border: none; border-radius: 4px;
+      width: 24px; height: 24px; border: none; border-radius: 4px;
       display: flex; align-items: center; justify-content: center;
-      font-size: 0.65rem; cursor: pointer; opacity: 0.85;
+      font-size: 0.7rem; cursor: pointer; opacity: 0.9;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
     }
-    .photo-grid-item .photo-actions button:hover { opacity: 1; }
+    .photo-grid-item .photo-actions button:hover { opacity: 1; transform: scale(1.1); }
     .photo-actions .btn-cover { background: #d1fae5; color: #059669; }
     .photo-actions .btn-del   { background: #fde8e8; color: #E74C3C; }
     .photo-grid-item .cover-label {
@@ -424,7 +425,10 @@
         </form>
         <!-- REV-10: Photo Management -->
         <hr>
-        <label class="form-label fw-semibold"><i class="bi bi-images me-1"></i>Unit Photos</label>
+        <div class="d-flex align-items-baseline gap-2 mb-1">
+          <label class="form-label fw-semibold mb-0"><i class="bi bi-images me-1"></i>Unit Photos</label>
+          <span class="text-muted" style="font-size:0.75rem;">Click <i class="bi bi-star-fill text-success"></i> on any photo to set it as the cover shown on listings.</span>
+        </div>
         <div class="photo-drop-zone" id="photoDropZone" onclick="document.getElementById('photoFileInput').click()">
           <i class="bi bi-cloud-arrow-up fs-4 d-block mb-1"></i>
           Click or drag images here to upload (max 10 photos)
@@ -644,8 +648,8 @@
           : '';
 
         // REV-10: Photo thumbnail and count
-        const thumbImg = u.cover_photo_url
-          ? `<img src="/api/v1/units/photos/${u.cover_photo_url.split('/').pop()}/file" class="unit-thumb" alt="" onerror="this.style.display='none'">`
+        const thumbImg = u.cover_photo_id
+          ? `<img src="/api/v1/units/photos/${u.cover_photo_id}/file" class="unit-thumb" alt="" onerror="this.style.display='none'">`
           : '<span style="display:inline-block;width:36px;height:36px;border-radius:6px;background:#f3f4f6;border:1px solid #e5e7eb;"></span>';
         const photoCount = u.photo_count ?? 0;
         const photoBadge = `<span class="photo-count-badge"><i class="bi bi-image"></i> ${photoCount}</span>`;
@@ -886,7 +890,7 @@
     }
 
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('prms_token');
       const res = await fetch(`/api/v1/units/${editingUnitId}/photos`, {
         method:  'POST',
         headers: { Authorization: `Bearer ${token}` },
