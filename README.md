@@ -5,7 +5,7 @@
 **Thesis Adviser:** Sir Elcid Serrano
 **UAT Client:** Sir Alvin Del Mundo (Property Manager, Metro Manila)
 
-> **Status:** All 9 phases complete — backend + frontend wired end-to-end. System ready for UAT.
+> **Status:** All 9 phases complete + all 15 post-defense panel revisions implemented (REV-10 through REV-24). System cleared for final submission.
 
 ---
 
@@ -66,6 +66,15 @@ property-rental-management-system/
 ├── .env                   ← Never commit — copy from .env.example
 ├── .env.example           ← All required variable names with descriptions
 ├── package.json
+│
+├── migrations/        ← Sequential SQL migration files (run manually by repo owner in TiDB Cloud)
+│   ├── 001_add_unit_photos_table.sql
+│   ├── 002_add_inquiries_table.sql
+│   ├── 003_add_lease_upload_notes.sql
+│   ├── 004_add_down_payment.sql
+│   ├── 005_add_transaction_number.sql
+│   ├── 006_add_scheduled_maintenance_status.sql
+│   └── 007_add_utility_amount.sql
 │
 ├── backend/
 │   ├── server.js          ← Express entry point; serves /frontend as static

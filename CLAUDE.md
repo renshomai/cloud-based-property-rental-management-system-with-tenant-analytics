@@ -691,9 +691,13 @@ Two categories of resource are effectively single-owner. This is the actual cons
 **Migration workflow (new folder, add to Project Folder Structure):**
 ```
 /migrations/
-  001_add_unit_photos_table.sql
-  002_add_payment_transaction_number.sql
-  ...
+  001_add_unit_photos_table.sql           ← UNIT_PHOTOS table (REV-10/11)
+  002_add_inquiries_table.sql             ← INQUIRIES table (REV-12)
+  003_add_lease_upload_notes.sql          ← LEASES.upload_notes column (REV-18)
+  004_add_down_payment.sql                ← PAYMENTS/APPLICATIONS down-payment fields (REV-20)
+  005_add_transaction_number.sql          ← PAYMENTS.transaction_number column (REV-21)
+  006_add_scheduled_maintenance_status.sql ← MAINTENANCE_REQUESTS status ENUM (REV-22)
+  007_add_utility_amount.sql              ← INVOICES.utility_amount column (REV-24)
 ```
 - One file per schema change, sequential numbering, plain SQL (MySQL-compatible since TiDB is wire-compatible).
 - Teammate proposes the migration in their PR; repo owner reviews and runs it against TiDB Cloud, then teammates pull the updated schema to their local DB.
@@ -701,23 +705,23 @@ Two categories of resource are effectively single-owner. This is the actual cons
 
 ## B. Assignment Table
 
-| Item | Owner | Schema change? |
-|---|---|---|
-| REV-10 Photos + baseline details on listing | Praveen Mirchandani | Yes — new table |
-| REV-11 Room photos + browse UI | Praveen Mirchandani | Yes — shares REV-10's table |
-| REV-12 Public/private inquiry gap | Praveen Mirchandani | Maybe — see note |
-| REV-13 Temporary tenant verification | Praveen Mirchandani | No — already exists, audit only |
-| REV-14 Lease as legal document | Jhun Lawrence Del Rosario | No — audit/enforce existing rule |
-| REV-15 Contract duration accuracy | Jhun Lawrence Del Rosario | No — bug audit |
-| REV-16 Advance notice in months | Jhun Lawrence Del Rosario | Maybe — see note |
-| REV-17 Lease status shown to tenant | Jhun Lawrence Del Rosario | No — status field already exists |
-| REV-18 Lease notes + no deletion | Jhun Lawrence Del Rosario | Yes — new column |
-| REV-19 Late payment flag | Jose Carlos Sampoleo | No — status already exists |
-| REV-20 Down-payment on reservation | Jose Carlos Sampoleo | Yes — new column(s) |
-| REV-21 Transaction number | Jose Carlos Sampoleo | Yes — new column |
-| REV-22 "Scheduled" maintenance status | Jose Carlos Sampoleo | Yes — ALTER ENUM |
-| REV-23 Reservation rules | Jose Carlos Sampoleo | No — logic only |
-| REV-24 Utility bills | Jose Carlos Sampoleo | Yes — new column/table |
+| Item | Owner | Schema change? | Status |
+|---|---|---|---|
+| REV-10 Photos + baseline details on listing | Praveen Mirchandani | Yes — migration 001 | ✅ Done |
+| REV-11 Room photos + browse UI | Praveen Mirchandani | Yes — shares migration 001 | ✅ Done |
+| REV-12 Public/private inquiry gap | Praveen Mirchandani | Yes — migration 002 | ✅ Done |
+| REV-13 Temporary tenant verification | Praveen Mirchandani | No — audited, already enforced | ✅ Done |
+| REV-14 Lease as legal document | Jhun Lawrence Del Rosario | No — routes audited and locked | ✅ Done |
+| REV-15 Contract duration accuracy | Jhun Lawrence Del Rosario | No — date math fixed | ✅ Done |
+| REV-16 Advance notice in months | Jhun Lawrence Del Rosario | No — configurable threshold + tenant notification wired | ✅ Done |
+| REV-17 Lease status shown to tenant | Jhun Lawrence Del Rosario | No — surfaced existing field | ✅ Done |
+| REV-18 Lease notes + no deletion | Jhun Lawrence Del Rosario | Yes — migration 003 | ✅ Done |
+| REV-19 Late payment flag | Jose Carlos Sampoleo | No — surfaced existing status | ✅ Done |
+| REV-20 Down-payment on reservation | Jose Carlos Sampoleo | Yes — migration 004 | ✅ Done |
+| REV-21 Transaction number | Jose Carlos Sampoleo | Yes — migration 005 | ✅ Done |
+| REV-22 "Scheduled" maintenance status | Jose Carlos Sampoleo | Yes — migration 006 | ✅ Done |
+| REV-23 Reservation rules | Jose Carlos Sampoleo | No — policy display + expiry notifications | ✅ Done |
+| REV-24 Utility bills | Jose Carlos Sampoleo | Yes — migration 007 | ✅ Done |
 
 Cross-checked against the schema and screens already documented above — several panel notes turned out to already be partially built (e.g. `LEASES.status` already exists, `is_verified` already gates tenants, `INVOICES.status = 'overdue'` already flags lateness). Those items are re-scoped below as "surface it" or "enforce it" rather than "build it from scratch."
 
