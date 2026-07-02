@@ -1,0 +1,28 @@
+{
+  "name": "property-rental-management-system",
+  "version": "1.0.0",
+  "description": "Cloud-Based Property Rental Management System with Tenant Analytics — ITS200-1 Thesis 3",
+  "type": "commonjs",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
+    "dev:frontend": "npx serve frontend -p 3000 -s"
+  },
+  "author": "Del Rosario, Sampoleo, Mirchandani",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@google-cloud/storage": "^7.19.0",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.5.2",
+    "firebase-admin": "^13.10.0",
+    "helmet": "^8.2.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.1.1",
+    "mysql2": "^3.22.3",
+    "pdfkit": "^0.18.0",
+    "uuid": "^14.0.0"
+  }
+}

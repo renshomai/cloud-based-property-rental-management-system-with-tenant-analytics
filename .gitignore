@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Environment — NEVER commit these
+.env
+.env.local
+.env.*.local
+
+# Build artifacts
+dist/
+dist-ssr/
+
+# GCP service account keys — NEVER commit these
+*-service-account.json
+*-credentials.json
+firebase-admin-sdk.json
+service-account*.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Editor
+.vscode/settings.json
+.idea/
+*.sw?
