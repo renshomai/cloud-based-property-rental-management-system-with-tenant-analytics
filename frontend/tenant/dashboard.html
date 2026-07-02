@@ -7,116 +7,431 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link href="../assets/css/main.css" rel="stylesheet">
-  <style>
-    .welcome h4 { font-weight:700; text-align:center; margin-bottom:0.2rem; }
-    .welcome .sub { text-align:center; font-size:0.82rem; color:#6c757d; margin-bottom:1.5rem; }
-    .stat-card {
-      background:#fff; border-radius:10px; border:1px solid #e8ede9;
-      padding:1rem 1.2rem; display:flex; align-items:center; gap:0.75rem;
-    }
-    .stat-card .s-icon { font-size:1.5rem; }
-    .stat-card .s-label { font-size:0.7rem; color:#6c757d; text-transform:uppercase; }
-    .stat-card .s-value { font-size:1.4rem; font-weight:700; color:#2C3E50; }
-    .stat-card .s-sub { font-size:0.72rem; color:var(--prms-primary); }
-    .info-box {
-      background:#fff; border-radius:10px; border:1px solid #e8ede9; padding:1.25rem; height:100%;
-    }
-    .info-box h6 { font-weight:700; font-size:0.9rem; margin-bottom:1rem; }
-    .pay-row { display:flex; justify-content:space-between; align-items:center; padding:0.6rem 0; border-bottom:1px solid #f5f5f5; }
-    .pay-row:last-child { border-bottom:none; }
-    .pay-row .pay-amt { font-weight:600; font-size:0.9rem; }
-    .pay-row .pay-due { font-size:0.72rem; color:#9CA3AF; }
-    .status-pill { display:inline-block; padding:3px 10px; border-radius:12px; font-size:0.7rem; font-weight:500; }
-    .status-pill.on-time { background:#d1fae5; color:#059669; }
-    .status-pill.resolved { background:#d1fae5; color:#059669; }
-    .maint-item { padding:0.6rem 0; border-bottom:1px solid #f5f5f5; }
-    .maint-item:last-child { border-bottom:none; }
-    .maint-item .m-title { font-weight:600; font-size:0.85rem; }
-    .maint-item .m-ref { font-size:0.72rem; color:#9CA3AF; }
-    .maint-item .m-resolved { font-size:0.72rem; color:#27AE60; margin-top:0.2rem; }
-    .btn-new-request {
-      display:block; width:100%; background:var(--prms-primary); color:#fff;
-      border:none; border-radius:8px; padding:10px; font-weight:600;
-      font-size:0.85rem; cursor:pointer; margin-top:0.75rem;
-    }
-  </style>
+  <link href="../assets/css/dashboard.css" rel="stylesheet">
 </head>
 <body>
 <div class="d-flex" id="wrapper">
   <div id="content" class="d-flex flex-column flex-grow-1">
     <div id="topbar"></div>
-    <main class="page-content welcome">
-      <h4>Welcome, Maria</h4>
-      <div class="sub">Your rental overview</div>
-      <!-- Stats -->
-      <div class="row g-3 mb-3">
-        <div class="col-md-3 col-6">
-          <div class="stat-card">
-            <div class="s-icon">🏠</div>
-            <div><div class="s-label">Unit</div><div class="s-value">12A</div><div class="s-sub">Sunrise Tower 12A</div></div>
-          </div>
-        </div>
-        <div class="col-md-3 col-6">
-          <div class="stat-card">
-            <div class="s-icon">📋</div>
-            <div><div class="s-label">Lease</div><div class="s-value">-5d</div><div class="s-sub">Ends 2026-03-31</div></div>
-          </div>
-        </div>
-        <div class="col-md-3 col-6">
-          <div class="stat-card">
-            <div class="s-icon">💳</div>
-            <div><div class="s-label">Next Due</div><div class="s-value">₱32,000</div><div class="s-sub">May 1, 2026</div></div>
-          </div>
-        </div>
-        <div class="col-md-3 col-6">
-          <div class="stat-card">
-            <div class="s-icon">🔧</div>
-            <div><div class="s-label">Requests</div><div class="s-value">0</div><div class="s-sub" style="color:#27AE60;">Open</div></div>
+    <main class="page-content">
+
+  <!-- Application Status Banner (shown when no active lease yet) -->
+  <div id="appStatusSection" class="d-none mb-4"></div>
+
+  <!-- No application state -->
+  <div id="noLeaseState" class="d-none text-center py-5">
+    <i class="bi bi-building display-4 text-muted"></i>
+    <h5 class="mt-3">No Active Lease</h5>
+    <p class="text-muted">Browse available units to get started.</p>
+    <a href="browse.html" class="btn btn-primary">Browse Available Units</a>
+  </div>
+
+  <!-- Tenant Dashboard — Fig 18 (shown when active lease exists) -->
+  <div id="dashContent" class="d-none">
+
+    <!-- Unit + Payment + Maintenance summary -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                <i class="bi bi-building"></i>
+              </div>
+              <div>
+                <div class="fw-bold fs-5" id="unitName">—</div>
+                <small class="text-muted" id="unitDetails">—</small>
+              </div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="small text-muted">Lease ends</span>
+              <span class="fw-medium" id="leaseEnd">—</span>
+            </div>
+            <div class="progress mt-2" style="height:6px">
+              <div class="progress-bar bg-primary" id="leaseProgress" style="width:0%"></div>
+            </div>
+            <small class="text-muted" id="daysRemaining"></small>
           </div>
         </div>
       </div>
 
-      <!-- Info Boxes -->
-      <div class="row g-3">
-        <div class="col-md-6">
-          <div class="info-box">
-            <h6>Recent Payments</h6>
-            <div class="pay-row">
-              <div><div class="pay-amt">₱32,000</div><div class="pay-due">Due: 2026-04-01</div></div>
-              <span class="status-pill on-time">On Time</span>
-            </div>
-            <div class="pay-row">
-              <div><div class="pay-amt">₱32,000</div><div class="pay-due">Due: 2026-03-01</div></div>
-              <span class="status-pill on-time">On Time</span>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-6">
-          <div class="info-box">
-            <h6>Maintenance</h6>
-            <div class="maint-item">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <div class="m-title">Water heater malfunction</div>
-                <span class="status-pill resolved">Resolved</span>
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                <i class="bi bi-tools"></i>
               </div>
-              <div class="m-ref">MR-2026-041 · 2026-03-10</div>
+              <div>
+                <div class="fw-bold fs-5" id="openTicketsBig">—</div>
+                <small class="text-muted">Open maintenance tickets</small>
+              </div>
             </div>
-            <button class="btn-new-request" onclick="newRequest()">+ New Request</button>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="small text-muted">Last filed</span>
+              <span class="fw-medium small" id="lastTicketDate">—</span>
+            </div>
+            <a href="maintenance.html" class="btn btn-outline-warning btn-sm mt-3 w-100">
+              <i class="bi bi-plus-lg me-1"></i>File Maintenance Request
+            </a>
           </div>
         </div>
       </div>
-    </main>
+
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="stat-icon bg-success bg-opacity-10 text-success">
+                <i class="bi bi-cash-stack"></i>
+              </div>
+              <div>
+                <div class="fw-bold fs-5" id="nextPayAmount">—</div>
+                <small class="text-muted">Next payment due</small>
+              </div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="small text-muted">Due date</span>
+              <span class="fw-medium" id="nextPayDue">—</span>
+            </div>
+            <a href="payments.html" class="btn btn-primary btn-sm mt-3 w-100">
+              <i class="bi bi-upload me-1"></i>Submit Payment
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick stats -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4">
+        <div class="card border-0 shadow-sm text-center py-3">
+          <div class="fw-bold fs-4 text-success" id="paidCount">—</div>
+          <small class="text-muted">Payments Made</small>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="card border-0 shadow-sm text-center py-3">
+          <div class="fw-bold fs-4 text-primary" id="leaseMonths">—</div>
+          <small class="text-muted">Months Rented</small>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="card border-0 shadow-sm text-center py-3">
+          <div class="fw-bold fs-4 text-danger" id="unpaidInvoices">—</div>
+          <small class="text-muted">Unpaid Invoices</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-semibold small">Recent Activity</div>
+      <div class="list-group list-group-flush small" id="activityFeed"
+           style="max-height:260px; overflow-y:auto;">
+        <div class="list-group-item text-center text-muted py-3">
+          <div class="spinner-border spinner-border-sm me-2"></div>Loading…
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
   </div>
 </div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/auth.js"></script>
 <script src="../assets/js/api.js"></script>
 <script src="../assets/js/layout.js"></script>
 <script>
   initTenantLayout('Dashboard');
-  function newRequest() {
-    window.location.href = 'file:///C:/Users/prave/OneDrive/Documents/ViberDownloads/cloud-based-property-rental-management-system-with-tenant-analytics/frontend/tenant/maintenance.html';
+
+  const APP_STATES = {
+    pending: {
+      icon:  'bi-hourglass-split text-warning',
+      title: 'Application Under Evaluation',
+      badge: 'bg-warning text-dark',
+      label: 'Pending',
+      msg:   'Your application has been submitted. The unit is reserved for 7 business days while the property manager reviews it.',
+    },
+    under_review: {
+      icon:  'bi-search text-info',
+      title: 'Application Being Reviewed',
+      badge: 'bg-info text-white',
+      label: 'Under Review',
+      msg:   'The property manager is actively reviewing your application and documents.',
+    },
+    approved: {
+      icon:  'bi-check-circle-fill text-success',
+      title: 'Application Approved!',
+      badge: 'bg-success',
+      label: 'Approved',
+      msg:   'Congratulations! Your application has been approved. The property manager will prepare your lease agreement next.',
+    },
+    rejected: {
+      icon:  'bi-x-circle-fill text-danger',
+      title: 'Application Not Approved',
+      badge: 'bg-danger',
+      label: 'Rejected',
+      msg:   'Unfortunately your application was not approved. You may browse other available units.',
+    },
+    expired: {
+      icon:  'bi-clock text-secondary',
+      title: 'Application Expired',
+      badge: 'bg-secondary',
+      label: 'Expired',
+      msg:   'Your application expired after 7 business days. You may apply to another unit.',
+    },
+  };
+
+  function terminatedLeaseCard(lease) {
+    return `
+      <div class="card border-0 shadow-sm" style="border-left:4px solid #dc3545!important">
+        <div class="card-body d-flex gap-3 align-items-start">
+          <i class="bi bi-x-circle-fill text-danger fs-2 mt-1 flex-shrink-0"></i>
+          <div class="flex-grow-1">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="fw-semibold">Lease Terminated</span>
+              <span class="badge bg-danger">Terminated</span>
+            </div>
+            <div class="small text-muted mb-1">${lease.unit_name} — ${lease.property_name}</div>
+            <div class="small">Your lease has been terminated. Please contact your property manager for more information.</div>
+            ${lease.termination_notes ? `<div class="small text-muted mt-1"><strong>Reason:</strong> ${lease.termination_notes}</div>` : ''}
+            <a href="browse.html" class="btn btn-primary btn-sm mt-2">
+              <i class="bi bi-search me-1"></i>Browse Available Units
+            </a>
+          </div>
+        </div>
+      </div>`;
   }
+
+  function approvedStatusCard(app) {
+    const date = new Date(app.submitted_at).toLocaleDateString('en-PH', { year:'numeric', month:'short', day:'numeric' });
+    const step = n => `
+      <div style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;flex-shrink:0"
+           class="${n === 1 ? 'bg-success text-white' : n === 2 ? 'bg-primary text-white' : 'bg-light border text-muted'}">${n === 1 ? '<i class="bi bi-check-lg"></i>' : n}</div>`;
+    return `
+      <div class="card border-0 shadow overflow-hidden">
+        <!-- Green hero header -->
+        <div style="background:linear-gradient(135deg,#1a6b3a 0%,#27ae60 100%);padding:2.25rem 2rem 2rem;text-align:center;color:#fff">
+          <div style="width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem">
+            <i class="bi bi-check-lg" style="font-size:2rem"></i>
+          </div>
+          <h5 class="fw-bold mb-1">Application Approved!</h5>
+          <p class="mb-1 small" style="opacity:0.85">${app.unit_name} &mdash; ${app.property_name}</p>
+          <p class="mb-0" style="opacity:0.65;font-size:0.75rem">Applied ${date}</p>
+        </div>
+
+        <div class="card-body p-4">
+          <!-- Step tracker -->
+          <p class="text-uppercase fw-semibold text-muted mb-3" style="font-size:0.7rem;letter-spacing:.06em">What happens next?</p>
+          <div class="d-flex flex-column gap-3 mb-4">
+
+            <div class="d-flex gap-3 align-items-start">
+              ${step(1)}
+              <div>
+                <div class="fw-semibold small">Application Approved</div>
+                <div class="text-muted" style="font-size:0.78rem">Your application was reviewed and accepted by the property manager</div>
+              </div>
+            </div>
+
+            <div class="d-flex gap-3 align-items-start">
+              ${step(2)}
+              <div>
+                <div class="fw-semibold small">Lease Preparation
+                  <span class="badge bg-primary ms-1" style="font-size:0.58rem;vertical-align:middle">Current Step</span>
+                </div>
+                <div class="text-muted" style="font-size:0.78rem">The property manager is preparing your lease agreement document</div>
+              </div>
+            </div>
+
+            <div class="d-flex gap-3 align-items-start" style="opacity:0.45">
+              ${step(3)}
+              <div>
+                <div class="fw-semibold small">Sign Your Lease</div>
+                <div class="text-muted" style="font-size:0.78rem">You'll receive a notification and email with a digital signing link via Documenso</div>
+              </div>
+            </div>
+
+            <div class="d-flex gap-3 align-items-start" style="opacity:0.45">
+              ${step(4)}
+              <div>
+                <div class="fw-semibold small">Move In!</div>
+                <div class="text-muted" style="font-size:0.78rem">Once both parties sign, your lease activates and the unit is yours</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Waiting notice -->
+          <div class="alert alert-info small d-flex gap-2 align-items-start mb-3">
+            <i class="bi bi-bell-fill text-info flex-shrink-0 mt-1"></i>
+            <div>
+              <strong>Please wait for a notification.</strong>
+              The property manager will notify you once your lease agreement is ready to sign.
+              Keep an eye on this dashboard's notification bell and your email inbox.
+            </div>
+          </div>
+
+          ${app.notes ? `<div class="alert alert-warning small mb-3"><strong>Note from manager:</strong> ${app.notes}</div>` : ''}
+
+          <a href="lease.html" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-file-text me-1"></i>Check My Lease
+          </a>
+        </div>
+      </div>`;
+  }
+
+  function appStatusCard(app) {
+    const s    = APP_STATES[app.status] || APP_STATES.pending;
+    const date = new Date(app.submitted_at).toLocaleDateString('en-PH', { year:'numeric', month:'short', day:'numeric' });
+    const canBrowse = ['rejected','expired'].includes(app.status);
+    return `
+      <div class="card border-0 shadow-sm">
+        <div class="card-body d-flex gap-3 align-items-start">
+          <i class="bi ${s.icon} fs-2 mt-1 flex-shrink-0"></i>
+          <div class="flex-grow-1">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="fw-semibold">${s.title}</span>
+              <span class="badge ${s.badge}">${s.label}</span>
+            </div>
+            <div class="small text-muted mb-1">${app.unit_name} — ${app.property_name} · Applied ${date}</div>
+            <div class="small">${s.msg}</div>
+            ${app.notes ? `<div class="small text-muted mt-1"><strong>Note from manager:</strong> ${app.notes}</div>` : ''}
+          </div>
+          ${canBrowse ? `<a href="browse.html" class="btn btn-primary btn-sm flex-shrink-0">Browse Units</a>` : ''}
+        </div>
+      </div>`;
+  }
+
+  function renderAppCard(app) {
+    return app.status === 'approved' ? approvedStatusCard(app) : appStatusCard(app);
+  }
+
+  function fmtDate(d) {
+    if (!d) return '—';
+    return new Date(d).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+  function populateActiveLease(lease, tickets = []) {
+    const invoices    = lease.invoices || [];
+    const days        = parseInt(lease.days_remaining ?? 0, 10);
+    const start       = new Date(lease.start_date);
+    const end         = new Date(lease.end_date);
+    const totalDays   = Math.max(1, Math.round((end - start) / 864e5));
+    const elapsed     = Math.max(0, Math.round((new Date() - start) / 864e5));
+    const progressPct = Math.min(100, Math.round((elapsed / totalDays) * 100));
+
+    document.getElementById('unitName').textContent    = lease.unit_name;
+    document.getElementById('unitDetails').textContent = `${lease.property_name}`;
+    document.getElementById('leaseEnd').textContent    = fmtDate(lease.end_date);
+    document.getElementById('leaseProgress').style.width = `${progressPct}%`;
+    document.getElementById('daysRemaining').textContent =
+      days < 0 ? `Expired ${Math.abs(days)} days ago` : `${days} days remaining`;
+
+    // Next pending invoice
+    const pending = invoices.find(i => i.status === 'pending' || i.status === 'overdue');
+    if (pending) {
+      document.getElementById('nextPayAmount').textContent = `₱${Number(pending.amount_due).toLocaleString('en-PH')}`;
+      document.getElementById('nextPayDue').textContent   = fmtDate(pending.due_date);
+    } else {
+      document.getElementById('nextPayAmount').textContent = 'No pending invoice';
+      document.getElementById('nextPayDue').textContent   = '—';
+    }
+
+    const openTickets  = tickets.filter(t => t.status !== 'resolved').length;
+    const lastTicket   = tickets[0];
+    document.getElementById('openTicketsBig').textContent = openTickets;
+    document.getElementById('lastTicketDate').textContent = lastTicket ? fmtDate(lastTicket.filed_at) : 'None yet';
+    document.getElementById('paidCount').textContent      = invoices.filter(i => i.status === 'paid').length;
+    document.getElementById('leaseMonths').textContent    = Math.max(0, Math.floor(elapsed / 30));
+    document.getElementById('unpaidInvoices').textContent = invoices.filter(i => i.status === 'pending' || i.status === 'overdue').length;
+
+    // Activity feed — recent invoices + recent maintenance tickets
+    const feed = document.getElementById('activityFeed');
+    const invoiceItems = invoices.slice(0, 3).map(inv => ({
+      _date: new Date(inv.due_date),
+      html: `<div class="list-group-item py-2">
+        <div class="d-flex justify-content-between">
+          <span><i class="bi bi-receipt me-2 text-muted"></i>Invoice for ${inv.billing_month}</span>
+          <span class="badge ${inv.status === 'paid' ? 'bg-success' : inv.status === 'overdue' ? 'bg-danger' : 'bg-warning text-dark'}">${inv.status}</span>
+        </div>
+        <small class="text-muted">Due ${fmtDate(inv.due_date)} · ₱${Number(inv.amount_due).toLocaleString('en-PH')}</small>
+      </div>`,
+    }));
+    const maintItems = tickets.slice(0, 3).map(t => {
+      const statusColor = { pending:'warning', in_progress:'primary', resolved:'success' };
+      const statusLabel = { pending:'Pending', in_progress:'In Progress', resolved:'Resolved' };
+      return {
+        _date: new Date(t.filed_at),
+        html: `<div class="list-group-item py-2">
+          <div class="d-flex justify-content-between">
+            <span><i class="bi bi-tools me-2 text-muted"></i>${t.description.length > 50 ? t.description.slice(0,50)+'…' : t.description}</span>
+            <span class="badge bg-${statusColor[t.status] || 'secondary'} ${t.status === 'pending' ? 'text-dark' : ''}">${statusLabel[t.status] || t.status}</span>
+          </div>
+          <small class="text-muted">Maintenance · Filed ${fmtDate(t.filed_at)}</small>
+        </div>`,
+      };
+    });
+
+    const allItems = [...invoiceItems, ...maintItems]
+      .sort((a, b) => b._date - a._date)
+      .slice(0, 5);
+
+    if (allItems.length) {
+      feed.innerHTML = allItems.map(i => i.html).join('');
+    } else {
+      feed.innerHTML = '<div class="list-group-item text-center text-muted py-3 small">No activity yet</div>';
+    }
+
+    document.getElementById('dashContent').classList.remove('d-none');
+  }
+
+  async function loadDashboard() {
+    try {
+      // Fetch applications, lease, and maintenance in parallel
+      const [appRes, leaseRes, maintRes] = await Promise.all([
+        api.get('/applications/my'),
+        api.get('/leases/my').catch(() => ({ data: [] })),
+        api.get('/maintenance/my').catch(() => ({ data: [] })),
+      ]);
+
+      const apps   = appRes.data  || [];
+      const leases = leaseRes.data || [];
+      const tickets = maintRes.data || [];
+      const activeLease = leases.find(l => l.status === 'active');
+
+      if (activeLease) {
+        // Full dashboard
+        populateActiveLease(activeLease, tickets);
+      } else {
+        // Prioritise: active new application → terminated lease → other app states → empty
+        const pendingApp     = apps.find(a => ['pending','under_review'].includes(a.status));
+        const terminatedLease = leases.find(l => l.status === 'terminated');
+
+        if (pendingApp) {
+          document.getElementById('appStatusSection').innerHTML = renderAppCard(pendingApp);
+          document.getElementById('appStatusSection').classList.remove('d-none');
+        } else if (terminatedLease) {
+          // Terminated — just show the Browse Units state; details are on My Lease page
+          document.getElementById('noLeaseState').classList.remove('d-none');
+        } else {
+          const recent = apps.find(a => ['approved','rejected','expired'].includes(a.status)) || apps[0];
+          if (recent) {
+            document.getElementById('appStatusSection').innerHTML = renderAppCard(recent);
+            document.getElementById('appStatusSection').classList.remove('d-none');
+          }
+          if (!apps.length && !leases.length) {
+            document.getElementById('noLeaseState').classList.remove('d-none');
+          }
+        }
+      }
+    } catch {
+      document.getElementById('noLeaseState').classList.remove('d-none');
+    }
+  }
+
+  loadDashboard();
 </script>
 </body>
 </html>

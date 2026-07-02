@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PropRMS — Audit Logs</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/css/main.css" rel="stylesheet">
+  <style>
+    .action-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 8px;
+      font-size: 0.68rem; font-weight: 700; letter-spacing: 0.3px; white-space: nowrap;
+    }
+    .action-badge.create  { background: #d1fae5; color: #065f46; }
+    .action-badge.update  { background: #dbeafe; color: #1e40af; }
+    .action-badge.delete  { background: #fee2e2; color: #991b1b; }
+    .action-badge.auth    { background: #ede9fe; color: #5b21b6; }
+    .action-badge.verify  { background: #fef3c7; color: #92400e; }
+    .action-badge.default { background: #f3f4f6; color: #374151; }
+    .log-row td { vertical-align: middle; font-size: 0.82rem; }
+    .filter-card { background: #fff; border: 1px solid #eef0ee; border-radius: 10px; padding: 1rem 1.2rem; }
+    .page-btn { min-width: 32px; }
+  </style>
+</head>
+<body>
+<div class="d-flex" id="wrapper">
+  <div id="content" class="d-flex flex-column flex-grow-1">
+    <div id="topbar"></div>
+    <main class="page-content">
+
+      <!-- Filters -->
+      <div class="filter-card mb-3">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label form-label-sm mb-1">Search User</label>
+            <input type="text" class="form-control form-control-sm" id="filterUser" placeholder="Name or email…">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label form-label-sm mb-1">Action</label>
+            <select class="form-select form-select-sm" id="filterAction">
+              <option value="">All Actions</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label form-label-sm mb-1">Date From</label>
+            <input type="date" class="form-control form-control-sm" id="filterDateFrom">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label form-label-sm mb-1">Date To</label>
+            <input type="date" class="form-control form-control-sm" id="filterDateTo">
+          </div>
+          <div class="col-md-3 d-flex gap-2">
+            <button class="btn btn-primary btn-sm flex-grow-1" onclick="applyFilters()">
+              <i class="bi bi-search me-1"></i> Filter
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="clearFilters()">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results info -->
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <small class="text-muted" id="resultInfo">Loading…</small>
+        <small class="text-muted" id="pageInfo"></small>
+      </div>
+
+      <!-- Table -->
+      <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead class="table-light">
+              <tr>
+                <th style="width:150px">Timestamp</th>
+                <th>User</th>
+                <th style="width:90px">Role</th>
+                <th style="width:200px">Action</th>
+                <th>Entity</th>
+                <th style="width:120px">IP Address</th>
+              </tr>
+            </thead>
+            <tbody id="logBody">
+              <tr><td colspan="6" class="text-center text-muted py-4">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div class="d-flex justify-content-center mt-3 gap-1" id="pagination"></div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal fade" id="detailModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title fw-bold">Log Detail</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="detailBody"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/layout.js"></script>
+<script>
+  initManagerLayout('Audit Logs');
+
+  // Redirect if not system_admin
+  const _u = getUser();
+  if (!_u || _u.role !== 'system_admin') {
+    window.location.href = '/manager/dashboard.html';
+  }
+
+  let currentPage = 1;
+  const LIMIT = 50;
+
+  function _actionClass(action) {
+    if (!action) return 'default';
+    const a = action.toUpperCase();
+    if (a.includes('CREATE') || a.includes('REGISTER') || a.includes('LOG_'))  return 'create';
+    if (a.includes('UPDATE') || a.includes('VERIFY') || a.includes('REACTIVATE')) return 'update';
+    if (a.includes('DELETE') || a.includes('DEACTIVATE') || a.includes('REJECT') || a.includes('TERMINATE')) return 'delete';
+    if (a.includes('LOGIN') || a.includes('LOGOUT') || a.includes('OTP')) return 'auth';
+    if (a.includes('APPROVE') || a.includes('VERIFY')) return 'verify';
+    return 'default';
+  }
+
+  function _roleLabel(role) {
+    return { tenant: 'Tenant', property_manager: 'Manager', system_admin: 'Admin' }[role] || role || '—';
+  }
+
+  function _fmtDt(dt) {
+    if (!dt) return '—';
+    return new Date(dt).toLocaleString('en-PH', {
+      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    });
+  }
+
+  function _truncate(str, n = 28) {
+    if (!str) return '—';
+    return str.length > n ? str.slice(0, n) + '…' : str;
+  }
+
+  async function loadActions() {
+    try {
+      const res = await api.get('/admin/audit-logs/actions');
+      const sel = document.getElementById('filterAction');
+      for (const a of (res.data || [])) {
+        const opt = document.createElement('option');
+        opt.value = a; opt.textContent = a;
+        sel.appendChild(opt);
+      }
+    } catch { /* ignore */ }
+  }
+
+  function buildParams(page) {
+    const p = new URLSearchParams();
+    const user   = document.getElementById('filterUser').value.trim();
+    const action = document.getElementById('filterAction').value;
+    const from   = document.getElementById('filterDateFrom').value;
+    const to     = document.getElementById('filterDateTo').value;
+    if (user)   p.set('user_search', user);
+    if (action) p.set('action', action);
+    if (from)   p.set('date_from', from);
+    if (to)     p.set('date_to', to);
+    p.set('page', page);
+    p.set('limit', LIMIT);
+    return p.toString();
+  }
+
+  async function loadLogs(page = 1) {
+    currentPage = page;
+    const tbody = document.getElementById('logBody');
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Loading…</td></tr>';
+
+    try {
+      const res = await api.get(`/admin/audit-logs?${buildParams(page)}`);
+      const { logs, total, total_pages } = res.data;
+
+      document.getElementById('resultInfo').textContent =
+        `${total.toLocaleString()} log entries found`;
+      document.getElementById('pageInfo').textContent =
+        total_pages > 1 ? `Page ${page} of ${total_pages}` : '';
+
+      if (!logs.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No logs match your filters</td></tr>';
+        document.getElementById('pagination').innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = logs.map(l => `
+        <tr class="log-row" style="cursor:pointer" onclick="showDetail(${JSON.stringify(l).replace(/"/g,'&quot;')})">
+          <td class="text-muted" style="font-size:0.75rem">${_fmtDt(l.created_at)}</td>
+          <td>
+            <div class="fw-semibold" style="font-size:0.82rem">${l.full_name || '<span class="text-muted">System</span>'}</div>
+            <div class="text-muted" style="font-size:0.72rem">${l.email || ''}</div>
+          </td>
+          <td><span class="badge bg-secondary bg-opacity-10 text-secondary">${_roleLabel(l.role)}</span></td>
+          <td><span class="action-badge ${_actionClass(l.action)}">${l.action}</span></td>
+          <td>
+            <span class="text-muted" style="font-size:0.75rem">${l.entity_type || '—'}</span>
+            <div style="font-size:0.7rem;color:#9ca3af">${_truncate(l.entity_id)}</div>
+          </td>
+          <td style="font-size:0.75rem;color:#9ca3af">${l.ip_address || '—'}</td>
+        </tr>`).join('');
+
+      renderPagination(page, total_pages);
+    } catch (err) {
+      console.error('[audit-logs] loadLogs error:', err);
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">Failed to load logs — ${err.message || 'unknown error'}</td></tr>`;
+    }
+  }
+
+  function renderPagination(page, totalPages) {
+    const el = document.getElementById('pagination');
+    if (totalPages <= 1) { el.innerHTML = ''; return; }
+
+    const pages = [];
+    // Always show first, last, and a window around current
+    const window = 2;
+    for (let i = 1; i <= totalPages; i++) {
+      if (i === 1 || i === totalPages || (i >= page - window && i <= page + window)) {
+        pages.push(i);
+      } else if (pages[pages.length - 1] !== '…') {
+        pages.push('…');
+      }
+    }
+
+    el.innerHTML = pages.map(p =>
+      p === '…'
+        ? `<button class="btn btn-sm btn-outline-secondary page-btn" disabled>…</button>`
+        : `<button class="btn btn-sm ${p === page ? 'btn-primary' : 'btn-outline-secondary'} page-btn"
+             onclick="loadLogs(${p})">${p}</button>`
+    ).join('');
+  }
+
+  function applyFilters() { loadLogs(1); }
+
+  function clearFilters() {
+    document.getElementById('filterUser').value   = '';
+    document.getElementById('filterAction').value = '';
+    document.getElementById('filterDateFrom').value = '';
+    document.getElementById('filterDateTo').value   = '';
+    loadLogs(1);
+  }
+
+  const detailModal = new bootstrap.Modal(document.getElementById('detailModal'));
+  function showDetail(log) {
+    const fmt = v => {
+      if (v == null) return '<span class="text-muted">—</span>';
+      if (typeof v === 'object') return `<pre class="mb-0 small">${JSON.stringify(v, null, 2)}</pre>`;
+      return v;
+    };
+    document.getElementById('detailBody').innerHTML = `
+      <dl class="row mb-0 small">
+        <dt class="col-sm-3">Log ID</dt>       <dd class="col-sm-9 text-muted">${log.log_id}</dd>
+        <dt class="col-sm-3">Timestamp</dt>    <dd class="col-sm-9">${_fmtDt(log.created_at)}</dd>
+        <dt class="col-sm-3">User</dt>         <dd class="col-sm-9">${log.full_name || '—'} (${log.email || '—'})</dd>
+        <dt class="col-sm-3">Role</dt>         <dd class="col-sm-9">${_roleLabel(log.role)}</dd>
+        <dt class="col-sm-3">Action</dt>       <dd class="col-sm-9"><span class="action-badge ${_actionClass(log.action)}">${log.action}</span></dd>
+        <dt class="col-sm-3">Entity Type</dt>  <dd class="col-sm-9">${log.entity_type || '—'}</dd>
+        <dt class="col-sm-3">Entity ID</dt>    <dd class="col-sm-9 text-muted" style="word-break:break-all">${log.entity_id || '—'}</dd>
+        <dt class="col-sm-3">IP Address</dt>   <dd class="col-sm-9">${log.ip_address || '—'}</dd>
+        <dt class="col-sm-3">Before</dt>       <dd class="col-sm-9">${fmt(log.old_values)}</dd>
+        <dt class="col-sm-3">After</dt>        <dd class="col-sm-9">${fmt(log.new_values)}</dd>
+      </dl>`;
+    detailModal.show();
+  }
+
+  // Enter key on search field
+  document.getElementById('filterUser').addEventListener('keydown', e => {
+    if (e.key === 'Enter') applyFilters();
+  });
+
+  loadActions();
+  loadLogs(1);
+</script>
+</body>
+</html>

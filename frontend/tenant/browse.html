@@ -12,8 +12,35 @@
     .browse-page .subtitle { text-align:center; font-size:0.82rem; color:#6c757d; margin-bottom:1.5rem; }
     .unit-card {
       background:#fff; border-radius:10px; border:1px solid #e8ede9;
-      padding:1.25rem; text-align:center; height:100%;
+      overflow:hidden; height:100%;
       display:flex; flex-direction:column; justify-content:space-between;
+    }
+    .unit-card-body {
+      padding:1.25rem;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      flex-grow:1;
+    }
+    .unit-card-img {
+      width:100%;
+      height:160px;
+      object-fit:cover;
+      cursor:pointer;
+      transition:transform 0.3s ease;
+    }
+    .unit-card-img:hover {
+      transform:scale(1.02);
+    }
+    .unit-card-img-placeholder {
+      width:100%;
+      height:160px;
+      background:#f8fafc;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:#9ca3af;
+      cursor:pointer;
     }
     .unit-card .avail-badge {
       display:inline-block; background:#d1fae5; color:#059669;
@@ -30,6 +57,7 @@
       border-radius:6px; font-size:0.78rem; padding:6px 16px; font-weight:600; cursor:pointer;
     }
     .btn-reserve:hover { background:#157a4e; color:#fff; }
+    .btn-reserve:disabled { opacity:0.6; cursor:not-allowed; }
     .modal-overlay {
       display:none; position:fixed; top:0;left:0;right:0;bottom:0;
       background:rgba(0,0,0,0.4); z-index:9999;
@@ -53,81 +81,18 @@
   <div id="content" class="d-flex flex-column flex-grow-1">
     <div id="topbar"></div>
     <main class="page-content browse-page">
-      <h5>Available Units</h5>
-      <div class="subtitle">6 units</div>
-      <div class="row g-3">
-        <div class="col-lg-4 col-md-6">
-          <div class="unit-card">
-            <div><span class="avail-badge">Available</span></div>
-            <div class="unit-title">Villa Esperanza Apartments — Unit 2A</div>
-            <div class="unit-details">Studio · 22 sqm · Floor 2</div>
-            <div class="unit-bottom">
-              <div class="unit-price">₱8,500<span>/mo</span></div>
-              <button class="btn-reserve" onclick="reserveUnit('Villa Esperanza Apartments — Unit 2A','₱8,500/mo')">Reserve</button>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-4 col-md-6">
-          <div class="unit-card">
-            <div><span class="avail-badge">Available</span></div>
-            <div class="unit-title">Greenpark Residences — Unit 102</div>
-            <div class="unit-details">Studio · 24 sqm · Floor 1</div>
-            <div class="unit-bottom">
-              <div class="unit-price">₱10,000<span>/mo</span></div>
-              <button class="btn-reserve" onclick="reserveUnit('Greenpark Residences — Unit 102','₱10,000/mo')">Reserve</button>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-4 col-md-6">
-          <div class="unit-card">
-            <div><span class="avail-badge">Available</span></div>
-            <div class="unit-title">Sunrise Tower — Unit 15C</div>
-            <div class="unit-details">Studio · 28 sqm · Floor 15</div>
-            <div class="unit-bottom">
-              <div class="unit-price">₱18,000<span>/mo</span></div>
-              <button class="btn-reserve" onclick="reserveUnit('Sunrise Tower — Unit 15C','₱18,000/mo')">Reserve</button>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-4 col-md-6">
-          <div class="unit-card">
-            <div><span class="avail-badge">Available</span></div>
-            <div class="unit-title">Maharlika Boarding House — Room 5</div>
-            <div class="unit-details">Double Room · 18 sqm · Floor 1</div>
-            <div class="unit-bottom">
-              <div class="unit-price">₱5,500<span>/mo</span></div>
-              <button class="btn-reserve" onclick="reserveUnit('Maharlika Boarding House — Room 5','₱5,500/mo')">Reserve</button>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-4 col-md-6">
-          <div class="unit-card">
-            <div><span class="avail-badge">Available</span></div>
-            <div class="unit-title">Citadel Place — Unit 2503</div>
-            <div class="unit-details">Studio · 30 sqm · Floor 25</div>
-            <div class="unit-bottom">
-              <div class="unit-price">₱25,000<span>/mo</span></div>
-              <button class="btn-reserve" onclick="reserveUnit('Citadel Place — Unit 2503','₱25,000/mo')">Reserve</button>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-4 col-md-6">
-          <div class="unit-card">
-            <div><span class="avail-badge">Available</span></div>
-            <div class="unit-title">Sampaguita Homes — Unit B</div>
-            <div class="unit-details">Studio · 20 sqm · Floor 1</div>
-            <div class="unit-bottom">
-              <div class="unit-price">₱7,000<span>/mo</span></div>
-              <button class="btn-reserve" onclick="reserveUnit('Sampaguita Homes — Unit B','₱7,000/mo')">Reserve</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </main>
+  <h5>Available Units</h5>
+  <div class="subtitle" id="browseSubtitle">Loading…</div>
+  <div class="row g-3" id="unitsGrid">
+    <div class="col-12 text-center text-muted py-5">
+      <div class="spinner-border spinner-border-sm me-2"></div>Loading units…
+    </div>
+  </div>
+</main>
   </div>
 </div>
 
-<!-- Reserve Modal -->
+<!-- Reserve Confirmation Modal -->
 <div class="modal-overlay" id="reserveModal">
   <div class="modal-box">
     <button class="close-btn" onclick="closeModal()">&times;</button>
@@ -136,13 +101,49 @@
       <div style="font-weight:600;color:#065F46;" id="modalUnit"></div>
       <div style="font-size:0.85rem;color:#065F46;" id="modalPrice"></div>
     </div>
-    <p style="font-size:0.82rem;color:#4A5568;">By reserving, you agree to submit required documents within 48 hours. A reservation fee may apply.</p>
+    <p style="font-size:0.82rem;color:#4A5568;">
+      The unit will be held for <strong>7 business days</strong> while your application is evaluated.
+      Please upload your required documents after submitting.
+    </p>
+    <div id="modalError" class="alert alert-danger small py-2 d-none"></div>
     <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
-      <button onclick="closeModal()" style="background:#f3f4f6;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;cursor:pointer;">Cancel</button>
-      <button onclick="confirmReserve()" style="background:var(--prms-primary);color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;font-weight:600;cursor:pointer;">Confirm Reserve</button>
+      <button onclick="closeModal()" id="modalCancelBtn"
+        style="background:#f3f4f6;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;cursor:pointer;">
+        Cancel
+      </button>
+      <button onclick="confirmReserve()" id="confirmBtn"
+        style="background:var(--prms-primary);color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:0.8rem;font-weight:600;cursor:pointer;">
+        Confirm Reserve
+      </button>
     </div>
   </div>
 </div>
+
+<!-- Photo Lightbox Modal -->
+<div class="modal fade" id="lightboxModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content" style="background: rgba(0,0,0,0.9); border: none; border-radius: 16px; overflow: hidden; position: relative;">
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" style="position: absolute; top: 1.25rem; right: 1.25rem; z-index: 1050; background-color: rgba(0,0,0,0.5); padding: 8px; border-radius: 50%; opacity: 0.8;"></button>
+      <div class="modal-body p-0">
+        <div id="lightboxCarousel" class="carousel slide" data-bs-ride="false">
+          <div class="carousel-inner" id="lightboxCarouselInner">
+            <!-- Photos dynamically loaded here -->
+          </div>
+          <button class="carousel-control-prev" type="button" data-bs-target="#lightboxCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Previous</span>
+          </button>
+          <button class="carousel-control-next" type="button" data-bs-target="#lightboxCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Next</span>
+          </button>
+        </div>
+        <div class="text-white text-center py-3 small bg-dark" id="lightboxTitle" style="font-weight: 600; border-top: 1px solid #222;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/auth.js"></script>
 <script src="../assets/js/api.js"></script>
@@ -150,23 +151,152 @@
 <script>
   initTenantLayout('Browse Units');
 
-  function reserveUnit(unit, price) {
-    document.getElementById('modalUnit').textContent = unit;
-    document.getElementById('modalPrice').textContent = price;
+  let selectedUnitId = null;
+
+  const TYPE_LABEL = { studio:'Studio', '1br':'1 Bedroom', '2br':'2 Bedrooms', '3br':'3 Bedrooms', commercial:'Commercial' };
+
+  function unitCard(u) {
+    const typeLabel = TYPE_LABEL[u.unit_type] || u.unit_type;
+    const furnishingLabels = { fully_furnished: 'Fully Furnished', semi_furnished: 'Semi Furnished', bare: 'Bare' };
+    const heightLabels = { low_rise: 'Low-rise', high_rise: 'High-rise' };
+    const furnishingLabel = furnishingLabels[u.furnishing] || u.furnishing || 'Bare';
+    const heightLabel = heightLabels[u.building_height] || u.building_height || 'Low-rise';
+    const details   = [
+      typeLabel, 
+      u.floor_area_sqm ? `${u.floor_area_sqm} sqm` : null, 
+      u.floor_number ? `Floor ${u.floor_number}` : null,
+      furnishingLabel,
+      heightLabel
+    ].filter(Boolean).join(' · ');
+    const coverImg = u.cover_photo_url
+      ? `/api/v1/units/photos/${u.cover_photo_url.split('/').pop()}/file`
+      : null;
+    const imgHtml = coverImg
+      ? `<img src="${coverImg}" class="unit-card-img" alt="${u.unit_name}" onclick="openLightbox('${u.unit_id}', '${escHtml(u.property_name + ' — ' + u.unit_name)}')">`
+      : `<div class="unit-card-img-placeholder" onclick="openLightbox('${u.unit_id}', '${escHtml(u.property_name + ' — ' + u.unit_name)}')">
+          <i class="bi bi-image text-muted fs-3"></i>
+         </div>`;
+    return `
+      <div class="col-lg-4 col-md-6">
+        <div class="unit-card">
+          ${imgHtml}
+          <div class="unit-card-body">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+              <span class="avail-badge" style="margin-bottom:0;">Available</span>
+            </div>
+            <div class="unit-title" style="text-align:left;">${u.property_name} — ${u.unit_name}</div>
+            <div class="unit-details" style="text-align:left;">${details}</div>
+            <div class="unit-bottom" style="margin-top:auto; padding-top:0.75rem;">
+              <div class="unit-price">₱${Number(u.monthly_rent).toLocaleString('en-PH')}<span>/mo</span></div>
+              <button class="btn-reserve" onclick="openReserveModal('${u.unit_id}', '${escHtml(u.property_name + ' — ' + u.unit_name)}', '${Number(u.monthly_rent).toLocaleString('en-PH')}')">
+                Reserve
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function escHtml(str) {
+    if (!str) return '';
+    return str.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  }
+
+  async function openLightbox(unitId, unitLabel) {
+    const lightboxModal = new bootstrap.Modal(document.getElementById('lightboxModal'));
+    const inner = document.getElementById('lightboxCarouselInner');
+    const title = document.getElementById('lightboxTitle');
+    title.textContent = unitLabel;
+    inner.innerHTML = '<div class="carousel-item active"><div class="d-flex align-items-center justify-content-center text-white" style="height:300px;"><div class="spinner-border spinner-border-sm me-2"></div>Loading photos…</div></div>';
+    
+    lightboxModal.show();
+
+    try {
+      const res = await fetch(`/api/v1/units/${unitId}/photos`);
+      const json = await res.json();
+      const photos = json.success ? json.data : [];
+      
+      if (photos.length === 0) {
+        inner.innerHTML = '<div class="carousel-item active"><div class="d-flex align-items-center justify-content-center text-white" style="height:300px;">No photos available for this unit.</div></div>';
+        return;
+      }
+
+      inner.innerHTML = photos.map((p, idx) => `
+        <div class="carousel-item ${idx === 0 ? 'active' : ''}">
+          <img src="/api/v1/units/photos/${p.photo_id}/file" class="d-block w-100" style="max-height:450px; object-fit:contain; background:#000;" alt="Unit photo">
+        </div>
+      `).join('');
+    } catch {
+      inner.innerHTML = '<div class="carousel-item active"><div class="d-flex align-items-center justify-content-center text-danger" style="height:300px;">Failed to load photos.</div></div>';
+    }
+  }
+
+  async function loadUnits() {
+    const grid = document.getElementById('unitsGrid');
+    try {
+      const res   = await fetch('/api/v1/units?status=available');
+      const data  = await res.json();
+      const units = data.data || [];
+
+      document.getElementById('browseSubtitle').textContent =
+        units.length ? `${units.length} unit${units.length !== 1 ? 's' : ''} available` : 'No units available right now';
+
+      grid.innerHTML = units.length
+        ? units.map(unitCard).join('')
+        : '<div class="col-12 text-center text-muted py-5"><i class="bi bi-building fs-1 d-block mb-2"></i>No units available right now. Check back later.</div>';
+    } catch {
+      grid.innerHTML = '<div class="col-12 text-center text-danger py-5">Failed to load units.</div>';
+    }
+  }
+
+  function openReserveModal(unitId, unitLabel, price) {
+    selectedUnitId = unitId;
+    document.getElementById('modalUnit').textContent  = unitLabel;
+    document.getElementById('modalPrice').textContent = `₱${price} / month`;
+    document.getElementById('modalError').classList.add('d-none');
+    document.getElementById('confirmBtn').disabled    = false;
+    document.getElementById('confirmBtn').textContent = 'Confirm Reserve';
     document.getElementById('reserveModal').classList.add('show');
   }
+
   function closeModal() {
     document.getElementById('reserveModal').classList.remove('show');
+    selectedUnitId = null;
   }
-  function confirmReserve() {
-    closeModal();
+
+  async function confirmReserve() {
+    if (!selectedUnitId) return;
+    const btn = document.getElementById('confirmBtn');
+    btn.disabled    = true;
+    btn.textContent = 'Submitting…';
+    document.getElementById('modalError').classList.add('d-none');
+
+    try {
+      await api.post('/applications', { unit_id: selectedUnitId });
+      closeModal();
+      showToast('Application submitted! The unit is reserved for 7 business days.');
+      loadUnits(); // refresh — the unit will be gone (status → reserved)
+    } catch (err) {
+      document.getElementById('modalError').textContent = err.message;
+      document.getElementById('modalError').classList.remove('d-none');
+      btn.disabled    = false;
+      btn.textContent = 'Confirm Reserve';
+    }
+  }
+
+  function showToast(msg) {
     const toast = document.createElement('div');
     toast.style.cssText = 'position:fixed;bottom:2rem;right:2rem;background:#065F46;color:#fff;padding:1rem 1.5rem;border-radius:8px;font-size:0.85rem;font-weight:500;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.15);';
-    toast.textContent = '✓ Reservation submitted successfully!';
+    toast.textContent = '✓ ' + msg;
     document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 3000);
+    setTimeout(() => toast.remove(), 4000);
   }
-  document.getElementById('reserveModal').addEventListener('click', function(e) { if(e.target===this) closeModal(); });
+
+  document.getElementById('reserveModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  loadUnits();
 </script>
 </body>
 </html>

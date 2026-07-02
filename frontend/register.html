@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Create Tenant Account - Property Rental PMS</title>
+  <title>Account Registration Page - Property Rental PMS</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <style>
     :root {
       --brand-green: #057a55;
@@ -329,15 +330,54 @@
         mobile_number: normalizeMobileNumber(document.getElementById('mobile').value.trim()),
         password:      pwd,
       });
-      alertEl.className = 'alert alert-success';
-      alertEl.textContent = 'Account created! You will receive an email once verified by the Property Manager.';
-      alertEl.classList.remove('d-none');
-      document.getElementById('registerForm').reset();
+      
+      // Replace form with elegant steps panel
+      const cardEl = document.querySelector('.register-card');
+      cardEl.innerHTML = `
+        <div class="text-center py-2">
+          <div class="mb-4" style="font-size: 54px; color: var(--brand-green);">
+            <i class="bi bi-clock-history"></i>
+          </div>
+          <h3 class="fw-bold mb-2" style="color: #064e3b; font-size: 24px;">Registration Received</h3>
+          <p class="text-muted small mb-4" style="max-width: 420px; margin: 0 auto; line-height: 1.6;">
+            Your account has been successfully created and is now pending verification.
+          </p>
+          
+          <div class="p-3 mb-4 rounded border text-start bg-light" style="font-size: 13.5px;">
+            <h6 class="fw-bold mb-2 text-secondary" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Next Steps:</h6>
+            <div class="d-flex gap-3 mb-3">
+              <div class="d-flex align-items-center justify-content-center bg-success text-white rounded-circle" style="width: 24px; height: 24px; font-weight: bold; flex-shrink: 0; font-size: 12px;">1</div>
+              <div>
+                <div class="fw-bold">Account Submitted</div>
+                <div class="text-muted text-secondary" style="font-size: 12px;">Your details are secure and saved in the system database.</div>
+              </div>
+            </div>
+            <div class="d-flex gap-3 mb-3">
+              <div class="d-flex align-items-center justify-content-center bg-warning text-dark rounded-circle" style="width: 24px; height: 24px; font-weight: bold; flex-shrink: 0; font-size: 12px;">2</div>
+              <div>
+                <div class="fw-bold">Manager Review (Pending)</div>
+                <div class="text-muted text-secondary" style="font-size: 12px;">The Property Manager will review and verify your profile.</div>
+              </div>
+            </div>
+            <div class="d-flex gap-3">
+              <div class="d-flex align-items-center justify-content-center bg-secondary text-white rounded-circle" style="width: 24px; height: 24px; font-weight: bold; flex-shrink: 0; font-size: 12px;">3</div>
+              <div>
+                <div class="fw-bold">Email Approval Notification</div>
+                <div class="text-muted text-secondary" style="font-size: 12px;">You will receive an email confirmation once approved.</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: grid; gap: 12px;">
+            <a href="./login.html" class="btn btn-register w-100 d-flex align-items-center justify-content-center" style="line-height:2.4;">Go to Login</a>
+            <a href="./index.html" class="btn-home w-100 d-flex align-items-center justify-content-center" style="line-height:2.4;">Return to Home</a>
+          </div>
+        </div>
+      `;
     } catch (err) {
       alertEl.className = 'alert alert-danger';
       alertEl.textContent = err.message || 'Registration failed. Please try again.';
       alertEl.classList.remove('d-none');
-    } finally {
       btn.disabled = false;
       spinner.classList.add('d-none');
     }

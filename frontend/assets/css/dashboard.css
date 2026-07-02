@@ -71,3 +71,24 @@
 /* ── Empty state ─────────────────────────────────── */
 .empty-state { padding: 3rem 1rem; text-align: center; color: #adb5bd; }
 .empty-state i { font-size: 3rem; display: block; margin-bottom: 0.75rem; }
+
+/* ══════════════════════════════════════════════════
+   MOBILE RESPONSIVE — Dashboard & Charts
+   ══════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  .chart-container    { height: 220px !important; }
+  .chart-container-sm { height: 160px !important; }
+
+  .stat-card {
+    padding: 1rem 1.1rem;
+  }
+  .stat-value { font-size: 1.5rem; }
+}
+
+@media (max-width: 480px) {
+  .chart-container    { height: 180px !important; }
+  .chart-container-sm { height: 140px !important; }
+
+  .stat-value { font-size: 1.3rem; }
+  .stat-card  { padding: 0.85rem 1rem; }
+}
