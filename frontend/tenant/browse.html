@@ -12,8 +12,35 @@
     .browse-page .subtitle { text-align:center; font-size:0.82rem; color:#6c757d; margin-bottom:1.5rem; }
     .unit-card {
       background:#fff; border-radius:10px; border:1px solid #e8ede9;
-      padding:1.25rem; text-align:center; height:100%;
+      overflow:hidden; height:100%;
       display:flex; flex-direction:column; justify-content:space-between;
+    }
+    .unit-card-body {
+      padding:1.25rem;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      flex-grow:1;
+    }
+    .unit-card-img {
+      width:100%;
+      height:160px;
+      object-fit:cover;
+      cursor:pointer;
+      transition:transform 0.3s ease;
+    }
+    .unit-card-img:hover {
+      transform:scale(1.02);
+    }
+    .unit-card-img-placeholder {
+      width:100%;
+      height:160px;
+      background:#f8fafc;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:#9ca3af;
+      cursor:pointer;
     }
     .unit-card .avail-badge {
       display:inline-block; background:#d1fae5; color:#059669;
@@ -92,6 +119,31 @@
   </div>
 </div>
 
+<!-- Photo Lightbox Modal -->
+<div class="modal fade" id="lightboxModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content" style="background: rgba(0,0,0,0.9); border: none; border-radius: 16px; overflow: hidden; position: relative;">
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" style="position: absolute; top: 1.25rem; right: 1.25rem; z-index: 1050; background-color: rgba(0,0,0,0.5); padding: 8px; border-radius: 50%; opacity: 0.8;"></button>
+      <div class="modal-body p-0">
+        <div id="lightboxCarousel" class="carousel slide" data-bs-ride="false">
+          <div class="carousel-inner" id="lightboxCarouselInner">
+            <!-- Photos dynamically loaded here -->
+          </div>
+          <button class="carousel-control-prev" type="button" data-bs-target="#lightboxCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Previous</span>
+          </button>
+          <button class="carousel-control-next" type="button" data-bs-target="#lightboxCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Next</span>
+          </button>
+        </div>
+        <div class="text-white text-center py-3 small bg-dark" id="lightboxTitle" style="font-weight: 600; border-top: 1px solid #222;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/auth.js"></script>
 <script src="../assets/js/api.js"></script>
@@ -105,26 +157,78 @@
 
   function unitCard(u) {
     const typeLabel = TYPE_LABEL[u.unit_type] || u.unit_type;
-    const details   = [typeLabel, u.floor_area_sqm ? `${u.floor_area_sqm} sqm` : null, u.floor_number ? `Floor ${u.floor_number}` : null]
-      .filter(Boolean).join(' · ');
+    const furnishingLabels = { fully_furnished: 'Fully Furnished', semi_furnished: 'Semi Furnished', bare: 'Bare' };
+    const heightLabels = { low_rise: 'Low-rise', high_rise: 'High-rise' };
+    const furnishingLabel = furnishingLabels[u.furnishing] || u.furnishing || 'Bare';
+    const heightLabel = heightLabels[u.building_height] || u.building_height || 'Low-rise';
+    const details   = [
+      typeLabel, 
+      u.floor_area_sqm ? `${u.floor_area_sqm} sqm` : null, 
+      u.floor_number ? `Floor ${u.floor_number}` : null,
+      furnishingLabel,
+      heightLabel
+    ].filter(Boolean).join(' · ');
+    const coverImg = u.cover_photo_url
+      ? `/api/v1/units/photos/${u.cover_photo_url.split('/').pop()}/file`
+      : null;
+    const imgHtml = coverImg
+      ? `<img src="${coverImg}" class="unit-card-img" alt="${u.unit_name}" onclick="openLightbox('${u.unit_id}', '${escHtml(u.property_name + ' — ' + u.unit_name)}')">`
+      : `<div class="unit-card-img-placeholder" onclick="openLightbox('${u.unit_id}', '${escHtml(u.property_name + ' — ' + u.unit_name)}')">
+          <i class="bi bi-image text-muted fs-3"></i>
+         </div>`;
     return `
       <div class="col-lg-4 col-md-6">
         <div class="unit-card">
-          <div><span class="avail-badge">Available</span></div>
-          <div class="unit-title">${u.property_name} — ${u.unit_name}</div>
-          <div class="unit-details">${details}</div>
-          <div class="unit-bottom">
-            <div class="unit-price">₱${Number(u.monthly_rent).toLocaleString('en-PH')}<span>/mo</span></div>
-            <button class="btn-reserve" onclick="openReserveModal('${u.unit_id}', '${escHtml(u.property_name + ' — ' + u.unit_name)}', '${Number(u.monthly_rent).toLocaleString('en-PH')}')">
-              Reserve
-            </button>
+          ${imgHtml}
+          <div class="unit-card-body">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+              <span class="avail-badge" style="margin-bottom:0;">Available</span>
+            </div>
+            <div class="unit-title" style="text-align:left;">${u.property_name} — ${u.unit_name}</div>
+            <div class="unit-details" style="text-align:left;">${details}</div>
+            <div class="unit-bottom" style="margin-top:auto; padding-top:0.75rem;">
+              <div class="unit-price">₱${Number(u.monthly_rent).toLocaleString('en-PH')}<span>/mo</span></div>
+              <button class="btn-reserve" onclick="openReserveModal('${u.unit_id}', '${escHtml(u.property_name + ' — ' + u.unit_name)}', '${Number(u.monthly_rent).toLocaleString('en-PH')}')">
+                Reserve
+              </button>
+            </div>
           </div>
         </div>
       </div>`;
   }
 
   function escHtml(str) {
-    return str.replace(/'/g, "\\'");
+    if (!str) return '';
+    return str.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  }
+
+  async function openLightbox(unitId, unitLabel) {
+    const lightboxModal = new bootstrap.Modal(document.getElementById('lightboxModal'));
+    const inner = document.getElementById('lightboxCarouselInner');
+    const title = document.getElementById('lightboxTitle');
+    title.textContent = unitLabel;
+    inner.innerHTML = '<div class="carousel-item active"><div class="d-flex align-items-center justify-content-center text-white" style="height:300px;"><div class="spinner-border spinner-border-sm me-2"></div>Loading photos…</div></div>';
+    
+    lightboxModal.show();
+
+    try {
+      const res = await fetch(`/api/v1/units/${unitId}/photos`);
+      const json = await res.json();
+      const photos = json.success ? json.data : [];
+      
+      if (photos.length === 0) {
+        inner.innerHTML = '<div class="carousel-item active"><div class="d-flex align-items-center justify-content-center text-white" style="height:300px;">No photos available for this unit.</div></div>';
+        return;
+      }
+
+      inner.innerHTML = photos.map((p, idx) => `
+        <div class="carousel-item ${idx === 0 ? 'active' : ''}">
+          <img src="/api/v1/units/photos/${p.photo_id}/file" class="d-block w-100" style="max-height:450px; object-fit:contain; background:#000;" alt="Unit photo">
+        </div>
+      `).join('');
+    } catch {
+      inner.innerHTML = '<div class="carousel-item active"><div class="d-flex align-items-center justify-content-center text-danger" style="height:300px;">Failed to load photos.</div></div>';
+    }
   }
 
   async function loadUnits() {

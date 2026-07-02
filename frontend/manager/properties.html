@@ -79,6 +79,54 @@
     /* Ensure dropdown menus appear above property cards */
     .property-card .dropdown { position: relative; z-index: 10; }
     .prop-dropdown-menu { z-index: 1050; }
+
+    /* REV-10: Photo styles */
+    .photo-count-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 0.72rem; color: #6c757d;
+    }
+    .photo-count-badge i { font-size: 0.75rem; }
+    .unit-thumb {
+      width: 36px; height: 36px; border-radius: 6px;
+      object-fit: cover; border: 1px solid #e5e7eb;
+    }
+    .photo-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+      gap: 8px; margin-top: 8px;
+    }
+    .photo-grid-item {
+      position: relative; border-radius: 8px; overflow: hidden;
+      aspect-ratio: 1; border: 2px solid transparent;
+    }
+    .photo-grid-item.is-cover { border-color: var(--prms-primary); }
+    .photo-grid-item img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .photo-grid-item .photo-actions {
+      position: absolute; top: 0; right: 0; display: flex; gap: 2px; padding: 3px;
+    }
+    .photo-grid-item .photo-actions button {
+      width: 22px; height: 22px; border: none; border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem; cursor: pointer; opacity: 0.85;
+    }
+    .photo-grid-item .photo-actions button:hover { opacity: 1; }
+    .photo-actions .btn-cover { background: #d1fae5; color: #059669; }
+    .photo-actions .btn-del   { background: #fde8e8; color: #E74C3C; }
+    .photo-grid-item .cover-label {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      background: rgba(5,122,85,0.85); color: #fff;
+      font-size: 0.58rem; font-weight: 600; text-align: center;
+      padding: 2px 0; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .photo-drop-zone {
+      border: 2px dashed #d1d5db; border-radius: 8px; padding: 20px;
+      text-align: center; color: #9CA3AF; font-size: 0.8rem;
+      cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    }
+    .photo-drop-zone:hover, .photo-drop-zone.dragover {
+      border-color: var(--prms-primary); background: #f0fdf4;
+    }
   </style>
 </head>
 <body>
@@ -147,11 +195,13 @@
               <th class="col-checkbox" style="width:36px;">
                 <input type="checkbox" id="selectAllUnits" onclick="toggleSelectAll(this)">
               </th>
+              <th></th>
               <th>Unit</th>
               <th>Type</th>
               <th>Floor</th>
               <th>SQM</th>
               <th>Rent</th>
+              <th>Photos</th>
               <th>Status</th>
               <th class="col-action">Toggle</th>
               <th class="col-action-edit">Edit</th>
@@ -286,6 +336,23 @@
               <input type="number" class="form-control" id="unitRent" min="1" placeholder="e.g. 12000" required>
             </div>
           </div>
+          <div class="row g-2 mb-3">
+            <div class="col">
+              <label class="form-label">Building Height</label>
+              <select class="form-select" id="unitBuildingHeight" required>
+                <option value="low_rise">Low-Rise</option>
+                <option value="high_rise">High-Rise</option>
+              </select>
+            </div>
+            <div class="col">
+              <label class="form-label">Furnishing Status</label>
+              <select class="form-select" id="unitFurnishing" required>
+                <option value="bare">Bare Apartment</option>
+                <option value="semi_furnished">Semi Furnished</option>
+                <option value="fully_furnished">Fully Furnished</option>
+              </select>
+            </div>
+          </div>
         </form>
       </div>
       <div class="modal-footer">
@@ -298,7 +365,7 @@
 
 <!-- Edit Unit Modal -->
 <div class="modal fade" id="editUnitModal" tabindex="-1">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header">
         <h6 class="modal-title fw-semibold">Edit Unit</h6>
@@ -337,7 +404,34 @@
               <input type="number" class="form-control" id="editUnitRent" min="1" required>
             </div>
           </div>
+          <div class="row g-2 mb-3">
+            <div class="col">
+              <label class="form-label">Building Height</label>
+              <select class="form-select" id="editUnitBuildingHeight" required>
+                <option value="low_rise">Low-Rise</option>
+                <option value="high_rise">High-Rise</option>
+              </select>
+            </div>
+            <div class="col">
+              <label class="form-label">Furnishing Status</label>
+              <select class="form-select" id="editUnitFurnishing" required>
+                <option value="bare">Bare Apartment</option>
+                <option value="semi_furnished">Semi Furnished</option>
+                <option value="fully_furnished">Fully Furnished</option>
+              </select>
+            </div>
+          </div>
         </form>
+        <!-- REV-10: Photo Management -->
+        <hr>
+        <label class="form-label fw-semibold"><i class="bi bi-images me-1"></i>Unit Photos</label>
+        <div class="photo-drop-zone" id="photoDropZone" onclick="document.getElementById('photoFileInput').click()">
+          <i class="bi bi-cloud-arrow-up fs-4 d-block mb-1"></i>
+          Click or drag images here to upload (max 10 photos)
+          <input type="file" id="photoFileInput" accept="image/jpeg,image/png,image/webp" multiple style="display:none" onchange="handlePhotoUpload(this.files)">
+        </div>
+        <div id="photoUploadStatus" class="small text-muted mt-1"></div>
+        <div class="photo-grid" id="editPhotoGrid"></div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
@@ -515,16 +609,14 @@
       renderUnitsTable(currentUnits, prop);
     } catch (e) {
       document.getElementById('unitsBody').innerHTML =
-        '<tr><td colspan="10" class="text-center text-danger py-3">Failed to load units.</td></tr>';
+        '<tr><td colspan="12" class="text-center text-danger py-3">Failed to load units.</td></tr>';
     }
   }
 
   function renderUnitsTable(units, prop) {
     const tbody = document.getElementById('unitsBody');
-    resetUnitSelection();
-
     if (units.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-3">No units yet. Click <strong>+ Add Unit</strong>.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="12" class="text-center text-muted py-3">No units yet. Click <strong>+ Add Unit</strong>.</td></tr>';
     } else {
       tbody.innerHTML = units.map(u => {
         const canDelete = u.status === 'available' || u.status === 'inactive';
@@ -551,14 +643,30 @@
               <i class="bi bi-trash"></i></button>`
           : '';
 
+        // REV-10: Photo thumbnail and count
+        const thumbImg = u.cover_photo_url
+          ? `<img src="/api/v1/units/photos/${u.cover_photo_url.split('/').pop()}/file" class="unit-thumb" alt="" onerror="this.style.display='none'">`
+          : '<span style="display:inline-block;width:36px;height:36px;border-radius:6px;background:#f3f4f6;border:1px solid #e5e7eb;"></span>';
+        const photoCount = u.photo_count ?? 0;
+        const photoBadge = `<span class="photo-count-badge"><i class="bi bi-image"></i> ${photoCount}</span>`;
+
+        const typeLabel = UNIT_TYPE_LABELS[u.unit_type] || u.unit_type;
+        const furnishingLabels = { fully_furnished: 'Fully Furnished', semi_furnished: 'Semi Furnished', bare: 'Bare' };
+        const heightLabels = { low_rise: 'Low-rise', high_rise: 'High-rise' };
+        const furnishingLabel = furnishingLabels[u.furnishing] || u.furnishing || 'Bare';
+        const heightLabel = heightLabels[u.building_height] || u.building_height || 'Low-rise';
+        const combinedType = `${typeLabel}<br><small class="text-muted">${furnishingLabel} · ${heightLabel}</small>`;
+
         return `
         <tr>
           <td class="col-checkbox">${checkbox}</td>
+          <td>${thumbImg}</td>
           <td><strong>${u.unit_name}</strong></td>
-          <td>${UNIT_TYPE_LABELS[u.unit_type] || u.unit_type}</td>
+          <td>${combinedType}</td>
           <td>${u.floor_number ?? '—'}</td>
           <td>${u.floor_area_sqm ?? '—'}</td>
           <td>₱${Number(u.monthly_rent).toLocaleString()}</td>
+          <td>${photoBadge}</td>
           <td><span class="status-pill ${STATUS_CLASS[u.status] || ''}">${u.status.charAt(0).toUpperCase() + u.status.slice(1)}</span></td>
           <td class="col-action">${statusToggleBtn}</td>
           <td class="col-action-edit">${editIconBtn}</td>
@@ -631,6 +739,9 @@
     document.getElementById('editUnitFloor').value = unit.floor_number ?? '';
     document.getElementById('editUnitSqm').value   = unit.floor_area_sqm ?? '';
     document.getElementById('editUnitRent').value  = unit.monthly_rent;
+    document.getElementById('editUnitBuildingHeight').value = unit.building_height || 'low_rise';
+    document.getElementById('editUnitFurnishing').value = unit.furnishing || 'bare';
+    loadEditPhotos(unitId);
     new bootstrap.Modal(document.getElementById('editUnitModal')).show();
   }
 
@@ -640,10 +751,12 @@
     const floor_number   = document.getElementById('editUnitFloor').value || null;
     const floor_area_sqm = document.getElementById('editUnitSqm').value   || null;
     const monthly_rent   = document.getElementById('editUnitRent').value;
+    const building_height = document.getElementById('editUnitBuildingHeight').value;
+    const furnishing     = document.getElementById('editUnitFurnishing').value;
     if (!unit_name || !unit_type || !monthly_rent) return alert('Please fill in required fields.');
     try {
       document.getElementById('saveEditUnitBtn').disabled = true;
-      await api.patch(`/units/${editingUnitId}`, { unit_name, unit_type, floor_number, floor_area_sqm, monthly_rent });
+      await api.patch(`/units/${editingUnitId}`, { unit_name, unit_type, floor_number, floor_area_sqm, monthly_rent, building_height, furnishing });
       bootstrap.Modal.getInstance(document.getElementById('editUnitModal')).hide();
       await loadUnits(selectedPropertyId);
     } catch (e) {
@@ -660,10 +773,12 @@
     const floor_number   = document.getElementById('unitFloor').value || null;
     const floor_area_sqm = document.getElementById('unitSqm').value   || null;
     const monthly_rent   = document.getElementById('unitRent').value;
+    const building_height = document.getElementById('unitBuildingHeight').value;
+    const furnishing     = document.getElementById('unitFurnishing').value;
     if (!unit_name || !unit_type || !monthly_rent) return alert('Please fill in required fields.');
     try {
       document.getElementById('saveUnitBtn').disabled = true;
-      await api.post(`/properties/${selectedPropertyId}/units`, { unit_name, unit_type, floor_number, floor_area_sqm, monthly_rent });
+      await api.post(`/properties/${selectedPropertyId}/units`, { unit_name, unit_type, floor_number, floor_area_sqm, monthly_rent, building_height, furnishing });
       bootstrap.Modal.getInstance(document.getElementById('addUnitModal')).hide();
       document.getElementById('addUnitForm').reset();
       await loadUnits(selectedPropertyId);
@@ -730,6 +845,99 @@
     exitSelectMode();
     await loadUnits(selectedPropertyId);
     await loadProperties();
+  }
+
+  // ── REV-10: Photo management ──────────────────────────────
+
+  async function loadEditPhotos(unitId) {
+    const grid = document.getElementById('editPhotoGrid');
+    grid.innerHTML = '<div class="text-muted small py-2">Loading photos…</div>';
+    try {
+      const res = await api.get(`/units/${unitId}/photos`);
+      const photos = res.data || [];
+      if (photos.length === 0) {
+        grid.innerHTML = '<div class="text-muted small py-2">No photos uploaded yet.</div>';
+        return;
+      }
+      grid.innerHTML = photos.map(p => `
+        <div class="photo-grid-item ${p.is_cover ? 'is-cover' : ''}">
+          <img src="/api/v1/units/photos/${p.photo_id}/file" alt="Unit photo" loading="lazy">
+          <div class="photo-actions">
+            ${!p.is_cover ? `<button class="btn-cover" title="Set as cover" onclick="setPhotoCover('${unitId}', '${p.photo_id}')"><i class="bi bi-star-fill"></i></button>` : ''}
+            <button class="btn-del" title="Delete photo" onclick="deletePhoto('${unitId}', '${p.photo_id}')"><i class="bi bi-x-lg"></i></button>
+          </div>
+          ${p.is_cover ? '<div class="cover-label">Cover</div>' : ''}
+        </div>
+      `).join('');
+    } catch (e) {
+      grid.innerHTML = '<div class="text-danger small py-2">Failed to load photos.</div>';
+    }
+  }
+
+  async function handlePhotoUpload(files) {
+    if (!editingUnitId || !files.length) return;
+    const status = document.getElementById('photoUploadStatus');
+    status.textContent = `Uploading ${files.length} photo(s)…`;
+    status.className = 'small text-muted mt-1';
+
+    const formData = new FormData();
+    for (const file of files) {
+      formData.append('photos', file);
+    }
+
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/v1/units/${editingUnitId}/photos`, {
+        method:  'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body:    formData,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || 'Upload failed');
+      status.textContent = `✓ ${json.data.length} photo(s) uploaded`;
+      status.className = 'small text-success mt-1';
+      loadEditPhotos(editingUnitId);
+      // Refresh units table to update photo count
+      if (selectedPropertyId) loadUnits(selectedPropertyId);
+    } catch (e) {
+      status.textContent = e.message;
+      status.className = 'small text-danger mt-1';
+    }
+    // Reset file input
+    document.getElementById('photoFileInput').value = '';
+  }
+
+  async function deletePhoto(unitId, photoId) {
+    if (!confirm('Delete this photo?')) return;
+    try {
+      await api.delete(`/units/${unitId}/photos/${photoId}`);
+      loadEditPhotos(unitId);
+      if (selectedPropertyId) loadUnits(selectedPropertyId);
+    } catch (e) {
+      alert(e.message || 'Failed to delete photo.');
+    }
+  }
+
+  async function setPhotoCover(unitId, photoId) {
+    try {
+      await api.patch(`/units/${unitId}/photos/${photoId}/cover`);
+      loadEditPhotos(unitId);
+      if (selectedPropertyId) loadUnits(selectedPropertyId);
+    } catch (e) {
+      alert(e.message || 'Failed to set cover photo.');
+    }
+  }
+
+  // Drag-and-drop support
+  const dropZone = document.getElementById('photoDropZone');
+  if (dropZone) {
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) handlePhotoUpload(e.dataTransfer.files);
+    });
   }
 
   loadProperties();

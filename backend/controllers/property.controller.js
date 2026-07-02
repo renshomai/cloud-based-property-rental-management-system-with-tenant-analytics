@@ -164,7 +164,7 @@ async function createUnit(req, res) {
       return res.status(403).json({ success: false, message: 'Forbidden' });
     }
 
-    const { unit_name, unit_type, floor_area_sqm, floor_number, monthly_rent } = req.body;
+    const { unit_name, unit_type, floor_area_sqm, floor_number, monthly_rent, building_height, furnishing } = req.body;
 
     if (!unit_name || !unit_type || !monthly_rent) {
       return res.status(400).json({ success: false, message: 'unit_name, unit_type, and monthly_rent are required' });
@@ -182,6 +182,8 @@ async function createUnit(req, res) {
       floor_area_sqm: floor_area_sqm || null,
       floor_number:   floor_number   || null,
       monthly_rent,
+      building_height: building_height || 'low_rise',
+      furnishing:      furnishing      || 'bare',
     });
 
     await logAudit(req.user.user_id, 'CREATE_UNIT', 'UNITS', unit_id, null, { property_id: req.params.id, unit_name, unit_type, monthly_rent }, req);

@@ -269,4 +269,28 @@ module.exports = {
         <p>— PropRMS</p>`,
     });
   },
+
+  // REV-12 — Send manager's reply to guest inquiry
+  async sendInquiryReply({ guest_name, guest_email, unit_name, property_name, reply }) {
+    await sendMail({
+      to:      guest_email,
+      toName:  guest_name,
+      subject: `Re: Your Inquiry About ${unit_name} — ${property_name}`,
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto">
+          <div style="background:#064e3b;padding:18px 24px;border-radius:10px 10px 0 0">
+            <h2 style="color:#fff;margin:0;font-size:20px">PropRMS — Inquiry Reply</h2>
+          </div>
+          <div style="background:#fff;border:1px solid #e5e7eb;border-top:none;padding:28px 24px;border-radius:0 0 10px 10px">
+            <p style="margin:0 0 16px">Dear ${guest_name},</p>
+            <p style="margin:0 0 16px">Thank you for your inquiry about <strong>${unit_name}</strong> at <strong>${property_name}</strong>. The property manager has responded:</p>
+            <div style="background:#f0fdf4;border-left:4px solid #059669;padding:16px 20px;border-radius:0 8px 8px 0;margin:0 0 20px">
+              <p style="margin:0;color:#065F46;white-space:pre-wrap">${reply}</p>
+            </div>
+            <p style="margin:0 0 16px">If you're interested, you can <strong>create an account</strong> on PropRMS to submit a formal application.</p>
+            <p style="margin:0;color:#6b7280;font-size:13px">This is an automated email from PropRMS. Please do not reply directly to this email.</p>
+          </div>
+        </div>`,
+    });
+  },
 };

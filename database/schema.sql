@@ -41,15 +41,17 @@ CREATE TABLE IF NOT EXISTS PROPERTIES (
 
 -- 3. UNITS
 CREATE TABLE IF NOT EXISTS UNITS (
-  unit_id        VARCHAR(36)   NOT NULL,
-  property_id    VARCHAR(36)   NOT NULL,
-  unit_name      VARCHAR(50)   NOT NULL,
-  unit_type      ENUM('studio','1br','2br','3br','commercial') NOT NULL,
-  floor_area_sqm DECIMAL(6,2)  NOT NULL,
-  floor_number   INT           NOT NULL DEFAULT 1,
-  monthly_rent   DECIMAL(10,2) NOT NULL,
-  status         ENUM('available','reserved','occupied','inactive') NOT NULL DEFAULT 'available',
-  created_at     TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  unit_id         VARCHAR(36)   NOT NULL,
+  property_id     VARCHAR(36)   NOT NULL,
+  unit_name       VARCHAR(50)   NOT NULL,
+  unit_type       ENUM('studio','1br','2br','3br','commercial') NOT NULL,
+  floor_area_sqm  DECIMAL(6,2)  NOT NULL,
+  floor_number    INT           NOT NULL DEFAULT 1,
+  monthly_rent    DECIMAL(10,2) NOT NULL,
+  building_height ENUM('low_rise','high_rise') NOT NULL DEFAULT 'low_rise',
+  furnishing      ENUM('fully_furnished','semi_furnished','bare') NOT NULL DEFAULT 'bare',
+  status          ENUM('available','reserved','occupied','inactive') NOT NULL DEFAULT 'available',
+  created_at      TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (unit_id),
   KEY idx_units_property (property_id),
   KEY idx_units_status (status),
@@ -249,4 +251,35 @@ CREATE TABLE IF NOT EXISTS AUDIT_LOGS (
   KEY idx_audit_user (user_id),
   KEY idx_audit_entity (entity_type, entity_id),
   KEY idx_audit_created (created_at)
+);
+
+-- 14. UNIT_PHOTOS (REV-10/11 — unit listing photos)
+CREATE TABLE IF NOT EXISTS UNIT_PHOTOS (
+  photo_id    VARCHAR(36)  NOT NULL,
+  unit_id     VARCHAR(36)  NOT NULL,
+  photo_url   VARCHAR(500) NOT NULL,
+  is_cover    TINYINT(1)   NOT NULL DEFAULT 0,
+  sort_order  INT          NOT NULL DEFAULT 0,
+  uploaded_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (photo_id),
+  KEY idx_unit_photos_unit (unit_id),
+  CONSTRAINT fk_unit_photos_unit FOREIGN KEY (unit_id) REFERENCES UNITS (unit_id)
+);
+
+-- 15. INQUIRIES (REV-12 — guest inquiries for units)
+CREATE TABLE IF NOT EXISTS INQUIRIES (
+  inquiry_id    VARCHAR(36)  NOT NULL,
+  unit_id       VARCHAR(36)  NOT NULL,
+  guest_name    VARCHAR(100) NOT NULL,
+  guest_email   VARCHAR(100) NOT NULL,
+  guest_mobile  VARCHAR(20),
+  message       TEXT         NOT NULL,
+  is_read       TINYINT(1)   NOT NULL DEFAULT 0,
+  manager_reply TEXT,
+  replied_at    TIMESTAMP,
+  created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (inquiry_id),
+  KEY idx_inquiries_unit (unit_id),
+  KEY idx_inquiries_read (is_read),
+  CONSTRAINT fk_inquiries_unit FOREIGN KEY (unit_id) REFERENCES UNITS (unit_id)
 );

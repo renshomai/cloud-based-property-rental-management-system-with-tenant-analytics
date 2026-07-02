@@ -47,32 +47,62 @@
         <li class="nav-item">
           <button class="nav-link" data-status="expired">Expired</button>
         </li>
+        <li class="nav-item">
+          <button class="nav-link text-success fw-semibold" id="inquiriesTabBtn" onclick="showInquiriesTab()">
+            Guest Inquiries <span class="badge bg-secondary text-white ms-1" id="countInquiries">0</span>
+          </button>
+        </li>
       </ul>
 
       <div class="card border-0 shadow-sm">
         <div class="card-body p-0">
-          <div class="table-responsive">
-          <table class="table table-hover mb-0 small">
-            <thead class="table-light">
-              <tr>
-                <th>Applicant</th>
-                <th>Unit</th>
-                <th>Rent / mo</th>
-                <th>Documents</th>
-                <th>Applied</th>
-                <th>Expires</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="appTableBody">
-              <tr>
-                <td colspan="8" class="text-center text-muted py-4">
-                  <div class="spinner-border spinner-border-sm me-2"></div>Loading…
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <!-- Applications Table Container -->
+          <div class="table-responsive" id="applicationsTableContainer">
+            <table class="table table-hover mb-0 small">
+              <thead class="table-light">
+                <tr>
+                  <th>Applicant</th>
+                  <th>Unit</th>
+                  <th>Rent / mo</th>
+                  <th>Documents</th>
+                  <th>Applied</th>
+                  <th>Expires</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="appTableBody">
+                <tr>
+                  <td colspan="8" class="text-center text-muted py-4">
+                    <div class="spinner-border spinner-border-sm me-2"></div>Loading…
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Inquiries Table Container (Hidden by default) -->
+          <div class="table-responsive d-none" id="inquiriesTableContainer">
+            <table class="table table-hover mb-0 small">
+              <thead class="table-light">
+                <tr>
+                  <th>Guest Name</th>
+                  <th>Contact Info</th>
+                  <th>Unit / Property</th>
+                  <th>Message</th>
+                  <th>Submitted At</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="inquiryTableBody">
+                <tr>
+                  <td colspan="7" class="text-center text-muted py-4">
+                    No guest inquiries found.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -106,6 +136,56 @@
         <button class="btn btn-success btn-sm d-none" id="approveBtn">
           <i class="bi bi-check-circle me-1"></i>Approve
         </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Inquiry Reply Modal -->
+<div class="modal fade" id="inquiryReplyModal" tabindex="-1" aria-labelledby="inquiryReplyModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.15);">
+      <div class="modal-header">
+        <h6 class="modal-title fw-bold" id="inquiryReplyModalLabel">View / Reply to Inquiry</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" style="font-size: 13.5px;">
+        <dl class="row small mb-3">
+          <dt class="col-sm-4 text-muted">Guest Name</dt>
+          <dd class="col-sm-8 fw-semibold" id="inqModalGuestName"></dd>
+          
+          <dt class="col-sm-4 text-muted">Email</dt>
+          <dd class="col-sm-8" id="inqModalGuestEmail"></dd>
+          
+          <dt class="col-sm-4 text-muted">Phone</dt>
+          <dd class="col-sm-8" id="inqModalGuestPhone"></dd>
+          
+          <dt class="col-sm-4 text-muted">Unit</dt>
+          <dd class="col-sm-8" id="inqModalUnitName"></dd>
+          
+          <dt class="col-sm-4 text-muted">Submitted</dt>
+          <dd class="col-sm-8" id="inqModalSubmittedAt"></dd>
+        </dl>
+        
+        <div class="p-3 bg-light rounded mb-3" style="border-left: 3px solid var(--prms-primary);">
+          <div class="fw-semibold mb-1 text-secondary" style="font-size: 11px; text-transform: uppercase;">Message:</div>
+          <div id="inqModalMessage" style="white-space: pre-wrap;"></div>
+        </div>
+        
+        <div class="mb-3" id="inqReplyHistoryContainer" style="display:none;">
+          <div class="fw-semibold mb-1 text-secondary" style="font-size: 11px; text-transform: uppercase;">Your Reply:</div>
+          <div class="p-3 bg-light rounded border" id="inqModalReplyHistory" style="white-space: pre-wrap; font-style: italic;"></div>
+        </div>
+
+        <div id="inqReplyInputForm">
+          <label class="form-label fw-semibold">Write Reply <span class="text-muted fw-normal">(Will send email via MailerSend)</span></label>
+          <textarea class="form-control form-control-sm" id="inqReplyText" rows="4" placeholder="Hello Jane, thank you for your inquiry..."></textarea>
+        </div>
+        <div id="inqModalAlert" class="alert alert-danger d-none small py-2 mt-2"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+        <button class="btn btn-success btn-sm" id="inqSubmitReplyBtn" onclick="submitInquiryReply()">Send Reply</button>
       </div>
     </div>
   </div>
@@ -307,15 +387,163 @@
   document.getElementById('underReviewBtn').addEventListener('click',  () => updateApplication('under_review'));
   document.getElementById('withdrawBtn').addEventListener('click',     () => updateApplication('rejected'));
 
+  let activeInquiryId = null;
+
+  async function showInquiriesTab() {
+    // Deactivate all app tab buttons
+    document.querySelectorAll('#appTabs .nav-link').forEach(b => b.classList.remove('active'));
+    document.getElementById('inquiriesTabBtn').classList.add('active');
+    
+    // Hide applications table, show inquiries table
+    document.getElementById('applicationsTableContainer').classList.add('d-none');
+    document.getElementById('inquiriesTableContainer').classList.remove('d-none');
+    
+    await loadInquiries();
+  }
+
+  async function loadInquiriesCount() {
+    try {
+      const res = await api.get('/inquiries/count');
+      const count = res.data.unread;
+      const countEl = document.getElementById('countInquiries');
+      countEl.textContent = count;
+      countEl.className = count > 0 ? 'badge bg-danger text-white ms-1' : 'badge bg-secondary text-white ms-1';
+    } catch (e) {
+      console.error('Failed to load inquiry count:', e);
+    }
+  }
+
+  async function loadInquiries() {
+    const tbody = document.getElementById('inquiryTableBody');
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div>Loading…</td></tr>';
+    
+    try {
+      const res = await api.get('/inquiries');
+      const inquiries = res.data || [];
+      
+      tbody.innerHTML = inquiries.length ? inquiries.map(inq => {
+        const isReplied = inq.manager_reply !== null;
+        const statusHtml = isReplied 
+          ? `<span class="badge bg-success">Replied</span>` 
+          : (inq.is_read ? `<span class="badge bg-secondary">Read</span>` : `<span class="badge bg-warning text-dark">Unread</span>`);
+          
+        return `
+          <tr>
+            <td><strong>${inq.guest_name}</strong></td>
+            <td>
+              <div>${inq.guest_email}</div>
+              <small class="text-muted">${inq.guest_mobile || '—'}</small>
+            </td>
+            <td>
+              <div>${inq.unit_name}</div>
+              <small class="text-muted">${inq.property_name}</small>
+            </td>
+            <td>
+              <div style="max-width:300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${inq.message}">${inq.message}</div>
+            </td>
+            <td>${fmt(inq.created_at)}</td>
+            <td>${statusHtml}</td>
+            <td>
+              <button class="btn btn-outline-success btn-sm" onclick="openInquiryReply('${inq.inquiry_id}')">
+                <i class="bi bi-chat-left-text me-1"></i>${isReplied ? 'View' : 'Reply'}
+              </button>
+            </td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="7" class="text-center text-muted py-4">No guest inquiries found.</td></tr>';
+      
+      document.getElementById('appSubtitle').textContent = `${inquiries.length} guest inquiry${inquiries.length !== 1 ? 's' : ''}`;
+    } catch (e) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Failed to load inquiries.</td></tr>';
+    }
+  }
+
+  async function openInquiryReply(inquiryId) {
+    activeInquiryId = inquiryId;
+    document.getElementById('inqModalAlert').classList.add('d-none');
+    document.getElementById('inqReplyText').value = '';
+    
+    // Open loading state
+    const inqModal = new bootstrap.Modal(document.getElementById('inquiryReplyModal'));
+    inqModal.show();
+    
+    try {
+      // Find the inquiry row
+      const inquiriesRes = await api.get('/inquiries');
+      const inquiry = inquiriesRes.data.find(i => i.inquiry_id === inquiryId);
+      if (!inquiry) return;
+      
+      document.getElementById('inqModalGuestName').textContent = inquiry.guest_name;
+      document.getElementById('inqModalGuestEmail').textContent = inquiry.guest_email;
+      document.getElementById('inqModalGuestPhone').textContent = inquiry.guest_mobile || '—';
+      document.getElementById('inqModalUnitName').textContent = `${inquiry.unit_name} (${inquiry.property_name})`;
+      document.getElementById('inqModalSubmittedAt').textContent = fmt(inquiry.created_at);
+      document.getElementById('inqModalMessage').textContent = inquiry.message;
+      
+      if (inquiry.manager_reply) {
+        document.getElementById('inqModalReplyHistory').textContent = inquiry.manager_reply;
+        document.getElementById('inqReplyHistoryContainer').style.display = 'block';
+        document.getElementById('inqReplyInputForm').style.display = 'none';
+        document.getElementById('inqSubmitReplyBtn').style.display = 'none';
+      } else {
+        document.getElementById('inqReplyHistoryContainer').style.display = 'none';
+        document.getElementById('inqReplyInputForm').style.display = 'block';
+        document.getElementById('inqSubmitReplyBtn').style.display = 'block';
+        
+        // Mark as read automatically when opened by manager
+        if (!inquiry.is_read) {
+          await api.patch(`/inquiries/${inquiryId}`, { is_read: 1 });
+          loadInquiriesCount();
+        }
+      }
+    } catch (e) {
+      document.getElementById('inqModalAlert').textContent = 'Failed to load inquiry detail.';
+      document.getElementById('inqModalAlert').classList.remove('d-none');
+    }
+  }
+
+  async function submitInquiryReply() {
+    const reply = document.getElementById('inqReplyText').value.trim();
+    const alertEl = document.getElementById('inqModalAlert');
+    alertEl.classList.add('d-none');
+    
+    if (!reply) {
+      alertEl.textContent = 'Reply message cannot be empty.';
+      alertEl.classList.remove('d-none');
+      return;
+    }
+    
+    const btn = document.getElementById('inqSubmitReplyBtn');
+    btn.disabled = true;
+    
+    try {
+      await api.patch(`/inquiries/${activeInquiryId}`, { manager_reply: reply });
+      bootstrap.Modal.getInstance(document.getElementById('inquiryReplyModal')).hide();
+      loadInquiries();
+      loadInquiriesCount();
+    } catch (e) {
+      alertEl.textContent = e.message || 'Failed to send reply.';
+      alertEl.classList.remove('d-none');
+      btn.disabled = false;
+    }
+  }
+
   document.querySelectorAll('#appTabs .nav-link').forEach(btn => {
     btn.addEventListener('click', () => {
+      if (btn.id === 'inquiriesTabBtn') return;
       document.querySelectorAll('#appTabs .nav-link').forEach(b => b.classList.remove('active'));
+      document.getElementById('inquiriesTabBtn').classList.remove('active');
       btn.classList.add('active');
+      
+      // Hide inquiries table, show applications table
+      document.getElementById('inquiriesTableContainer').classList.add('d-none');
+      document.getElementById('applicationsTableContainer').classList.remove('d-none');
+      
       loadApplications(btn.dataset.status);
     });
   });
 
   loadApplications();
+  loadInquiriesCount();
 </script>
 </body>
 </html>

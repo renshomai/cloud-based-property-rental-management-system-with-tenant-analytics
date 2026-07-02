@@ -75,6 +75,8 @@ app.use('/api/v1/notifications', require('./routes/notification.routes'));
 app.use('/api/v1/dashboard',     require('./routes/dashboard.routes'));
 // Admin:
 app.use('/api/v1/admin',         require('./routes/admin.routes'));
+// REV-12 — Guest inquiries:
+app.use('/api/v1/inquiries',     require('./routes/inquiry.routes'));
 
 // 404 for unmatched API calls
 app.use('/api', (req, res) => {
