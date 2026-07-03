@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PropRMS — System Revisions Report</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 13px;
+      color: #1a1a2e;
+      background: #f8f9fa;
+      padding: 2rem;
+    }
+
+    .page {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 3rem 3.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+    }
+
+    /* Cover */
+    .cover-header {
+      text-align: center;
+      padding-bottom: 2rem;
+      border-bottom: 3px solid #2C6E49;
+      margin-bottom: 2.5rem;
+    }
+    .cover-header .sys-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #2C6E49;
+      letter-spacing: -0.3px;
+    }
+    .cover-header .doc-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin-top: 0.4rem;
+    }
+    .cover-header .meta {
+      font-size: 12px;
+      color: #6c757d;
+      margin-top: 0.75rem;
+      line-height: 1.7;
+    }
+
+    /* Section headers */
+    .section-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #2C6E49;
+      border-bottom: 2px solid #d4ede3;
+      padding-bottom: 0.4rem;
+      margin-top: 2rem;
+      margin-bottom: 1.2rem;
+    }
+
+    /* Revision item cards */
+    .rev-card {
+      border: 1px solid #e0e8e4;
+      border-left: 4px solid #2C6E49;
+      border-radius: 6px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1rem;
+      background: #fff;
+    }
+    .rev-card.schema-change { border-left-color: #0056b3; }
+    .rev-card.no-schema     { border-left-color: #2C6E49; }
+    .rev-card.verify-only   { border-left-color: #6c757d; }
+
+    .rev-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 0.5rem;
+    }
+    .rev-id {
+      font-size: 10px;
+      font-weight: 700;
+      background: #2C6E49;
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .rev-id.blue  { background: #0056b3; }
+    .rev-id.gray  { background: #6c757d; }
+    .rev-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1a1a2e;
+      flex: 1;
+    }
+    .rev-assignee {
+      font-size: 10.5px;
+      color: #6c757d;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .rev-desc {
+      font-size: 12px;
+      color: #374151;
+      line-height: 1.6;
+      margin-bottom: 0.6rem;
+    }
+    .rev-files {
+      font-size: 11px;
+      color: #4B5563;
+    }
+    .rev-files strong {
+      display: inline-block;
+      margin-right: 0.4rem;
+      color: #1a1a2e;
+    }
+    .file-pill {
+      display: inline-block;
+      background: #f0faf5;
+      border: 1px solid #d4ede3;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: 'Courier New', monospace;
+      font-size: 10.5px;
+      margin: 2px 2px 2px 0;
+      color: #1a5c3a;
+    }
+    .migration-pill {
+      display: inline-block;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: 'Courier New', monospace;
+      font-size: 10.5px;
+      margin: 2px 2px 2px 0;
+      color: #1e40af;
+    }
+    .status-done {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #059669;
+      background: #d1fae5;
+      border-radius: 4px;
+      padding: 1px 7px;
+      margin-left: 0.4rem;
+    }
+
+    /* Migration table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-bottom: 1rem;
+    }
+    th {
+      background: #f0faf5;
+      font-weight: 700;
+      padding: 0.5rem 0.7rem;
+      text-align: left;
+      border: 1px solid #d4ede3;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #2C6E49;
+    }
+    td {
+      padding: 0.45rem 0.7rem;
+      border: 1px solid #e8ede9;
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    td code {
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      background: #f8f9fa;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+    tr:nth-child(even) td { background: #fafcfb; }
+
+    /* Summary box */
+    .summary-box {
+      background: #f0faf5;
+      border: 1px solid #d4ede3;
+      border-radius: 8px;
+      padding: 1.2rem 1.5rem;
+      margin-bottom: 2rem;
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+    .summary-stat { text-align: center; }
+    .summary-stat .num {
+      font-size: 28px;
+      font-weight: 800;
+      color: #2C6E49;
+      line-height: 1;
+    }
+    .summary-stat .lbl {
+      font-size: 10.5px;
+      color: #6c757d;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-top: 3px;
+    }
+
+    .note-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 6px;
+      padding: 0.8rem 1rem;
+      font-size: 11.5px;
+      color: #78350f;
+      margin-top: 0.5rem;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: #9ca3af;
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #e8ede9;
+    }
+
+    /* Print styles */
+    @media print {
+      body { background: #fff; padding: 0; }
+      .page { box-shadow: none; border-radius: 0; padding: 2cm 2.2cm; max-width: 100%; }
+      .rev-card { page-break-inside: avoid; }
+      .section-title { page-break-after: avoid; }
+      @page { margin: 1.5cm; size: A4; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Cover -->
+  <div class="cover-header">
+    <div class="sys-title">Cloud-Based Property Rental Management System with Tenant Analytics</div>
+    <div class="doc-title">System Revisions Implementation Report</div>
+    <div class="meta">
+      Course: ITS200-1 — Thesis 3 &nbsp;|&nbsp; Mapúa University – Makati &nbsp;|&nbsp; AY 2025–2026<br>
+      Team: Del Rosario &nbsp;·&nbsp; Sampoleo &nbsp;·&nbsp; Mirchandani<br>
+      Thesis Adviser: Sir Elcid Serrano &nbsp;|&nbsp; UAT Client: Sir Alvin Del Mundo<br>
+      Report Generated: July 3, 2026
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-box">
+    <div class="summary-stat"><div class="num">15</div><div class="lbl">Panel Revisions<br>(REV-10 – REV-24)</div></div>
+    <div class="summary-stat"><div class="num">3</div><div class="lbl">Additional<br>Revisions (Items 4–6)</div></div>
+    <div class="summary-stat"><div class="num">8</div><div class="lbl">DB Migrations<br>Run in TiDB Cloud</div></div>
+    <div class="summary-stat"><div class="num">18</div><div class="lbl">Total Revision<br>Items</div></div>
+    <div class="summary-stat"><div class="num">All</div><div class="lbl">Items<br>Completed ✓</div></div>
+  </div>
+
+  <!-- ──────────────────────────────────────────────────────── -->
+  <div class="section-title">Part 1 — Post-Defense Panel Revisions (REV-10 to REV-24)</div>
+  <p style="font-size:11.5px;color:#6c757d;margin-bottom:1.2rem">
+    Required revisions from the thesis panel following the defense on June 30, 2026.
+    All 15 items were implemented, tested locally, and committed to the repository.
+  </p>
+
+  <!-- Praveen -->
+  <p style="font-size:11px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.6rem">Assigned to: Praveen Mirchandani</p>
+
+  <div class="rev-card schema-change">
+    <div class="rev-header">
+      <span class="rev-id blue">REV-10 + REV-11</span>
+      <span class="rev-title">Unit Photos &amp; Enhanced Browse UI <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Mirchandani</span>
+    </div>
+    <div class="rev-desc">
+      Added photo storage for units. Created a <code>UNIT_PHOTOS</code> table (photo_id, unit_id, photo_url, is_cover, sort_order, uploaded_at).
+      Enforced that at least one photo plus required baseline fields (unit_name, unit_type, floor_area_sqm, monthly_rent) must be present before a unit can be set to <em>available</em>.
+      Updated the guest browse page and tenant browse page to display photo galleries per listing.
+      Manager property page updated with photo upload capability.
+    </div>
+    <div class="rev-files">
+      <strong>Migration:</strong>
+      <span class="migration-pill">001_add_unit_photos_table.sql</span>
+    </div>
+    <div class="rev-files" style="margin-top:0.3rem">
+      <strong>Files changed:</strong>
+      <span class="file-pill">backend/models/Unit.model.js</span>
+      <span class="file-pill">backend/controllers/unit.controller.js</span>
+      <span class="file-pill">frontend/manager/properties.html</span>
+      <span class="file-pill">frontend/index.html</span>
+      <span class="file-pill">frontend/tenant/browse.html</span>
+    </div>
+  </div>
+
+  <div class="rev-card schema-change">
+    <div class="rev-header">
+      <span class="rev-id blue">REV-12</span>
+      <span class="rev-title">Public Inquiry System for Guests <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Mirchandani</span>
+    </div>
+    <div class="rev-desc">
+      Added an <code>INQUIRIES</code> table to allow guests (unauthenticated users) to send inquiries about available units without submitting a full application.
+      The existing <code>MESSAGES</code> table could not be used as it requires a <code>lease_id</code>.
+      Added an "Inquire" action on the guest browse page and a manager-side inbox to view and respond to inquiries.
+    </div>
+    <div class="rev-files">
+      <strong>Migration:</strong>
+      <span class="migration-pill">002_add_inquiries_table.sql</span>
+    </div>
+    <div class="rev-files" style="margin-top:0.3rem">
+      <strong>Files changed:</strong>
+      <span class="file-pill">backend/routes/inquiry.routes.js</span>
+      <span class="file-pill">backend/controllers/inquiry.controller.js</span>
+      <span class="file-pill">frontend/index.html</span>
+      <span class="file-pill">frontend/manager/applications.html</span>
+    </div>
+  </div>
+
+  <div class="rev-card verify-only">
+    <div class="rev-header">
+      <span class="rev-id gray">REV-13</span>
+      <span class="rev-title">Temporary/Unverified Status for New Tenant Registrations <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Mirchandani</span>
+    </div>
+    <div class="rev-desc">
+      Audited the existing registration flow. Confirmed that <code>USERS.is_verified</code> is set to <code>false</code> by default on <code>POST /api/v1/auth/register</code>
+      and that the RBAC middleware correctly blocks unverified tenants from all transactional features (applying, paying, messaging).
+      Confirmed the tenant dashboard displays a clear "pending verification" state.
+      No code changes were required — the behavior was already correctly implemented.
+    </div>
+    <div class="rev-files">
+      <strong>No schema change. Verification only.</strong>
+    </div>
+  </div>
+
+  <!-- Jhun -->
+  <p style="font-size:11px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:0.5px;margin:1.2rem 0 0.6rem">Assigned to: Jhun Lawrence Del Rosario</p>
+
+  <div class="rev-card no-schema">
+    <div class="rev-header">
+      <span class="rev-id">REV-14</span>
+      <span class="rev-title">Lease Agreement Treated as Legal Document <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Del Rosario</span>
+    </div>
+    <div class="rev-desc">
+      Audited all lease routes in <code>lease.controller.js</code> for any path that modifies or replaces a signed lease record.
+      Enforced that once <code>tenant_signed_at</code> or <code>manager_signed_at</code> is set, no field can be overwritten without going through the audit log mechanism
+      (<code>AUDIT_LOGS.old_values / new_values</code>). Any manager override is recorded, not silently overwritten. Lease deletion routes were blocked entirely.
+    </div>
+    <div class="rev-files">
+      <strong>No schema change.</strong> &nbsp;
+      <strong>Files changed:</strong>
+      <span class="file-pill">backend/controllers/lease.controller.js</span>
+    </div>
+  </div>
+
+  <div class="rev-card no-schema">
+    <div class="rev-header">
+      <span class="rev-id">REV-15</span>
+      <span class="rev-title">Contract Duration Accuracy <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Del Rosario</span>
+    </div>
+    <div class="rev-desc">
+      Compared duration calculation across three locations:
+      (1) <code>analyticsEngine.js</code> — <code>tenancy_duration_months</code> used in DSS formula,
+      (2) manager lease page — "days remaining" display, and
+      (3) tenant lease page — duration and days remaining.
+      Fixed inconsistencies in UTC date math and ensured all three sources derive duration the same way using
+      <code>TIMESTAMPDIFF(MONTH, start_date, end_date)</code> on the backend and consistent <code>Date.UTC</code> calculations on the frontend.
+    </div>
+    <div class="rev-files">
+      <strong>No schema change.</strong> &nbsp;
+      <strong>Files changed:</strong>
+      <span class="file-pill">backend/utils/analyticsEngine.js</span>
+      <span class="file-pill">frontend/manager/leases.html</span>
+      <span class="file-pill">frontend/tenant/lease.html</span>
+    </div>
+  </div>
+
+  <div class="rev-card no-schema">
+    <div class="rev-header">
+      <span class="rev-id">REV-16</span>
+      <span class="rev-title">Advance Notice to Tenant Before Contract Expiry <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Del Rosario</span>
+    </div>
+    <div class="rev-desc">
+      Changed the fixed 60-day warning to a months-based configurable constant (<code>EXPIRY_NOTICE_MONTHS = 2</code>).
+      Extended the <code>POST /api/v1/leases/check-expiry</code> Cloud Scheduler endpoint to send tenant-facing notifications:
+      (1) Firebase in-app notification via <code>notifier.js</code> and
+      (2) MailerSend email via <code>mailer.sendLeaseExpiryWarning()</code>.
+      Deduplication prevents re-notification within a 30-day window.
+      Both tenant and manager are notified. The manager's lease page color-coding (amber at ≤60 days) was already in place.
+    </div>
+    <div class="rev-files">
+      <strong>No schema change.</strong> &nbsp;
+      <strong>Files changed:</strong>
+      <span class="file-pill">backend/controllers/lease.controller.js</span>
+      <span class="file-pill">backend/utils/mailer.js</span>
+    </div>
+  </div>
+
+  <div class="rev-card no-schema">
+    <div class="rev-header">
+      <span class="rev-id">REV-17</span>
+      <span class="rev-title">Lease Status Visible to Tenant <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Del Rosario</span>
+    </div>
+    <div class="rev-desc">
+      <code>LEASES.status</code> already existed (ENUM: <code>pending_signature, active, expired, terminated</code>).
+      Confirmed the field was being returned in <code>GET /api/v1/leases/my</code> and surfaced it on the tenant lease page
+      (<code>frontend/tenant/lease.html</code>) as a clearly labeled status badge. Added corresponding banners for
+      <em>pending_signature</em> (signing instructions) and <em>terminated</em> (reason displayed) states.
+    </div>
+    <div class="rev-files">
+      <strong>No schema change.</strong> &nbsp;
+      <strong>Files changed:</strong>
+      <span class="file-pill">frontend/tenant/lease.html</span>
+    </div>
+  </div>
+
+  <div class="rev-card schema-change">
+    <div class="rev-header">
+      <span class="rev-id blue">REV-18</span>
+      <span class="rev-title">Upload Notes on Lease &amp; No Hard Deletion <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Del Rosario</span>
+    </div>
+    <div class="rev-desc">
+      Added <code>upload_notes TEXT NULL</code> column to <code>LEASES</code>.
+      Notes are accepted and stored during both the Documenso e-signature flow and the offline lease upload path.
+      Displayed in the manager lease management screen.
+      Audited all routes for hard delete capability on lease records — none existed; soft-delete
+      (<code>is_active</code> flag pattern) confirmed as the only removal mechanism, consistent with system convention.
+    </div>
+    <div class="rev-files">
+      <strong>Migration:</strong>
+      <span class="migration-pill">003_add_lease_upload_notes.sql</span>
+    </div>
+    <div class="rev-files" style="margin-top:0.3rem">
+      <strong>Files changed:</strong>
+      <span class="file-pill">backend/controllers/lease.controller.js</span>
+      <span class="file-pill">frontend/manager/leases.html</span>
+    </div>
+  </div>
+
+  <!-- Carlos -->
+  <p style="font-size:11px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:0.5px;margin:1.2rem 0 0.6rem">Assigned to: Jose Carlos Sampoleo</p>
+
+  <div class="rev-card no-schema">
+    <div class="rev-header">
+      <span class="rev-id">REV-19</span>
+      <span class="rev-title">Late Payment Flag Visible in UI <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Sampoleo</span>
+    </div>
+    <div class="rev-desc">
+      <code>INVOICES.status = 'overdue'</code> and <code>PAYMENTS.is_within_grace</code> already existed in the schema.
+      Added clear visual badges to surface this data where tenants and managers interact with payments:
+      overdue invoice badges on the manager payment screen, the tenant payment screen, and the overdue count KPI
+      on the manager dashboard. Late payment rows in payment history now display an amber "Late" badge.
+      No new logic was added — only UI surfacing of existing data.
+    </div>
+    <div class="rev-files">
+      <strong>No schema change.</strong> &nbsp;
+      <strong>Files changed:</strong>
+      <span class="file-pill">frontend/manager/payments.html</span>
+      <span class="file-pill">frontend/tenant/payments.html</span>
+      <span class="file-pill">frontend/manager/dashboard.html</span>
+    </div>
+  </div>
+
+  <div class="rev-card schema-change">
+    <div class="rev-header">
+      <span class="rev-id blue">REV-20</span>
+      <span class="rev-title">Down-Payment Required on Reservation <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Sampoleo</span>
+    </div>
+    <div class="rev-desc">
+      Added <code>required_down_payment DECIMAL(10,2)</code>, <code>down_payment_status ENUM('pending','paid','waived')</code>,
+      and <code>down_payment_verified_at TIMESTAMP NULL</code> columns to <code>APPLICATIONS</code>.
+      Also added <code>payment_type ENUM('rent','down_payment')</code> and made <code>invoice_id</code> nullable on <code>PAYMENTS</code>
+      to allow down-payment records before a lease and invoice exist.
+      A reservation is not considered confirmed until its down-payment is verified.
+      Down-payment proof follows the same tenant-uploads / manager-verifies workflow as regular payments.
+    </div>
+    <div class="rev-files">
+      <strong>Migration:</strong>
+      <span class="migration-pill">004_add_down_payment.sql</span>
+    </div>
+    <div class="rev-files" style="margin-top:0.3rem">
+      <strong>Files changed:</strong>
+      <span class="file-pill">backend/controllers/application.controller.js</span>
+      <span class="file-pill">backend/controllers/payment.controller.js</span>
+      <span class="file-pill">frontend/manager/applications.html</span>
+      <span class="file-pill">frontend/tenant/browse.html</span>
+    </div>
+  </div>
+
+  <div class="rev-card schema-change">
+    <div class="rev-header">
+      <span class="rev-id blue">REV-21</span>
+      <span class="rev-title">Transaction Number Captured on Payments <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Sampoleo</span>
+    </div>
+    <div class="rev-desc">
+      Added <code>transaction_number VARCHAR(100) NULL</code> to <code>PAYMENTS</code>.
+      The field is required when a manager verifies a payment (<code>PATCH /api/v1/payments/:id/verify</code>)
+      and optional when a tenant submits a payment (the tenant may not have the reference at upload time).
+      The transaction number is displayed in the manager payment table and the tenant payment history.
+    </div>
+    <div class="rev-files">
+      <strong>Migration:</strong>
+      <span class="migration-pill">005_add_transaction_number.sql</span>
+    </div>
+    <div class="rev-files" style="margin-top:0.3rem">
+      <strong>Files changed:</strong>
+      <span class="file-pill">backend/controllers/payment.controller.js</span>
+      <span class="file-pill">frontend/manager/payments.html</span>
+      <span class="file-pill">frontend/tenant/payments.html</span>
+    </div>
+  </div>
+
+  <div class="rev-card schema-change">
+    <div class="rev-header">
+      <span class="rev-id blue">REV-22</span>
+      <span class="rev-title">"Scheduled" Maintenance Request Status Added <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Sampoleo</span>
+    </div>
+    <div class="rev-desc">
+      Extended <code>MAINTENANCE_REQUESTS.status</code> ENUM from <code>('pending','in_progress','resolved')</code>
+      to <code>('pending','scheduled','in_progress','resolved')</code> using <code>MODIFY COLUMN</code> (required by TiDB/MySQL for ENUM changes).
+      Updated the valid status check, status label map, and sort order in the model.
+      Added a purple "Scheduled" stat card to the manager maintenance stats row, a filter tab on both manager and tenant
+      maintenance pages, and a new option in the manager update modal status dropdown.
+    </div>
+    <div class="rev-files">
+      <strong>Migration:</strong>
+      <span class="migration-pill">006_add_scheduled_maintenance_status.sql</span>
+    </div>
+    <div class="rev-files" style="margin-top:0.3rem">
+      <strong>Files changed:</strong>
+      <span class="file-pill">backend/controllers/maintenance.controller.js</span>
+      <span class="file-pill">backend/models/Maintenance.model.js</span>
+      <span class="file-pill">frontend/manager/maintenance.html</span>
+      <span class="file-pill">frontend/tenant/maintenance.html</span>
+    </div>
+  </div>
+
+  <div class="rev-card no-schema">
+    <div class="rev-header">
+      <span class="rev-id">REV-23</span>
+      <span class="rev-title">Reservation Rules &amp; Policies Displayed <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Sampoleo</span>
+    </div>
+    <div class="rev-desc">
+      Added a formal "Reservation Policy" information box to the tenant reserve confirmation modal
+      (tenant browse page) listing the five key rules: 7-business-day hold, down-payment requirement, auto-cancellation
+      on non-payment, one active reservation per unit, and document submission deadline.
+      Added a reservation policy banner to the manager applications page header with the same rules as chips.
+      Extended the existing application expiry job (<code>expireApplications()</code>) to detect and note whether
+      a down-payment was the blocking reason for auto-cancellation. Firebase notification sent to tenant on cancellation
+      with a specific reason message. <code>findExpired()</code> updated to JOIN UNITS + PROPERTIES for notification context.
+    </div>
+    <div class="rev-files">
+      <strong>No schema change.</strong> &nbsp;
+      <strong>Files changed:</strong>
+      <span class="file-pill">backend/models/Application.model.js</span>
+      <span class="file-pill">backend/controllers/application.controller.js</span>
+      <span class="file-pill">frontend/manager/applications.html</span>
+      <span class="file-pill">frontend/tenant/browse.html</span>
+    </div>
+  </div>
+
+  <div class="rev-card schema-change">
+    <div class="rev-header">
+      <span class="rev-id blue">REV-24</span>
+      <span class="rev-title">Utility Bills on Invoices <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Sampoleo</span>
+    </div>
+    <div class="rev-desc">
+      Added <code>utility_amount DECIMAL(10,2) NULL</code> to <code>INVOICES</code>.
+      Stored separately from <code>amount_due</code> (which remains rent-only) to avoid affecting analytics score
+      calculations and late fee logic. Total due displayed to tenant = <code>amount_due + utility_amount</code>.
+      Manager can set or clear utility amount on any pending or overdue invoice via a new "⚡ Utilities" button
+      and modal on the payments page. A Firebase notification is sent to the tenant when a utility amount is set.
+      Both manager and tenant payment pages show a rent / utilities / total breakdown when a utility amount is present.
+      The tenant payment form pre-fills with the full total due.
+    </div>
+    <div class="rev-files">
+      <strong>Migration:</strong>
+      <span class="migration-pill">007_add_utility_amount.sql</span>
+    </div>
+    <div class="rev-files" style="margin-top:0.3rem">
+      <strong>Files changed:</strong>
+      <span class="file-pill">backend/models/Payment.model.js</span>
+      <span class="file-pill">backend/controllers/payment.controller.js</span>
+      <span class="file-pill">backend/routes/payment.routes.js</span>
+      <span class="file-pill">frontend/manager/payments.html</span>
+      <span class="file-pill">frontend/tenant/payments.html</span>
+    </div>
+  </div>
+
+  <!-- ──────────────────────────────────────────────────────── -->
+  <div class="section-title">Part 2 — Additional Revisions (Items 4, 5, 6)</div>
+  <p style="font-size:11.5px;color:#6c757d;margin-bottom:1.2rem">
+    Additional system changes identified after the post-defense revision document was reviewed.
+    All assigned to Del Rosario.
+  </p>
+
+  <div class="rev-card schema-change">
+    <div class="rev-header">
+      <span class="rev-id blue">Item 4</span>
+      <span class="rev-title">Tenant Resolution Photo for Maintenance Requests <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Del Rosario</span>
+    </div>
+    <div class="rev-desc">
+      Added the ability for tenants to upload a photo confirming a maintenance issue has been resolved, for audit trail purposes.
+      The upload is only available once the manager has marked the request as <em>resolved</em>.
+      Only one resolution photo is allowed per request (no overwrite).
+      On upload, the manager receives a Firebase in-app notification.
+      The manager view modal shows either a "View Tenant Resolution Photo" button or a "Not yet uploaded by tenant" message.
+      The tenant maintenance page shows an "Upload Resolution Photo" button on resolved tickets, which becomes
+      a "View Resolution Photo" button after upload.
+      Photos stored in GCS at <code>maintenance/{request_id}/resolution_{timestamp}_{filename}</code>.
+    </div>
+    <div class="rev-files">
+      <strong>Migration:</strong>
+      <span class="migration-pill">008_add_resolution_photo.sql</span>
+      &nbsp;<code style="font-size:10.5px">ALTER TABLE MAINTENANCE_REQUESTS ADD COLUMN resolution_photo_url VARCHAR(500) NULL</code>
+    </div>
+    <div class="rev-files" style="margin-top:0.3rem">
+      <strong>New routes:</strong>
+      <code style="font-size:10.5px">POST /api/v1/maintenance/:id/resolution-photo</code> (tenant) &nbsp;
+      <code style="font-size:10.5px">GET /api/v1/maintenance/:id/resolution-photo</code> (authenticated)
+    </div>
+    <div class="rev-files" style="margin-top:0.3rem">
+      <strong>Files changed:</strong>
+      <span class="file-pill">backend/models/Maintenance.model.js</span>
+      <span class="file-pill">backend/controllers/maintenance.controller.js</span>
+      <span class="file-pill">backend/routes/maintenance.routes.js</span>
+      <span class="file-pill">frontend/tenant/maintenance.html</span>
+      <span class="file-pill">frontend/manager/maintenance.html</span>
+    </div>
+  </div>
+
+  <div class="rev-card no-schema">
+    <div class="rev-header">
+      <span class="rev-id">Item 5</span>
+      <span class="rev-title">Downloadable Dashboard Reports <span class="status-done">✓ Done</span></span>
+      <span class="rev-assignee">Del Rosario</span>
+    </div>
+    <div class="rev-desc">
+      Added client-side CSV export buttons to both manager dashboard pages. No backend changes required —
+      data is already loaded in memory from existing API calls.
+      <br><br>
+      <strong>Analytics Dashboard</strong> — "Export CSV" button (disabled until data loads) exports a two-section CSV:
+      Section 1: all tenant composite scores (name, unit, property, score, classification, payment rate, tenancy duration, recommendation);
+      Section 2: payment behavior by month (on-time count, late count, total, on-time rate %).
+      <br><br>
+      <strong>Manager Dashboard</strong> — "Download Report" button exports a KPI summary CSV (occupancy, rent collected,
+      overdue count, avg score, score distribution, open tickets, total units) plus monthly rent collected for the selected year.
+    </div>
+    <div class="rev-files">
+      <strong>No schema change. No backend change.</strong> &nbsp;
+      <strong>Files changed:</strong>
+      <span class="file-pill">frontend/manager/analytics-dashboard.html</span>
+      <span class="file-pill">frontend/manager/dashboard.html</span>
+    </div>
+  </div>
+
+  <div class="rev-card verify-only">
+    <div class="rev-header">
+      <span class="rev-id gray">Item 6</span>
+      <span class="rev-title">Notify Tenant When Contract is Up for Renewal <span class="status-done">✓ Already Implemented</span></span>
+      <span class="rev-assignee">Del Rosario</span>
+    </div>
+    <div class="rev-desc">
+      Verified that this feature is fully covered by REV-16. The <code>checkLeaseExpiry</code> function
+      (triggered via <code>POST /api/v1/leases/check-expiry</code>) already:
+      (1) identifies active leases expiring within 2 months,
+      (2) sends a Firebase in-app notification to the tenant with a renewal/move-out advisory message,
+      (3) sends a MailerSend email to the tenant via <code>mailer.sendLeaseExpiryWarning()</code>, and
+      (4) deduplicates notifications within a 30-day window.
+      Additionally, the tenant lease page visually shows an amber ⚠ warning when fewer than 60 days remain.
+      The "contract renewal alert" and "lease expiry alert" are the same system event — no separate implementation needed.
+    </div>
+    <div class="rev-files">
+      <strong>No changes made. Feature verified complete.</strong>
+    </div>
+  </div>
+
+  <!-- ──────────────────────────────────────────────────────── -->
+  <div class="section-title">Part 3 — Database Migration Log</div>
+  <p style="font-size:11.5px;color:#6c757d;margin-bottom:1rem">
+    All migrations are plain MySQL-compatible SQL files in <code>/migrations/</code>.
+    Each was reviewed and run manually in TiDB Cloud Serverless by the repo owner (Del Rosario).
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>File</th>
+        <th>Schema Change</th>
+        <th>Revision</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>001_add_unit_photos_table.sql</code></td>
+        <td>CREATE TABLE UNIT_PHOTOS (photo_id, unit_id FK, photo_url, is_cover, sort_order, uploaded_at)</td>
+        <td>REV-10, REV-11</td>
+        <td style="color:#059669;font-weight:700">✓ Run</td>
+      </tr>
+      <tr>
+        <td><code>002_add_inquiries_table.sql</code></td>
+        <td>CREATE TABLE INQUIRIES (inquiry_id, unit_id FK, guest_name, guest_contact, message, created_at)</td>
+        <td>REV-12</td>
+        <td style="color:#059669;font-weight:700">✓ Run</td>
+      </tr>
+      <tr>
+        <td><code>003_add_lease_upload_notes.sql</code></td>
+        <td>ALTER TABLE LEASES ADD COLUMN upload_notes TEXT NULL</td>
+        <td>REV-18</td>
+        <td style="color:#059669;font-weight:700">✓ Run</td>
+      </tr>
+      <tr>
+        <td><code>004_add_down_payment.sql</code></td>
+        <td>ALTER TABLE APPLICATIONS ADD COLUMNS required_down_payment, down_payment_status, down_payment_verified_at; ALTER TABLE PAYMENTS ADD COLUMN payment_type, make invoice_id nullable</td>
+        <td>REV-20</td>
+        <td style="color:#059669;font-weight:700">✓ Run</td>
+      </tr>
+      <tr>
+        <td><code>005_add_transaction_number.sql</code></td>
+        <td>ALTER TABLE PAYMENTS ADD COLUMN transaction_number VARCHAR(100) NULL</td>
+        <td>REV-21</td>
+        <td style="color:#059669;font-weight:700">✓ Run</td>
+      </tr>
+      <tr>
+        <td><code>006_add_scheduled_maintenance_status.sql</code></td>
+        <td>ALTER TABLE MAINTENANCE_REQUESTS MODIFY COLUMN status ENUM('pending','scheduled','in_progress','resolved')</td>
+        <td>REV-22</td>
+        <td style="color:#059669;font-weight:700">✓ Run</td>
+      </tr>
+      <tr>
+        <td><code>007_add_utility_amount.sql</code></td>
+        <td>ALTER TABLE INVOICES ADD COLUMN utility_amount DECIMAL(10,2) NULL</td>
+        <td>REV-24</td>
+        <td style="color:#059669;font-weight:700">✓ Run</td>
+      </tr>
+      <tr>
+        <td><code>008_add_resolution_photo.sql</code></td>
+        <td>ALTER TABLE MAINTENANCE_REQUESTS ADD COLUMN resolution_photo_url VARCHAR(500) NULL</td>
+        <td>Item 4</td>
+        <td style="color:#059669;font-weight:700">✓ Run</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note-box">
+    <strong>Note on migration workflow:</strong> All migration files are checked into <code>/migrations/</code> in the repository.
+    Teammates without direct TiDB Cloud access propose migration SQL in their feature branches.
+    The repo owner (Del Rosario) reviews and runs each file against TiDB Cloud production before the feature branch is merged.
+    Migrations are never applied automatically — always a deliberate manual step.
+  </div>
+
+  <!-- ──────────────────────────────────────────────────────── -->
+  <div class="section-title">Part 4 — Documentation Updates</div>
+
+  <table>
+    <thead>
+      <tr><th>File</th><th>What Changed</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>CLAUDE.md</code></td>
+        <td>Added "POST-FINAL-DEFENSE REVISIONS" section (Section C): access &amp; permission map, assignment table with status column, migration workflow, and per-item Claude Code implementation prompts for all 15 panel revisions. Assignment table updated to mark all 15 items ✓ Done with migration references. Subsequently updated to add Items 4, 5, and 6 to the assignment table and <code>008_add_resolution_photo.sql</code> to the migration workflow list — bringing the total tracked items to 18 and migrations to 8.</td>
+      </tr>
+      <tr>
+        <td><code>README.md</code></td>
+        <td>Status line updated to reflect all 9 phases complete + all 15 panel revisions implemented. Added <code>/migrations/</code> folder to project structure listing all 7 migration files. Subsequently updated to add <code>008_add_resolution_photo.sql</code> to the migrations list (8 total) and <code>docs/revisions-report.html</code> to the documentation table.</td>
+      </tr>
+      <tr>
+        <td><code>docs/revisions-report.html</code></td>
+        <td>This document — generated as a printable HTML report covering all 18 revision items, all 8 migrations, and documentation changes. Open in browser and print to PDF.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Footer -->
+  <div class="footer">
+    PropRMS — Cloud-Based Property Rental Management System with Tenant Analytics<br>
+    ITS200-1 Thesis 3 · Mapúa University – Makati · Del Rosario · Sampoleo · Mirchandani · AY 2025–2026<br>
+    This report was generated programmatically from the implementation record. Open in browser → Ctrl+P → Save as PDF.
+  </div>
+
+</div>
+</body>
+</html>

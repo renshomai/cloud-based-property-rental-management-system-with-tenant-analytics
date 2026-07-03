@@ -74,7 +74,8 @@ property-rental-management-system/
 │   ├── 004_add_down_payment.sql
 │   ├── 005_add_transaction_number.sql
 │   ├── 006_add_scheduled_maintenance_status.sql
-│   └── 007_add_utility_amount.sql
+│   ├── 007_add_utility_amount.sql
+│   └── 008_add_resolution_photo.sql
 │
 ├── backend/
 │   ├── server.js          ← Express entry point; serves /frontend as static
@@ -249,6 +250,7 @@ Cloud Scheduler is deferred to the deployment phase. During local UAT, trigger t
 | [`CLAUDE.md`](CLAUDE.md) | Full thesis context for Claude Code — schema, DSS formula, RBAC rules, build order |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | Phase-by-phase implementation log + full scope verification checklist |
 | [`docs/progress-report.html`](docs/progress-report.html) | Formatted HTML progress report (open in browser) |
+| [`docs/revisions-report.html`](docs/revisions-report.html) | Full system revisions report — all 18 items, 8 migrations (open in browser → print to PDF) |
 | [`docs/TEAMMATE-GUIDE.md`](docs/TEAMMATE-GUIDE.md) | How to set up the project + ground rules for AI-assisted development |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Version history and release notes |
 | [`.env.example`](.env.example) | All required environment variable names with descriptions |

@@ -698,6 +698,7 @@ Two categories of resource are effectively single-owner. This is the actual cons
   005_add_transaction_number.sql          ← PAYMENTS.transaction_number column (REV-21)
   006_add_scheduled_maintenance_status.sql ← MAINTENANCE_REQUESTS status ENUM (REV-22)
   007_add_utility_amount.sql              ← INVOICES.utility_amount column (REV-24)
+  008_add_resolution_photo.sql            ← MAINTENANCE_REQUESTS.resolution_photo_url column (Item 4)
 ```
 - One file per schema change, sequential numbering, plain SQL (MySQL-compatible since TiDB is wire-compatible).
 - Teammate proposes the migration in their PR; repo owner reviews and runs it against TiDB Cloud, then teammates pull the updated schema to their local DB.
@@ -722,6 +723,9 @@ Two categories of resource are effectively single-owner. This is the actual cons
 | REV-22 "Scheduled" maintenance status | Jose Carlos Sampoleo | Yes — migration 006 | ✅ Done |
 | REV-23 Reservation rules | Jose Carlos Sampoleo | No — policy display + expiry notifications | ✅ Done |
 | REV-24 Utility bills | Jose Carlos Sampoleo | Yes — migration 007 | ✅ Done |
+| Item 4 Tenant resolution photo for maintenance | Jhun Lawrence Del Rosario | Yes — migration 008 | ✅ Done |
+| Item 5 Downloadable dashboard reports (CSV) | Jhun Lawrence Del Rosario | No — client-side only | ✅ Done |
+| Item 6 Notify tenant when contract up for renewal | Jhun Lawrence Del Rosario | No — verified covered by REV-16 | ✅ Done |
 
 Cross-checked against the schema and screens already documented above — several panel notes turned out to already be partially built (e.g. `LEASES.status` already exists, `is_verified` already gates tenants, `INVOICES.status = 'overdue'` already flags lateness). Those items are re-scoped below as "surface it" or "enforce it" rather than "build it from scratch."
 
