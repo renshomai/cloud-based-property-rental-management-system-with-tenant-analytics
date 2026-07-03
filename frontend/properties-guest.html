@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Available Properties | Property Rental PMS</title>
+  <title>Available Properties - Property Rental PMS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <style>
     :root {
       --brand-green: #057a55;
@@ -22,7 +24,7 @@
       flex-direction: column;
       background: var(--page-bg);
       color: var(--text-dark);
-      font-family: Arial, Helvetica, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
 
     .app-header {
@@ -142,17 +144,46 @@
 
     .unit-card {
       background: #fff;
-      border: 1px solid var(--line-soft);
+      border: 1px solid #e8ede9;
       border-radius: 12px;
-      padding: 1.25rem 1.25rem 1rem;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      transition: box-shadow 0.15s;
+      transition: box-shadow 0.18s;
     }
 
     .unit-card:hover {
-      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+
+    .unit-card-body {
+      padding: 1.25rem 1.25rem 1rem;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+    }
+
+    .unit-card-img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+    }
+
+    .unit-card-img:hover {
+      transform: scale(1.02);
+    }
+
+    .unit-card-img-placeholder {
+      width: 100%;
+      height: 180px;
+      background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      cursor: pointer;
     }
 
     .unit-card-top {
@@ -162,43 +193,87 @@
       margin-bottom: 6px;
     }
 
-    .unit-name { font-size: 16px; font-weight: 700; color: #111827; }
-
-    .unit-avail-badge {
-      font-size: 11px; font-weight: 600; padding: 3px 9px;
-      border-radius: 12px; background: #d1fae5; color: #059669;
+    .unit-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1a2332;
+      line-height: 1.3;
     }
 
-    .unit-prop { font-size: 13px; color: var(--text-muted); margin-bottom: 2px; }
-    .unit-prop .pin { color: #E74C3C; font-size: 11px; margin-right: 3px; }
+    .unit-avail-badge {
+      flex-shrink: 0;
+      margin-left: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 12px;
+      background: #d1fae5;
+      color: #059669;
+      white-space: nowrap;
+    }
 
-    .unit-address { font-size: 12px; color: #9CA3AF; margin-bottom: 4px; }
+    .unit-prop {
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 2px;
+    }
+    .unit-prop .pin {
+      color: #E74C3C;
+      font-size: 12px;
+      margin-right: 4px;
+    }
 
-    .unit-meta { font-size: 13px; color: #9CA3AF; margin-bottom: 10px; }
+    .unit-address {
+      font-size: 12px;
+      color: #9CA3AF;
+      margin-bottom: 8px;
+      line-height: 1.5;
+    }
 
-    .unit-rent { font-size: 22px; font-weight: 800; color: var(--brand-green); }
-    .unit-rent span { font-size: 13px; font-weight: 400; color: var(--text-muted); }
+    .unit-meta {
+      font-size: 12.5px;
+      color: #9CA3AF;
+      margin-bottom: 14px;
+    }
+
+    .unit-rent {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--brand-green);
+      margin-top: auto;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    .unit-rent span {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
 
     .unit-cta {
-      margin-top: 12px;
+      margin-top: 14px;
       padding-top: 12px;
-      border-top: 1px solid #f3f4f6;
+      border-top: 1px solid #f0f1f3;
     }
 
     .unit-cta a {
       display: block;
       text-align: center;
       padding: 10px;
-      border-radius: 7px;
-      border: 1px solid var(--brand-green);
+      border-radius: 8px;
+      border: 1.5px solid var(--brand-green);
       color: var(--brand-green);
       font-size: 14px;
       font-weight: 600;
       text-decoration: none;
+      background: transparent;
       transition: background 0.15s, color 0.15s;
     }
 
-    .unit-cta a:hover { background: var(--brand-green); color: #fff; }
+    .unit-cta a:hover {
+      background: var(--brand-green);
+      color: #fff;
+    }
 
     .units-empty {
       text-align: center;
@@ -221,6 +296,40 @@
       color: #94a3b8;
       text-align: center;
       font-size: 11px;
+    }
+
+    .unit-img-wrap {
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .unit-img-wrap .photo-hint {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      padding: 8px 12px;
+      background: linear-gradient(transparent, rgba(0,0,0,0.55));
+      color: #fff;
+      font-size: 12px;
+      font-weight: 500;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+    .unit-img-wrap:hover .photo-hint { opacity: 1; }
+
+    .lightbox-details {
+      width: 270px;
+      flex-shrink: 0;
+      background: #fff;
+      overflow-y: auto;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      max-height: 480px;
+    }
+    @media (max-width: 767px) {
+      .lightbox-details { width: 100%; max-height: 45vh; border-top: 1px solid #e5e7eb; }
     }
 
     @media (max-width: 560px) {
@@ -290,6 +399,90 @@
   Cloud-Based Property Rental Management System with Tenant Analytics &middot; Map&uacute;a University &middot; Del Rosario, Sampoleo, Mirchandani &middot; 2026
 </footer>
 
+<!-- Inquiry Modal -->
+<div class="modal fade" id="inquiryModal" tabindex="-1" aria-labelledby="inquiryModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content" style="border-radius: 14px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+      <div class="modal-header" style="border-bottom: 1px solid #f1f5f9;">
+        <h6 class="modal-title fw-bold" id="inquiryModalLabel" style="color: #1e293b;">Submit Inquiry</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" style="padding: 1.5rem;">
+        <form id="inquiryForm" novalidate>
+          <input type="hidden" id="inquiryUnitId">
+          <div class="mb-3">
+            <label class="form-label" style="font-weight: 500; font-size: 13.5px; color: #475569; text-align: left; margin-bottom: 6px;">Unit</label>
+            <input type="text" class="form-control" id="inquiryUnitName" readonly style="background: #f8fafc; font-weight: 600; border-color: #e2e8f0; font-size: 14px;">
+          </div>
+          <div class="mb-3">
+            <label for="guestName" class="form-label" style="font-weight: 500; font-size: 13.5px; color: #475569; text-align: left; margin-bottom: 6px;">Your Name</label>
+            <input type="text" class="form-control" id="guestName" placeholder="e.g. Jane Doe" required style="border-color: #cbd5e1; font-size: 14px; background: #fff;">
+          </div>
+          <div class="mb-3">
+            <label for="guestEmail" class="form-label" style="font-weight: 500; font-size: 13.5px; color: #475569; text-align: left; margin-bottom: 6px;">Email Address</label>
+            <input type="email" class="form-control" id="guestEmail" placeholder="your@email.com" required style="border-color: #cbd5e1; font-size: 14px; background: #fff;">
+          </div>
+          <div class="mb-3">
+            <label for="guestMobile" class="form-label" style="font-weight: 500; font-size: 13.5px; color: #475569; text-align: left; margin-bottom: 6px;">Mobile Number (Optional)</label>
+            <input type="tel" class="form-control" id="guestMobile" placeholder="09XXXXXXXXX" style="border-color: #cbd5e1; font-size: 14px; background: #fff;">
+          </div>
+          <div class="mb-3">
+            <label for="guestMessage" class="form-label" style="font-weight: 500; font-size: 13.5px; color: #475569; text-align: left; margin-bottom: 6px;">Message</label>
+            <textarea class="form-control" id="guestMessage" rows="4" placeholder="I'm interested in this unit. When can I schedule a viewing?" required style="border-color: #cbd5e1; font-size: 14px; resize: none; background: #fff;"></textarea>
+          </div>
+          <div id="inquiryAlert" class="alert alert-danger d-none small py-2"></div>
+        </form>
+      </div>
+      <div class="modal-footer" style="border-top: 1px solid #f1f5f9; padding: 1rem 1.5rem;">
+        <button type="button" class="btn btn-light btn-sm fw-semibold" data-bs-dismiss="modal" style="border-radius: 8px;">Cancel</button>
+        <button type="button" class="btn btn-sm text-white fw-semibold" id="submitInquiryBtn" onclick="submitInquiry()" style="background: var(--brand-green); border-radius: 8px; padding: 6px 16px;">
+          <span class="spinner-border spinner-border-sm d-none me-1" id="inquirySpinner"></span>Send Inquiry
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Photo Lightbox Modal -->
+<div class="modal fade" id="lightboxModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered" style="max-width:900px;">
+    <div class="modal-content border-0" style="border-radius:16px;overflow:hidden;">
+      <div class="d-flex flex-column flex-md-row">
+        <!-- LEFT: Photo Carousel -->
+        <div class="position-relative" style="flex:1;background:#000;min-height:320px;">
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"
+            style="position:absolute;top:1rem;right:1rem;z-index:1050;background-color:rgba(0,0,0,0.5);padding:8px;border-radius:50%;opacity:0.85;"></button>
+          <div id="lightboxCarousel" class="carousel slide" data-bs-ride="false">
+            <div class="carousel-indicators" id="lightboxIndicators"></div>
+            <div class="carousel-inner" id="lightboxCarouselInner"></div>
+            <button class="carousel-control-prev" type="button" data-bs-target="#lightboxCarousel" data-bs-slide="prev">
+              <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+              <span class="visually-hidden">Previous</span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#lightboxCarousel" data-bs-slide="next">
+              <span class="carousel-control-next-icon" aria-hidden="true"></span>
+              <span class="visually-hidden">Next</span>
+            </button>
+          </div>
+          <div class="d-flex align-items-center justify-content-between px-3 py-2"
+            style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,0.65);">
+            <div id="lightboxTitle" style="color:#fff;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;"></div>
+            <div class="d-flex align-items-center gap-2">
+              <div id="lightboxCounter" style="color:#9ca3af;font-size:12px;white-space:nowrap;"></div>
+              <button onclick="openFullscreenImage()" style="background:none;border:none;color:rgba(255,255,255,0.7);padding:2px 4px;cursor:pointer;line-height:1;" title="View fullscreen"><i class="bi bi-fullscreen" style="font-size:14px;"></i></button>
+            </div>
+          </div>
+        </div>
+        <!-- RIGHT: Unit Details -->
+        <div id="lightboxDetails" class="lightbox-details">
+          <div class="text-muted small text-center py-4">Loading…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
   const UNIT_TYPE_LABELS = {
     studio: 'Studio',
@@ -332,6 +525,11 @@
     }
   }
 
+  function escHtml(str) {
+    if (!str) return '';
+    return str.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  }
+
   function renderUnits(units) {
     const grid = document.getElementById('unitsGrid');
 
@@ -342,26 +540,249 @@
 
     grid.innerHTML = units.map(u => {
       const type = UNIT_TYPE_LABELS[u.unit_type] || u.unit_type;
+      const furnishingLabels = { fully_furnished: 'Fully Furnished', semi_furnished: 'Semi Furnished', bare: 'Bare' };
+      const heightLabels = { low_rise: 'Low-rise', high_rise: 'High-rise' };
+      const furnishingLabel = furnishingLabels[u.furnishing] || u.furnishing || 'Bare';
+      const heightLabel = heightLabels[u.building_height] || u.building_height || 'Low-rise';
       const meta = [
         u.floor_number ? `Floor ${u.floor_number}` : null,
         u.floor_area_sqm ? `${u.floor_area_sqm} sqm` : null,
+        furnishingLabel,
+        heightLabel
       ].filter(Boolean).join(' · ');
+
+      const coverImg = u.cover_photo_id
+        ? `/api/v1/units/photos/${u.cover_photo_id}/file`
+        : null;
+
+      const imgHtml = coverImg
+        ? `<div class="unit-img-wrap" onclick="openLightbox('${u.unit_id}', '${escHtml(u.property_name + ' — ' + u.unit_name)}')">
+            <img src="${coverImg}" class="unit-card-img" alt="${u.unit_name}">
+            <div class="photo-hint"><i class="bi bi-images me-1"></i>View photos</div>
+           </div>`
+        : `<div class="unit-card-img-placeholder" onclick="openLightbox('${u.unit_id}', '${escHtml(u.property_name + ' — ' + u.unit_name)}')">
+            <i class="bi bi-image text-muted fs-2"></i>
+           </div>`;
 
       return `
         <div class="unit-card">
-          <div class="unit-card-top">
-            <span class="unit-name">${u.unit_name}</span>
-            <span class="unit-avail-badge">Available</span>
-          </div>
-          <div class="unit-prop"><span class="pin">&#128205;</span> ${u.property_name}</div>
-          <div class="unit-address">${u.address || ''}</div>
-          <div class="unit-meta">${type}${meta ? ' &middot; ' + meta : ''}</div>
-          <div class="unit-rent">&#8369;${Number(u.monthly_rent).toLocaleString()} <span>/ month</span></div>
-          <div class="unit-cta">
-            <a href="./login.html">Login to Apply</a>
+          ${imgHtml}
+          <div class="unit-card-body">
+            <div class="unit-card-top">
+              <span class="unit-name">${u.unit_name}</span>
+              <span class="unit-avail-badge">Available</span>
+            </div>
+            <div class="unit-prop"><span class="pin">&#128205;</span> ${u.property_name}</div>
+            <div class="unit-address">${u.address || ''}</div>
+            <div class="unit-meta">${type}${meta ? ' &middot; ' + meta : ''}</div>
+            <div class="unit-rent">&#8369;${Number(u.monthly_rent).toLocaleString()} <span>/ month</span></div>
+            <div class="unit-cta d-flex gap-2" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #f0f1f3;">
+              <a href="./login.html" class="btn btn-outline-success btn-sm flex-grow-1" style="border-radius:8px;font-size:13.5px;font-weight:600;display:flex;align-items:center;justify-content:center;">Apply</a>
+              <button class="btn btn-success btn-sm flex-grow-1" style="border-radius:8px;font-size:13.5px;font-weight:600;background:var(--brand-green);border-color:var(--brand-green);" onclick="openInquiryModal('${u.unit_id}', '${escHtml(u.property_name + ' — ' + u.unit_name)}')">Inquire</button>
+            </div>
           </div>
         </div>`;
     }).join('');
+  }
+
+  // Lightbox Modal functions
+  let currentLightboxUnit = null;
+
+  function buildLightboxDetails(unit) {
+    const furnishingLabels = { fully_furnished: 'Fully Furnished', semi_furnished: 'Semi Furnished', bare: 'Bare' };
+    const heightLabels     = { low_rise: 'Low-rise', high_rise: 'High-rise' };
+    const row = (label, value) => value
+      ? `<div class="d-flex justify-content-between py-1" style="font-size:12.5px;border-bottom:1px solid #f3f4f6;">
+           <span style="color:#9CA3AF;">${label}</span>
+           <span style="color:#374151;font-weight:500;text-align:right;max-width:58%;">${value}</span>
+         </div>`
+      : '';
+    return `
+      <div style="flex:1;display:flex;flex-direction:column;">
+        <div class="d-flex align-items-start justify-content-between mb-2">
+          <div style="font-size:15px;font-weight:700;color:#1a2332;line-height:1.3;">${unit.unit_name}</div>
+          <span style="background:#d1fae5;color:#059669;font-size:11px;font-weight:600;padding:3px 10px;border-radius:12px;white-space:nowrap;margin-left:8px;">Available</span>
+        </div>
+        <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:2px;">
+          <i class="bi bi-geo-alt-fill" style="color:#E74C3C;font-size:11px;margin-right:4px;"></i>${unit.property_name}
+        </div>
+        <div style="font-size:12px;color:#9CA3AF;margin-bottom:12px;line-height:1.5;">${unit.address || ''}</div>
+        ${row('Type', UNIT_TYPE_LABELS[unit.unit_type] || unit.unit_type)}
+        ${row('Floor Area', unit.floor_area_sqm ? unit.floor_area_sqm + ' sqm' : null)}
+        ${row('Floor', unit.floor_number ? 'Floor ' + unit.floor_number : null)}
+        ${row('Furnishing', furnishingLabels[unit.furnishing] || unit.furnishing)}
+        ${row('Building', heightLabels[unit.building_height] || unit.building_height)}
+        <div style="font-size:22px;font-weight:700;color:var(--brand-green);margin:14px 0 4px;">
+          ₱${Number(unit.monthly_rent).toLocaleString()}
+          <span style="font-size:13px;font-weight:400;color:#64748b;">/ month</span>
+        </div>
+        <div style="margin-top:auto;padding-top:14px;display:flex;flex-direction:column;gap:8px;">
+          <a href="./login.html" style="display:block;text-align:center;padding:10px;border-radius:8px;background:var(--brand-green);color:#fff;font-size:14px;font-weight:600;text-decoration:none;">Apply Now</a>
+          <button onclick="triggerInquiryFromLightbox()" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--brand-green);background:transparent;color:var(--brand-green);font-size:14px;font-weight:600;cursor:pointer;">Inquire</button>
+        </div>
+      </div>`;
+  }
+
+  function openFullscreenImage() {
+    const activeImg = document.querySelector('#lightboxCarouselInner .carousel-item.active img');
+    if (!activeImg) return;
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;cursor:zoom-out;';
+    const img = document.createElement('img');
+    img.src = activeImg.src;
+    img.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;';
+    const hint = document.createElement('div');
+    hint.style.cssText = 'position:absolute;bottom:1rem;left:50%;transform:translateX(-50%);color:rgba(255,255,255,0.45);font-size:12px;pointer-events:none;';
+    hint.textContent = 'Press Esc or click anywhere to exit';
+    overlay.appendChild(img);
+    overlay.appendChild(hint);
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else overlay.remove();
+    });
+    document.addEventListener('fullscreenchange', function handler() {
+      if (!document.fullscreenElement) { overlay.remove(); document.removeEventListener('fullscreenchange', handler); }
+    });
+    overlay.requestFullscreen().catch(() => {});
+  }
+
+  function triggerInquiryFromLightbox() {
+    if (!currentLightboxUnit) return;
+    const u = currentLightboxUnit;
+    bootstrap.Modal.getInstance(document.getElementById('lightboxModal')).hide();
+    setTimeout(() => openInquiryModal(u.unit_id, `${u.property_name} — ${u.unit_name}`), 400);
+  }
+
+  async function openLightbox(unitId, unitLabel) {
+    currentLightboxUnit = allUnits.find(u => u.unit_id === unitId) || null;
+    const lightboxModal = new bootstrap.Modal(document.getElementById('lightboxModal'));
+    const inner      = document.getElementById('lightboxCarouselInner');
+    const indicators = document.getElementById('lightboxIndicators');
+    const titleEl    = document.getElementById('lightboxTitle');
+    const counterEl  = document.getElementById('lightboxCounter');
+    const detailsEl  = document.getElementById('lightboxDetails');
+
+    titleEl.textContent   = unitLabel;
+    counterEl.textContent = '';
+    indicators.innerHTML  = '';
+    inner.innerHTML = '<div class="carousel-item active"><div class="d-flex align-items-center justify-content-center text-white" style="height:380px;"><div class="spinner-border spinner-border-sm me-2"></div>Loading photos…</div></div>';
+    detailsEl.innerHTML = currentLightboxUnit
+      ? buildLightboxDetails(currentLightboxUnit)
+      : '<div class="text-muted small text-center py-4">Loading details…</div>';
+
+    lightboxModal.show();
+
+    try {
+      const res = await fetch(`/api/v1/units/${unitId}/photos`);
+      const json = await res.json();
+      const photos = json.success ? json.data : [];
+
+      if (photos.length === 0) {
+        inner.innerHTML = '<div class="carousel-item active"><div class="d-flex align-items-center justify-content-center text-white" style="height:380px;"><i class="bi bi-image fs-3 d-block mb-2 text-center"></i>No photos available.</div></div>';
+        return;
+      }
+
+      indicators.innerHTML = photos.map((_, i) => `
+        <button type="button" data-bs-target="#lightboxCarousel" data-bs-slide-to="${i}"
+          class="${i === 0 ? 'active' : ''}" aria-label="Photo ${i + 1}"></button>
+      `).join('');
+
+      inner.innerHTML = photos.map((p, idx) => `
+        <div class="carousel-item ${idx === 0 ? 'active' : ''}">
+          <img src="/api/v1/units/photos/${p.photo_id}/file" class="d-block w-100" style="height:380px;object-fit:cover;" alt="Unit photo ${idx + 1}">
+        </div>
+      `).join('');
+
+      counterEl.textContent = photos.length > 1 ? `1 / ${photos.length}` : '';
+    } catch {
+      inner.innerHTML = '<div class="carousel-item active"><div class="d-flex align-items-center justify-content-center text-danger" style="height:380px;">Failed to load photos.</div></div>';
+    }
+  }
+
+  document.getElementById('lightboxCarousel').addEventListener('slid.bs.carousel', e => {
+    const total = document.querySelectorAll('#lightboxCarouselInner .carousel-item').length;
+    document.getElementById('lightboxCounter').textContent = total > 1 ? `${e.to + 1} / ${total}` : '';
+  });
+
+  // Inquiry Modal functions
+  function openInquiryModal(unitId, unitLabel) {
+    document.getElementById('inquiryUnitId').value = unitId;
+    document.getElementById('inquiryUnitName').value = unitLabel;
+    document.getElementById('guestName').value = '';
+    document.getElementById('guestEmail').value = '';
+    document.getElementById('guestMobile').value = '';
+    document.getElementById('guestMessage').value = '';
+    
+    const alertEl = document.getElementById('inquiryAlert');
+    alertEl.classList.add('d-none');
+    alertEl.textContent = '';
+    
+    const inquiryModal = new bootstrap.Modal(document.getElementById('inquiryModal'));
+    inquiryModal.show();
+  }
+
+  async function submitInquiry() {
+    const unitId = document.getElementById('inquiryUnitId').value;
+    const name = document.getElementById('guestName').value.trim();
+    const email = document.getElementById('guestEmail').value.trim();
+    const mobile = document.getElementById('guestMobile').value.trim();
+    const message = document.getElementById('guestMessage').value.trim();
+    
+    const alertEl = document.getElementById('inquiryAlert');
+    alertEl.classList.add('d-none');
+    
+    if (!name || !email || !message) {
+      alertEl.textContent = 'Name, email, and message are required.';
+      alertEl.classList.remove('d-none');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      alertEl.textContent = 'Please enter a valid email address.';
+      alertEl.classList.remove('d-none');
+      return;
+    }
+
+    const btn = document.getElementById('submitInquiryBtn');
+    const spinner = document.getElementById('inquirySpinner');
+    btn.disabled = true;
+    spinner.classList.remove('d-none');
+
+    try {
+      const res = await fetch('/api/v1/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          unit_id: unitId,
+          guest_name: name,
+          guest_email: email,
+          guest_mobile: mobile,
+          message: message
+        })
+      });
+
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || 'Submission failed');
+
+      // Success
+      bootstrap.Modal.getInstance(document.getElementById('inquiryModal')).hide();
+      showToast('Inquiry submitted! The property manager will contact you at ' + email);
+    } catch (e) {
+      alertEl.textContent = e.message || 'Server error. Please try again.';
+      alertEl.classList.remove('d-none');
+    } finally {
+      btn.disabled = false;
+      spinner.classList.add('d-none');
+    }
+  }
+
+  function showToast(msg) {
+    const toast = document.createElement('div');
+    toast.style.cssText = 'position:fixed;bottom:2rem;right:2rem;background:#057a55;color:#fff;padding:1rem 1.5rem;border-radius:8px;font-size:0.85rem;font-weight:500;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.15);';
+    toast.textContent = '✓ ' + msg;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 5000);
   }
 
   function applyFilters() {

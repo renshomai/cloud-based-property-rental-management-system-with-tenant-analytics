@@ -14,6 +14,7 @@
     .urgency-pill.low    { background:#f3f4f6; color:#6c757d; }
     .status-pill { display:inline-block; padding:2px 9px; border-radius:10px; font-size:0.72rem; font-weight:600; }
     .status-pill.pending     { background:#fef3c7; color:#92400E; }
+    .status-pill.scheduled   { background:#ede9fe; color:#5B21B6; }
     .status-pill.in_progress { background:#dbeafe; color:#1E40AF; }
     .status-pill.resolved    { background:#d1fae5; color:#059669; }
     .filter-tab { cursor:pointer; padding:0.35rem 0.9rem; border-radius:20px; font-size:0.8rem; font-weight:500; border:1px solid #e0e0e0; background:#fff; color:#6c757d; transition:.15s; }
@@ -42,16 +43,18 @@
 
       <!-- Stats Row -->
       <div class="row g-2 mb-4" id="statsRow">
-        <div class="col-6 col-md-3"><div class="stat-mini"><div class="sm-val" id="statTotal">—</div><div class="sm-lbl">Total</div></div></div>
-        <div class="col-6 col-md-3"><div class="stat-mini"><div class="sm-val text-warning" id="statPending">—</div><div class="sm-lbl">Pending</div></div></div>
-        <div class="col-6 col-md-3"><div class="stat-mini"><div class="sm-val text-primary" id="statInProgress">—</div><div class="sm-lbl">In Progress</div></div></div>
-        <div class="col-6 col-md-3"><div class="stat-mini"><div class="sm-val text-success" id="statResolved">—</div><div class="sm-lbl">Resolved</div></div></div>
+        <div class="col-6 col-md"><div class="stat-mini"><div class="sm-val" id="statTotal">—</div><div class="sm-lbl">Total</div></div></div>
+        <div class="col-6 col-md"><div class="stat-mini"><div class="sm-val text-warning" id="statPending">—</div><div class="sm-lbl">Pending</div></div></div>
+        <div class="col-6 col-md"><div class="stat-mini"><div class="sm-val" style="color:#5B21B6" id="statScheduled">—</div><div class="sm-lbl">Scheduled</div></div></div>
+        <div class="col-6 col-md"><div class="stat-mini"><div class="sm-val text-primary" id="statInProgress">—</div><div class="sm-lbl">In Progress</div></div></div>
+        <div class="col-6 col-md"><div class="stat-mini"><div class="sm-val text-success" id="statResolved">—</div><div class="sm-lbl">Resolved</div></div></div>
       </div>
 
       <!-- Filter Tabs -->
       <div class="d-flex gap-2 mb-3 flex-wrap">
         <button class="filter-tab active" data-status="">All</button>
         <button class="filter-tab" data-status="pending">Pending</button>
+        <button class="filter-tab" data-status="scheduled">Scheduled</button>
         <button class="filter-tab" data-status="in_progress">In Progress</button>
         <button class="filter-tab" data-status="resolved">Resolved</button>
         <div class="ms-auto d-flex gap-2">
@@ -162,6 +165,7 @@
             <select class="form-select form-select-sm" id="uStatus">
               <option value="">— no change —</option>
               <option value="pending">Pending</option>
+              <option value="scheduled">Scheduled</option>
               <option value="in_progress">In Progress</option>
               <option value="resolved">Resolved</option>
             </select>
@@ -248,7 +252,7 @@
     return `<span class="urgency-pill ${u}">${label[u] || u}</span>`;
   }
   function statusPill(s) {
-    const label = { pending:'Pending', in_progress:'In Progress', resolved:'Resolved' };
+    const label = { pending:'Pending', scheduled:'Scheduled', in_progress:'In Progress', resolved:'Resolved' };
     return `<span class="status-pill ${s}">${label[s] || s}</span>`;
   }
   function ref(idx, row) {
@@ -262,6 +266,7 @@
       const s   = res.data.stats;
       document.getElementById('statTotal').textContent      = s.total      || 0;
       document.getElementById('statPending').textContent    = s.pending    || 0;
+      document.getElementById('statScheduled').textContent  = s.scheduled  || 0;
       document.getElementById('statInProgress').textContent = s.in_progress || 0;
       document.getElementById('statResolved').textContent   = s.resolved   || 0;
     } catch (_) {}

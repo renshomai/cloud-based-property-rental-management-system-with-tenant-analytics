@@ -6,6 +6,7 @@ const MANAGER_NAV = [
   { href: '/manager/dashboard.html',           emoji: '📋', label: 'Dashboard' },
   { href: '/manager/properties.html',          emoji: '🏢', label: 'Properties' },
   { href: '/manager/tenants.html',             emoji: '👥', label: 'Tenants' },
+  { href: '/manager/applications.html',        emoji: '📝', label: 'Applications' },
   { href: '/manager/leases.html',              emoji: '📄', label: 'Leases' },
   { href: '/manager/payments.html',            emoji: '💳', label: 'Payments' },
   { href: '/manager/maintenance.html',         emoji: '🔧', label: 'Maintenance' },
@@ -40,10 +41,10 @@ function _buildSidebar() {
 
   return `
     <div id="sidebar" class="d-flex flex-column" style="min-height:100vh">
-      <div class="sidebar-brand">
+      <a href="/manager/dashboard.html" class="sidebar-brand text-decoration-none">
         <img src="/assets/img/logo.png" alt="PropRMS Logo" class="sidebar-logo">
         <span>PMS</span>
-      </div>
+      </a>
       <div class="sidebar-section-label">MANAGER</div>
       <nav class="nav flex-column px-2 mt-1 flex-grow-1">
         ${mainLinks}
@@ -66,7 +67,12 @@ function _buildTopbar(pageTitle) {
     : '';
   return `
     <div class="topbar">
-      <span class="page-title">${pageTitle}</span>
+      <div class="d-flex align-items-center gap-1">
+        <button class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle sidebar">
+          <i class="bi bi-list"></i>
+        </button>
+        <span class="page-title">${pageTitle}</span>
+      </div>
       <div class="d-flex align-items-center gap-2">
         <div class="dropdown">
           <button class="btn btn-sm btn-light position-relative" id="notifBtn"
@@ -510,12 +516,56 @@ function cancelCrop() {
   }, { once: true });
 }
 
+function _initSidebarToggle() {
+  // Inject overlay backdrop
+  if (!document.getElementById('sidebarOverlay')) {
+    const overlay = document.createElement('div');
+    overlay.id = 'sidebarOverlay';
+    overlay.className = 'sidebar-overlay';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', _closeSidebar);
+  }
+
+  const toggleBtn = document.getElementById('sidebarToggleBtn');
+  if (toggleBtn) toggleBtn.addEventListener('click', _toggleSidebar);
+
+  // Close sidebar when a nav link is clicked on mobile
+  document.querySelectorAll('#sidebar .nav-link').forEach(link => {
+    link.addEventListener('click', () => {
+      if (window.innerWidth <= 767) _closeSidebar();
+    });
+  });
+}
+
+function _toggleSidebar() {
+  const sidebar  = document.getElementById('sidebar');
+  const overlay  = document.getElementById('sidebarOverlay');
+  if (!sidebar) return;
+  const isOpen = sidebar.classList.contains('sidebar-open');
+  if (isOpen) {
+    _closeSidebar();
+  } else {
+    sidebar.classList.add('sidebar-open');
+    overlay && overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+}
+
+function _closeSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  sidebar && sidebar.classList.remove('sidebar-open');
+  overlay && overlay.classList.remove('show');
+  document.body.style.overflow = '';
+}
+
 function initManagerLayout(pageTitle) {
   requireRole('property_manager', 'system_admin');
   document.getElementById('wrapper').insertAdjacentHTML('afterbegin', _buildSidebar());
   document.getElementById('topbar').innerHTML = _buildTopbar(pageTitle);
   document.title = `${pageTitle} — PropRMS`;
   _initNotifications();
+  _initSidebarToggle();
 }
 
 // ── Tenant Navbar ─────────────────────────────────────────────────────────────
@@ -540,10 +590,10 @@ function initTenantLayout(pageTitle) {
 
   document.getElementById('wrapper').insertAdjacentHTML('afterbegin', `
     <div id="sidebar" class="d-flex flex-column" style="min-height:100vh">
-      <div class="sidebar-brand">
+      <a href="/tenant/dashboard.html" class="sidebar-brand text-decoration-none">
         <img src="/assets/img/logo.png" alt="PropRMS Logo" class="sidebar-logo">
         <span>PMS</span>
-      </div>
+      </a>
       <div class="sidebar-section-label">TENANT</div>
       <nav class="nav flex-column px-2 mt-1 flex-grow-1">
         ${links}
@@ -561,7 +611,12 @@ function initTenantLayout(pageTitle) {
     const name = user ? user.full_name : 'Tenant';
     topbar.innerHTML = `
       <div class="topbar">
-        <span class="page-title">${pageTitle}</span>
+        <div class="d-flex align-items-center gap-1">
+          <button class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle sidebar">
+            <i class="bi bi-list"></i>
+          </button>
+          <span class="page-title">${pageTitle}</span>
+        </div>
         <div class="d-flex align-items-center gap-2">
           <div class="dropdown">
             <button class="btn btn-sm btn-light position-relative" id="notifBtn"
@@ -604,4 +659,5 @@ function initTenantLayout(pageTitle) {
 
   document.title = `${pageTitle} — PropRMS`;
   _initNotifications();
+  _initSidebarToggle();
 }

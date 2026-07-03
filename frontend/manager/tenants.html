@@ -237,6 +237,26 @@
       color: #713f12;
     }
     .formula-box strong { font-weight: 600; }
+
+    /* Mobile responsive overrides */
+    @media (max-width: 640px) {
+      .profile-modal {
+        width: 95%;
+        padding: 1.25rem;
+        max-height: 90vh;
+        overflow-y: auto;
+      }
+      .score-metrics {
+        flex-direction: column;
+      }
+      .score-metrics .metric-box {
+        flex: none;
+        width: 100%;
+      }
+      .profile-modal-overlay {
+        align-items: flex-end;
+      }
+    }
   </style>
 </head>
 <body>
@@ -295,6 +315,7 @@
       <div id="tabPending" class="d-none">
         <div class="card border-0 shadow-sm">
           <div class="card-body p-0">
+            <div class="table-responsive">
             <table class="table table-hover mb-0 small">
               <thead class="table-light">
                 <tr>
@@ -313,6 +334,7 @@
                 </tr>
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       </div><!-- /tabPending -->
@@ -433,8 +455,12 @@
   async function loadActiveTenants() {
     const tbody = document.getElementById('tenantBody');
     try {
-      const res = await api.get('/analytics/dashboard');
+      const [res, overdueRes] = await Promise.all([
+        api.get('/analytics/dashboard'),
+        api.get('/payments/invoices?status=overdue'),
+      ]);
       activeTenants = res.data.tenants || [];
+      const overdueSet = new Set((overdueRes.data || []).map(inv => inv.tenant_id));
 
       document.getElementById('activeSubtitle').textContent =
         `${activeTenants.length} active tenant${activeTenants.length !== 1 ? 's' : ''}`;
@@ -450,7 +476,7 @@
             <div class="tenant-info">
               <div class="avatar-initials ${AVATAR_COLORS[idx % AVATAR_COLORS.length]}">${initials(t.full_name)}</div>
               <div>
-                <span class="tenant-name">${t.full_name}</span>
+                <span class="tenant-name">${t.full_name}${overdueSet.has(t.user_id) ? ' <span class="badge bg-danger ms-1" style="font-size:0.65rem;vertical-align:middle">Overdue</span>' : ''}</span>
                 <span class="tenant-phone">${t.mobile_number || '—'}</span>
               </div>
             </div>
@@ -573,6 +599,9 @@
     const btn = document.getElementById('confirmVerifyBtn');
     btn.disabled = false;
     btn.innerHTML = '<i class="bi bi-person-check me-1"></i>Verify Account';
+    const rejectBtn = document.getElementById('confirmRejectBtn');
+    rejectBtn.disabled = false;
+    rejectBtn.innerHTML = '<i class="bi bi-person-x me-1"></i>Reject';
     bootstrap.Modal.getOrCreateInstance(document.getElementById('verifyModal')).show();
   }
 
@@ -583,8 +612,9 @@
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Verifying…';
     try {
       await api.patch(`/users/${pendingVerifyId}/verify`, {});
-      bootstrap.Modal.getInstance(document.getElementById('verifyModal')).hide();
-      loadPendingTenants();
+      const verifyModalEl = document.getElementById('verifyModal');
+      verifyModalEl.addEventListener('hidden.bs.modal', () => loadPendingTenants(), { once: true });
+      bootstrap.Modal.getInstance(verifyModalEl).hide();
     } catch (err) {
       btn.disabled = false;
       btn.innerHTML = '<i class="bi bi-person-check me-1"></i>Verify Account';
@@ -601,8 +631,9 @@
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Rejecting…';
     try {
       await api.delete(`/users/${pendingVerifyId}`);
-      bootstrap.Modal.getInstance(document.getElementById('verifyModal')).hide();
-      loadPendingTenants();
+      const rejectModalEl = document.getElementById('verifyModal');
+      rejectModalEl.addEventListener('hidden.bs.modal', () => loadPendingTenants(), { once: true });
+      bootstrap.Modal.getInstance(rejectModalEl).hide();
     } catch (err) {
       btn.disabled = false;
       btn.innerHTML = '<i class="bi bi-person-x me-1"></i>Reject';

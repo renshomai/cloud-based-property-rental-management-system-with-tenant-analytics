@@ -34,6 +34,7 @@ function redirectAfterLogin(role) {
 }
 
 function logout() {
+  if (!confirm('Are you sure you want to sign out?')) return;
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(ROLE_KEY);
   localStorage.removeItem(USER_KEY);
