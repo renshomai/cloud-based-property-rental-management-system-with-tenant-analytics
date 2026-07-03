@@ -347,9 +347,6 @@ async function recordPayment(req, res) {
 async function verifyPayment(req, res) {
   try {
     const { transaction_number } = req.body;
-    if (!transaction_number || !transaction_number.trim()) {
-      return res.status(400).json({ success: false, message: 'transaction_number is required to verify a payment' });
-    }
 
     const payment = await Payment.findById(req.params.id);
     if (!payment) return res.status(404).json({ success: false, message: 'Payment not found' });
@@ -357,7 +354,13 @@ async function verifyPayment(req, res) {
       return res.status(409).json({ success: false, message: `Cannot verify a payment with status "${payment.status}"` });
     }
 
-    await Payment.verify(req.params.id, req.user.user_id, transaction_number.trim());
+    // Cash payments have no transaction reference; all other methods require one
+    const requiresRef = payment.payment_method !== 'cash';
+    if (requiresRef && (!transaction_number || !transaction_number.trim())) {
+      return res.status(400).json({ success: false, message: 'transaction_number is required to verify a non-cash payment' });
+    }
+
+    await Payment.verify(req.params.id, req.user.user_id, transaction_number?.trim() || null);
     await Payment.updateInvoiceStatus(payment.invoice_id, 'paid');
 
     // Recalculate analytics score (non-fatal)

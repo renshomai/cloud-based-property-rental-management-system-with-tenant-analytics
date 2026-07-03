@@ -525,6 +525,7 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
+          <!-- Unit details form -->
           <form id="addUnitForm">
             <div class="mb-3">
               <label class="form-label">Unit Name / Number</label>
@@ -557,7 +558,7 @@
                 <input type="number" class="form-control" id="unitRent" min="1" placeholder="e.g. 12000" required>
               </div>
             </div>
-            <div class="row g-2 mb-3">
+            <div class="row g-2">
               <div class="col">
                 <label class="form-label">Building Height</label>
                 <select class="form-select" id="unitBuildingHeight" required>
@@ -575,11 +576,29 @@
               </div>
             </div>
           </form>
+
+          <hr class="my-3">
+
+          <!-- Photo upload section — locked until unit is saved -->
+          <div id="addPhotoSection" style="opacity:0.45;pointer-events:none;transition:opacity .3s">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <label class="form-label fw-semibold mb-0"><i class="bi bi-images me-1"></i>Unit Photos</label>
+              <span id="addPhotoLockHint" class="small text-muted"><i class="bi bi-lock me-1"></i>Save unit details first</span>
+            </div>
+            <span class="d-block text-muted small mb-2">Click any uploaded photo to set it as the cover on listings.</span>
+            <div class="photo-drop-zone" id="addPhotoDropZone" onclick="document.getElementById('addPhotoFileInput').click()">
+              <i class="bi bi-cloud-upload fs-4 d-block mb-1"></i>
+              Click or drag images here to upload (max 10 photos)
+              <input type="file" id="addPhotoFileInput" accept="image/jpeg,image/png,image/webp" multiple
+                style="display:none" onchange="handleAddPhotoUpload(this.files)">
+            </div>
+            <div id="addPhotoUploadStatus" class="small text-muted mt-1"></div>
+            <div class="photo-grid" id="addPhotoGrid"></div>
+          </div>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-          <button class="btn btn-sm text-white" style="background:var(--prms-primary);" id="saveUnitBtn">Save
-            Unit</button>
+          <button class="btn btn-secondary btn-sm" id="addUnitCancelBtn" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-sm text-white" style="background:var(--prms-primary);" id="saveUnitBtn">Save Unit</button>
         </div>
       </div>
     </div>
@@ -1006,17 +1025,125 @@
       if (!unit_name || !unit_type || !monthly_rent) return alert('Please fill in required fields.');
       try {
         document.getElementById('saveUnitBtn').disabled = true;
-        await api.post(`/properties/${selectedPropertyId}/units`, { unit_name, unit_type, floor_number, floor_area_sqm, monthly_rent, building_height, furnishing });
-        bootstrap.Modal.getInstance(document.getElementById('addUnitModal')).hide();
-        document.getElementById('addUnitForm').reset();
-        await loadUnits(selectedPropertyId);
-        await loadProperties();
+        const result = await api.post(`/properties/${selectedPropertyId}/units`, { unit_name, unit_type, floor_number, floor_area_sqm, monthly_rent, building_height, furnishing });
+        editingUnitId = result.data.unit_id;
+        // Lock form fields, activate photo section
+        document.getElementById('addUnitForm').querySelectorAll('input,select').forEach(el => el.disabled = true);
+        const photoSection = document.getElementById('addPhotoSection');
+        photoSection.style.opacity = '1';
+        photoSection.style.pointerEvents = '';
+        document.getElementById('addPhotoLockHint').innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i>Unit saved — add photos below';
+        document.getElementById('saveUnitBtn').textContent = 'Done';
+        document.getElementById('saveUnitBtn').disabled = false;
+        document.getElementById('saveUnitBtn').onclick = () => bootstrap.Modal.getInstance(document.getElementById('addUnitModal')).hide();
+        document.getElementById('addUnitCancelBtn').style.display = 'none';
+        // Refresh table in background
+        loadUnits(selectedPropertyId);
+        loadProperties();
       } catch (e) {
         alert(e.message || 'Failed to save unit.');
-      } finally {
         document.getElementById('saveUnitBtn').disabled = false;
       }
     });
+
+    document.getElementById('addUnitModal').addEventListener('hidden.bs.modal', () => {
+      // Reset everything for next open
+      document.getElementById('addUnitForm').querySelectorAll('input,select').forEach(el => el.disabled = false);
+      document.getElementById('addUnitForm').reset();
+      const photoSection = document.getElementById('addPhotoSection');
+      photoSection.style.opacity = '0.45';
+      photoSection.style.pointerEvents = 'none';
+      document.getElementById('addPhotoLockHint').innerHTML = '<i class="bi bi-lock me-1"></i>Save unit details first';
+      document.getElementById('addPhotoGrid').innerHTML = '';
+      document.getElementById('addPhotoUploadStatus').textContent = '';
+      const saveBtn = document.getElementById('saveUnitBtn');
+      saveBtn.textContent = 'Save Unit';
+      saveBtn.disabled = false;
+      saveBtn.onclick = null;
+      document.getElementById('addUnitCancelBtn').style.display = '';
+      editingUnitId = null;
+    });
+
+    async function handleAddPhotoUpload(files) {
+      if (!editingUnitId || !files.length) return;
+      const status = document.getElementById('addPhotoUploadStatus');
+      status.textContent = `Uploading ${files.length} photo(s)…`;
+      status.className = 'small text-muted mt-1';
+      const formData = new FormData();
+      for (const file of files) formData.append('photos', file);
+      try {
+        const token = localStorage.getItem('prms_token');
+        const res = await fetch(`/api/v1/units/${editingUnitId}/photos`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData,
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.message || 'Upload failed');
+        status.textContent = `✓ ${json.data.length} photo(s) uploaded`;
+        status.className = 'small text-success mt-1';
+        loadAddPhotos(editingUnitId);
+        if (selectedPropertyId) loadUnits(selectedPropertyId);
+      } catch (e) {
+        status.textContent = e.message;
+        status.className = 'small text-danger mt-1';
+      }
+      document.getElementById('addPhotoFileInput').value = '';
+    }
+
+    async function loadAddPhotos(unitId) {
+      const grid = document.getElementById('addPhotoGrid');
+      grid.innerHTML = '';
+      try {
+        const data = await api.get(`/units/${unitId}/photos`);
+        if (!data.data.length) return;
+        grid.innerHTML = data.data.map(p => `
+          <div class="photo-grid-item ${p.is_cover ? 'is-cover' : ''}">
+            <img src="/api/v1/units/photos/${p.photo_id}/file" alt="Unit photo" loading="lazy">
+            <div class="photo-actions">
+              ${!p.is_cover ? `<button class="btn-cover" title="Set as cover" onclick="setAddPhotoCover('${unitId}','${p.photo_id}')"><i class="bi bi-star-fill"></i></button>` : ''}
+              <button class="btn-del" title="Delete photo" onclick="deleteAddPhoto('${unitId}','${p.photo_id}')"><i class="bi bi-x-lg"></i></button>
+            </div>
+            ${p.is_cover ? '<div class="cover-label">Cover</div>' : ''}
+          </div>
+        `).join('');
+      } catch (e) {
+        grid.innerHTML = '<div class="text-danger small py-2">Failed to load photos.</div>';
+      }
+    }
+
+    async function deleteAddPhoto(unitId, photoId) {
+      if (!confirm('Delete this photo?')) return;
+      try {
+        await api.delete(`/units/${unitId}/photos/${photoId}`);
+        loadAddPhotos(unitId);
+        if (selectedPropertyId) loadUnits(selectedPropertyId);
+      } catch (e) {
+        alert(e.message || 'Failed to delete photo.');
+      }
+    }
+
+    async function setAddPhotoCover(unitId, photoId) {
+      try {
+        await api.patch(`/units/${unitId}/photos/${photoId}/cover`);
+        loadAddPhotos(unitId);
+        if (selectedPropertyId) loadUnits(selectedPropertyId);
+      } catch (e) {
+        alert(e.message || 'Failed to set cover photo.');
+      }
+    }
+
+    // Drag-and-drop for the add modal photo zone
+    const addDropZone = document.getElementById('addPhotoDropZone');
+    if (addDropZone) {
+      addDropZone.addEventListener('dragover', e => { e.preventDefault(); addDropZone.classList.add('dragover'); });
+      addDropZone.addEventListener('dragleave', () => addDropZone.classList.remove('dragover'));
+      addDropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        addDropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) handleAddPhotoUpload(e.dataTransfer.files);
+      });
+    }
 
     async function toggleUnitStatus(id, newStatus, name) {
       const msg = newStatus === 'inactive'
