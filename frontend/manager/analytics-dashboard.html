@@ -210,9 +210,14 @@
           <h6 class="fw-semibold mb-0">Analytics Dashboard</h6>
           <small class="text-muted">Payment behavior · Tenant continuity · Decision support</small>
         </div>
-        <button class="btn btn-outline-success btn-sm" id="recalcAllBtn">
-          <i class="bi bi-arrow-clockwise me-1"></i>Recalculate All Scores
-        </button>
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline-secondary btn-sm" id="exportBtn" disabled>
+            <i class="bi bi-download me-1"></i>Export CSV
+          </button>
+          <button class="btn btn-outline-success btn-sm" id="recalcAllBtn">
+            <i class="bi bi-arrow-clockwise me-1"></i>Recalculate All Scores
+          </button>
+        </div>
       </div>
 
       <!-- Stat Cards (Phase 9 — graceful fallback shown when API not yet active) -->
@@ -388,6 +393,45 @@
 
   let payBehaviorChartInstance  = null;
   let continuityChartInstance   = null;
+  let analyticsSnapshot         = null;
+
+  function downloadCSV(content, filename) {
+    const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportAnalyticsReport() {
+    if (!analyticsSnapshot) return;
+    const { tenants, payment_behavior } = analyticsSnapshot;
+    const now = new Date().toLocaleDateString('en-PH', { year:'numeric', month:'long', day:'numeric' });
+    const recLabel = c => c === 'high' ? 'Recommended for Renewal' : c === 'medium' ? 'Conditional Review' : 'Non-Renewal Advised';
+
+    let csv = `PropRMS — Analytics Report\nGenerated: ${now}\n\n`;
+
+    csv += `SECTION 1: Composite Tenant Analytics Scores\n`;
+    csv += `Tenant Name,Unit,Property,Composite Score,Classification,Payment Rate (%),Tenancy Duration (months),Recommendation\n`;
+    for (const t of tenants) {
+      csv += `"${t.full_name}","${t.unit_name}","${t.property_name}",${Number(t.composite_score).toFixed(1)},${(t.score_classification||'').toUpperCase()},${Number(t.payment_rate).toFixed(1)},${t.tenancy_duration_months},"${recLabel(t.score_classification)}"\n`;
+    }
+
+    csv += `\nSECTION 2: Payment Behavior by Month\n`;
+    csv += `Billing Month,On-Time Payments,Late Payments,Total Payments,On-Time Rate (%)\n`;
+    for (const b of payment_behavior) {
+      const total  = Number(b.total);
+      const onTime = Number(b.on_time);
+      const rate   = total > 0 ? ((onTime / total) * 100).toFixed(1) : '0.0';
+      csv += `${b.billing_month},${onTime},${Number(b.late)},${total},${rate}\n`;
+    }
+
+    downloadCSV(csv, `ProRMS_Analytics_Report_${new Date().toISOString().slice(0,10)}.csv`);
+  }
+
+  document.getElementById('exportBtn').addEventListener('click', exportAnalyticsReport);
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -432,6 +476,9 @@
     try {
       const res  = await api.get('/analytics/dashboard');
       const data = res.data;
+
+      analyticsSnapshot = { tenants: data.tenants || [], payment_behavior: data.payment_behavior || [] };
+      document.getElementById('exportBtn').disabled = false;
 
       renderScoreDistribution(data.score_distribution || []);
       renderPaymentBehaviorChart(data.payment_behavior || []);

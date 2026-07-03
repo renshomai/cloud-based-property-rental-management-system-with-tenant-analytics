@@ -151,6 +151,10 @@
             <div id="mResolutionNotes" class="p-3 rounded" style="background:#f0fdf4;font-size:0.88rem;"></div>
             <div class="small text-success mt-1" id="mResolutionTime"></div>
           </div>
+          <div class="col-12" id="mResolutionPhotoRow" style="display:none">
+            <div class="small text-muted fw-semibold text-uppercase mb-1">Tenant Resolution Photo</div>
+            <div id="mResolutionPhotoArea"></div>
+          </div>
         </div>
 
         <div id="updateForm">
@@ -353,14 +357,25 @@
 
       // Resolution notes (if resolved)
       const resRow = document.getElementById('mResolutionRow');
+      const resPhotoRow = document.getElementById('mResolutionPhotoRow');
       if (r.status === 'resolved') {
         resRow.style.display = '';
         document.getElementById('mResolutionNotes').textContent = r.resolution_notes || '—';
         document.getElementById('mResolutionTime').textContent  = r.resolution_time_days != null
           ? `Resolved in ${r.resolution_time_days} day(s) · ${fmt(r.resolved_at)}`
           : '';
+
+        resPhotoRow.style.display = '';
+        const photoArea = document.getElementById('mResolutionPhotoArea');
+        if (r.resolution_photo_url) {
+          photoArea.innerHTML = `<button class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:0.8rem" onclick="viewResolutionPhoto('${r.request_id}')">
+            <i class="bi bi-image me-1"></i>View Tenant Resolution Photo</button>`;
+        } else {
+          photoArea.innerHTML = `<span class="text-muted small"><i class="bi bi-clock me-1"></i>Not yet uploaded by tenant</span>`;
+        }
       } else {
         resRow.style.display = 'none';
+        resPhotoRow.style.display = 'none';
       }
 
       // Show/hide update form
@@ -430,6 +445,20 @@
     try {
       const resp = await fetch(`/api/v1/maintenance/${id}/photo`, { headers: { Authorization: `Bearer ${token}` } });
       if (!resp.ok) throw new Error('Could not load photo.');
+      const blob = await resp.blob();
+      win.location.href = URL.createObjectURL(blob);
+    } catch (err) {
+      win.close();
+      alert(err.message);
+    }
+  }
+
+  async function viewResolutionPhoto(id) {
+    const token = localStorage.getItem('prms_token');
+    const win   = window.open('', '_blank');
+    try {
+      const resp = await fetch(`/api/v1/maintenance/${id}/resolution-photo`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!resp.ok) throw new Error('Could not load resolution photo.');
       const blob = await resp.blob();
       win.location.href = URL.createObjectURL(blob);
     } catch (err) {

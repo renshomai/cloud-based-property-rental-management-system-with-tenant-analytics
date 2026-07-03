@@ -59,7 +59,8 @@ async function findById(request_id) {
             u.email         AS tenant_email,
             rb.full_name    AS reported_by_name,
             un.unit_name,
-            p.property_name
+            p.property_name,
+            p.manager_id
      FROM MAINTENANCE_REQUESTS mr
      JOIN USERS u       ON u.user_id       = mr.tenant_id
      JOIN USERS rb      ON rb.user_id      = mr.reported_by
@@ -69,6 +70,13 @@ async function findById(request_id) {
     [request_id]
   );
   return rows[0] || null;
+}
+
+async function updateResolutionPhoto(request_id, url) {
+  await db.execute(
+    `UPDATE MAINTENANCE_REQUESTS SET resolution_photo_url = ? WHERE request_id = ?`,
+    [url, request_id]
+  );
 }
 
 async function update(request_id, { assigned_to_name, status, resolution_notes }) {
@@ -123,4 +131,4 @@ async function getRecent(limit = 5) {
   return rows;
 }
 
-module.exports = { create, findAll, findByTenant, findById, update, getStats, getRecent };
+module.exports = { create, findAll, findByTenant, findById, update, updateResolutionPhoto, getStats, getRecent };

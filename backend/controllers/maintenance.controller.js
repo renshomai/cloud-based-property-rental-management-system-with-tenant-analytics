@@ -206,6 +206,71 @@ async function getRequest(req, res) {
   }
 }
 
+// POST /api/v1/maintenance/:id/resolution-photo  (tenant)
+async function uploadResolutionPhoto(req, res) {
+  try {
+    const { id }     = req.params;
+    const tenant_id  = req.user.user_id;
+
+    const request = await Maintenance.findById(id);
+    if (!request) return res.status(404).json({ success: false, message: 'Request not found.' });
+    if (request.tenant_id !== tenant_id) return res.status(403).json({ success: false, message: 'Access denied.' });
+    if (request.status !== 'resolved') {
+      return res.status(400).json({ success: false, message: 'Resolution photo can only be uploaded after the request is marked resolved.' });
+    }
+    if (request.resolution_photo_url) {
+      return res.status(400).json({ success: false, message: 'A resolution photo has already been uploaded for this request.' });
+    }
+    if (!req.file) return res.status(400).json({ success: false, message: 'No photo file provided.' });
+
+    const gcsPath = `maintenance/${id}/resolution_${Date.now()}_${req.file.originalname}`;
+    const gcsFile = bucket.file(gcsPath);
+    await gcsFile.save(req.file.buffer, { metadata: { contentType: req.file.mimetype }, resumable: false });
+    const url = `gs://${bucket.name}/${gcsPath}`;
+
+    await Maintenance.updateResolutionPhoto(id, url);
+
+    _auditLog({ user_id: tenant_id, action: 'UPLOAD_RESOLUTION_PHOTO', entity_id: id,
+      new_values: { resolution_photo_url: url }, ip_address: req.ip });
+
+    sendNotification({
+      user_id:      request.manager_id,
+      type:         'maintenance_update',
+      message:      `Tenant uploaded a resolution confirmation photo for the maintenance request on ${request.unit_name}.`,
+      reference_id: id,
+    }).catch(() => {});
+
+    res.json({ success: true, message: 'Resolution photo uploaded successfully.' });
+  } catch (err) {
+    console.error('uploadResolutionPhoto:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
+// GET /api/v1/maintenance/:id/resolution-photo  (authenticated)
+async function viewResolutionPhoto(req, res) {
+  try {
+    const request = await Maintenance.findById(req.params.id);
+    if (!request) return res.status(404).json({ success: false, message: 'Request not found.' });
+    if (req.user.role === 'tenant' && request.tenant_id !== req.user.user_id) {
+      return res.status(403).json({ success: false, message: 'Access denied.' });
+    }
+    if (!request.resolution_photo_url) {
+      return res.status(404).json({ success: false, message: 'No resolution photo uploaded.' });
+    }
+
+    const gcsPath = request.resolution_photo_url.replace(`gs://${bucket.name}/`, '');
+    const file    = bucket.file(gcsPath);
+    const [meta]  = await file.getMetadata();
+    res.setHeader('Content-Type', meta.contentType);
+    res.setHeader('Content-Disposition', 'inline');
+    file.createReadStream().pipe(res);
+  } catch (err) {
+    console.error('viewResolutionPhoto:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+}
+
 // GET /api/v1/maintenance/:id/photo  (authenticated)
 async function viewPhoto(req, res) {
   try {
@@ -228,4 +293,4 @@ async function viewPhoto(req, res) {
   }
 }
 
-module.exports = { submitRequest, logRequest, listRequests, myRequests, getStats, updateRequest, getRequest, viewPhoto };
+module.exports = { submitRequest, logRequest, listRequests, myRequests, getStats, updateRequest, getRequest, viewPhoto, uploadResolutionPhoto, viewResolutionPhoto };

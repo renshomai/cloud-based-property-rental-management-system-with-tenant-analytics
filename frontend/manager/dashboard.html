@@ -47,9 +47,14 @@
       <!-- Page header -->
       <div class="d-flex justify-content-between align-items-center mb-2">
         <div class="text-muted small" id="dashLastUpdated"></div>
-        <button class="btn btn-sm btn-outline-secondary" id="refreshBtn" onclick="refreshDashboard()">
-          <i class="bi bi-arrow-clockwise me-1"></i>Refresh
-        </button>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-secondary" id="exportBtn" disabled>
+            <i class="bi bi-download me-1"></i>Download Report
+          </button>
+          <button class="btn btn-sm btn-outline-secondary" id="refreshBtn" onclick="refreshDashboard()">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+          </button>
+        </div>
       </div>
 
       <!-- Row 1: Primary KPIs -->
@@ -209,7 +214,53 @@
 
   let rentChartInstance  = null;
   let scoreChartInstance = null;
+  let dashboardSnapshot  = null;
   const currentYear = new Date().getFullYear();
+
+  function downloadCSV(content, filename) {
+    const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportDashboardReport() {
+    if (!dashboardSnapshot) return;
+    const { d, year } = dashboardSnapshot;
+    const now = new Date().toLocaleDateString('en-PH', { year:'numeric', month:'long', day:'numeric' });
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+    let csv = `PropRMS — Dashboard Summary Report\nGenerated: ${now}\nYear: ${year}\n\n`;
+
+    csv += `KEY PERFORMANCE INDICATORS\n`;
+    csv += `KPI,Value\n`;
+    csv += `Occupancy Rate,${d.occupancy_rate}%\n`;
+    csv += `Occupied Units,${d.occupied_units} / ${d.total_units}\n`;
+    csv += `Available Units,${d.available_units}\n`;
+    csv += `Rent Collected (Current Month),"₱${Number(d.rent_collected).toLocaleString('en-PH', { minimumFractionDigits: 2 })}"\n`;
+    csv += `Tenants Paid,${d.paid_count} / ${d.total_tenants}\n`;
+    csv += `Overdue Payments,${d.overdue_count}\n`;
+    csv += `Average Tenant Score,${d.avg_score ?? 'N/A'}\n`;
+    csv += `Score High,${d.score_high || 0}\n`;
+    csv += `Score Medium,${d.score_med || 0}\n`;
+    csv += `Score Low,${d.score_low || 0}\n`;
+    csv += `Open Maintenance Tickets,${d.open_tickets}\n`;
+    csv += `Total Units,${d.total_units}\n`;
+
+    csv += `\nMONTHLY RENT COLLECTED (${year})\n`;
+    csv += `Month,Amount (PHP)\n`;
+    const monthly = d.monthly_rent || Array(12).fill(0);
+    months.forEach((m, i) => {
+      csv += `${m},${monthly[i] || 0}\n`;
+    });
+
+    downloadCSV(csv, `PropRMS_Dashboard_Report_${year}_${new Date().toISOString().slice(0,10)}.csv`);
+  }
+
+  document.getElementById('exportBtn').addEventListener('click', exportDashboardReport);
 
   // Populate year dropdown
   const yearSelect = document.getElementById('chartYear');
@@ -323,6 +374,9 @@
           plugins: { legend: { display: false } },
         }
       });
+
+      dashboardSnapshot = { d, year };
+      document.getElementById('exportBtn').disabled = false;
 
     } catch {
       // API error — leave dashes in place
